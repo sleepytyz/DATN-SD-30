@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <title>Quản Lý Nhân Viên</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <meta name="_csrf" th:content="${_csrf.token}"/>
+    <meta name="_csrf_header" th:content="${_csrf.headerName}"/>
+
+    <!-- Meta tags để truyền thông báo -->
+    <meta name="successMess" th:content="${successMess}">
+    <meta name="errorMess" th:content="${mess}">
+
+    <style>
+        /* ===== TOAST ===== */
+        .toast-container-custom {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            max-width: 420px;
+            width: 100%;
+        }
+        .toast-custom {
+            background: #fff;
+            border-radius: 12px;
+            padding: 16px 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+            border-left: 5px solid #dc3545;
+            animation: slideInRight 0.4s ease;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        .toast-custom.success { border-left-color: #28a745; }
+        .toast-custom.warning { border-left-color: #ffc107; }
+        .toast-custom.error { border-left-color: #dc3545; }
+        .toast-custom .toast-icon { font-size: 1.5rem; flex-shrink: 0; margin-top: 2px; }
+        .toast-custom .toast-content { flex: 1; }
+        .toast-custom .toast-title { font-weight: 700; font-size: 0.95rem; color: #2d3748; }
+        .toast-custom .toast-message { font-size: 0.85rem; color: #6c757d; margin-top: 2px; white-space: pre-line; }
+        .toast-custom .toast-close {
+            background: none;
+            border: none;
+            font-size: 1.2rem;
+            color: #adb5bd;
+            cursor: pointer;
+            padding: 0 4px;
+            transition: color 0.2s;
+        }
+        .toast-custom .toast-close:hover { color: #dc3545; }
+        @keyframes slideInRight {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        @keyframes slideOutRight {
+            from { transform: translateX(0); opacity: 1; }
+            to { transform: translateX(100%); opacity: 0; }
+        }
+
+        .action-column {
+            min-width: 130px;
+            padding: 0 10px !important;
+        }
+        .action-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+        }
+        .toggle-link {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 5px;
+            text-decoration: none;
+            cursor: pointer;
+            background: none;
+            border: none;
+        }
+        .toggle-link i {
+            font-size: 1.8rem;
+            color: #dc3545;
+        }
+        .toggle-link i.bi-toggle-on {
+            color: #28a745;
+        }
+        .toggle-link i.bi-toggle-off {
+            color: #dc3545;
+        }
+        .toggle-link.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+
+        /* ===== PAGINATION GIỐNG TRANG SẢN PHẨM CHI TIẾT ===== */
+        .pagination-custom {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+            flex-wrap: wrap;
+        }
+        .pagination-custom .page-item {
+            display: inline-block;
+        }
+        .pagination-custom .page-item .page-link {
+            border: none;
+            border-radius: 8px;
+            padding: 6px 14px;
+            color: #495057;
+            font-weight: 600;
+            font-size: 0.85rem;
+            transition: all 0.3s ease;
+            background: transparent;
+            min-width: 36px;
+            text-align: center;
+            text-decoration: none;
+            display: block;
+        }
+        .pagination-custom .page-item .page-link:hover {
+            background: #fff5f5;
+            color: #c92327;
+        }
+        .pagination-custom .page-item.active .page-link {
+            background: linear-gradient(135deg, #c92327, #a01a1e);
+            color: white;
+            box-shadow: 0 2px 8px rgba(201, 35, 39, 0.3);
+        }
+        .pagination-custom .page-item.disabled .page-link {
+            color: #adb5bd;
+            cursor: not-allowed;
+            pointer-events: none;
+            opacity: 0.5;
+        }
+
+        /* ===== TABLE FOOTER ===== */
+        .table-footer {
+            background: #f8f9fa;
+            padding: 12px 20px;
+            border-top: 1px solid #e9ecef;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            border-radius: 0 0 16px 16px;
+        }
+        .table-footer .info-text {
+            font-size: 0.85rem;
+            color: #6c757d;
+        }
+        .table-footer .info-text strong {
+            color: #2d3748;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .table-footer {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 8px;
+            }
+            .pagination-custom .page-item .page-link {
+                padding: 4px 10px;
+                font-size: 0.75rem;
+                min-width: 30px;
+            }
+        }
+
+        /* Card */
+        .card-custom {
+            border-radius: 16px;
+            border: none;
+            overflow: hidden;
+        }
+        .card-custom .card-header {
+            border-bottom: none;
+            padding: 14px 20px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="wrapper">
+    <div sec:authorize="hasRole('ADMIN')">
+        <div th:replace="fragments/sidebaradmin :: sidebar-admin"></div>
+    </div>
+
+    <div sec:authorize="hasRole('STAFF')">
+        <div th:replace="fragments/sidebarstaff :: sidebar-staff"></div>
+    </div>
+
+    <div class="content-body">
+        <div th:replace="fragments/header :: header('Quản lý nhân viên', 'Nhân viên')"></div>
+
+        <div class="page-content">
+            <!-- Toast Container -->
+            <div class="toast-container-custom" id="toastContainer"></div>
+
+            <!-- Filter Card -->
+            <div class="card card-custom mb-4 shadow-sm">
+                <div class="card-header text-white" style="background:#c92327;">
+                    <h5 class="mb-0"><i class="bi bi-funnel-fill me-2"></i>Bộ lọc tìm kiếm</h5>
+                </div>
+                <form method="GET" th:action="@{/nhan-vien}" class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label fw-medium">Từ khóa</label>
+                            <input type="text" class="form-control" name="keyword" th:value="${keyword}" placeholder="Tên hoặc số điện thoại...">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-medium">Chức vụ</label>
+                            <select class="form-select" name="role" onchange="this.form.submit()">
+                                <option value="">Tất cả</option>
+                                <option value="Quản lý" th:selected="${role == 'Quản lý'}">Quản lý</option>
+                                <option value="Nhân viên" th:selected="${role == 'Nhân viên'}">Nhân viên</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-medium">Trạng thái</label>
+                            <select class="form-select" name="status" onchange="this.form.submit()">
+                                <option value="">Tất cả</option>
+                                <option value="1" th:selected="${status == '1'}">Đang làm việc</option>
+                                <option value="0" th:selected="${status == '0'}">Đã nghỉ việc</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2 d-flex align-items-end gap-2">
+                            <button type="submit" class="btn btn-danger w-100"><i class="bi bi-search me-1"></i> Lọc</button>
+                            <a th:href="@{/nhan-vien}" class="btn btn-outline-secondary w-100"><i class="bi bi-arrow-clockwise"></i> Clear</a>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Table Card -->
+            <div class="card shadow-sm border-0" style="border-radius: 16px; overflow: hidden;">
+                <div class="card-body p-0">
+                    <div class="d-flex justify-content-between align-items-center p-3 border-bottom">
+                        <h5 class="mb-0 fw-bold text-secondary">
+                            <i class="bi bi-people-fill text-danger me-2"></i>Danh Sách Nhân Viên
+                            <span class="badge bg-secondary ms-2" th:text="${totalItems} + ' nhân viên'"></span>
+                        </h5>
+                        <div class="d-flex gap-2">
+                            <a th:href="@{/nhan-vien/export-excel(keyword=${keyword}, role=${role}, status=${status})}"
+                               class="btn btn-success btn-sm px-3">
+                                <i class="bi bi-file-earmark-excel me-1"></i> Xuất Excel
+                            </a>
+                            <!-- Chỉ ADMIN mới được thêm nhân viên -->
+                            <a sec:authorize="hasRole('ADMIN')" th:href="@{/nhan-vien/form}" class="btn btn-danger btn-sm px-3">
+                                <i class="bi bi-plus-circle me-1"></i> Thêm nhân viên
+                            </a>
+                            <!-- STAFF không được thêm nhân viên -->
+                            <span sec:authorize="hasRole('STAFF')" class="btn btn-secondary btn-sm px-3 disabled">
+                                <i class="bi bi-plus-circle me-1"></i> Thêm nhân viên
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light text-uppercase fs-7">
+                            <tr>
+                                <th width="50" class="text-center">STT</th>
+                                <th class="text-start">Mã NV</th>
+                                <th class="text-start">Họ và tên</th>
+                                <th class="text-start">SĐT / Email</th>
+                                <th class="text-start">Chức vụ</th>
+                                <th class="text-start">Địa chỉ</th>
+                                <th class="text-start">Ngày vào làm</th>
+                                <th class="text-start">Trạng thái</th>
+                                <th width="150" class="text-center">Hành động</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="nv, stat : ${list}">
+                                <td class="text-center" th:text="${stat.index + 1 + (currentPage * 10)}"></td>
+                                <td class="fw-bold text-danger text-start" th:text="${nv.maNhanVien}"></td>
+                                <td class="text-start">
+                                    <div th:text="${nv.hoTen}" class="fw-semibold text-dark"></div>
+                                    <small class="text-muted" th:text="${nv.gioiTinh ? 'Nam' : 'Nữ'}"></small>
+                                </td>
+                                <td class="text-start">
+                                    <div th:text="${nv.soDienThoai}"></div>
+                                    <small class="text-muted" th:text="${nv.email}"></small>
+                                </td>
+                                <td class="text-start"><span class="badge bg-secondary-subtle text-secondary" th:text="${nv.chucVu}"></span></td>
+                                <td class="text-start" th:text="${nv.diaChi != null && nv.diaChi != '' ? nv.diaChi : 'Chưa cập nhật'}"></td>
+                                <td class="text-muted small text-start" th:text="${#temporals.format(nv.ngayVaoLam, 'dd/MM/yyyy HH:mm')}"></td>
+                                <td class="text-start">
+                                    <span th:if="${nv.trangThai}" class="badge bg-success-subtle text-success">
+                                        <i class="bi bi-check-circle-fill me-1"></i>Đang làm việc
+                                    </span>
+                                    <span th:if="${!nv.trangThai}" class="badge bg-danger-subtle text-danger">
+                                        <i class="bi bi-x-circle-fill me-1"></i>Nghỉ việc
+                                    </span>
+                                </td>
+                                <td class="text-center action-column">
+                                    <div class="action-container">
+                                        <!-- Chỉ ADMIN mới được sửa -->
+                                        <a sec:authorize="hasRole('ADMIN')" th:href="@{/nhan-vien/edit/{id}(id=${nv.maNhanVien})}"
+                                           class="btn btn-outline-danger btn-sm">
+                                            <i class="bi bi-pencil-square"></i>
+                                        </a>
+                                        <!-- STAFF không được sửa -->
+                                        <span sec:authorize="hasRole('STAFF')" class="btn btn-secondary btn-sm disabled">
+                                            <i class="bi bi-pencil-square"></i>
+                                        </span>
+
+                                        <!-- Chỉ ADMIN mới được bật/tắt trạng thái -->
+                                        <form sec:authorize="hasRole('ADMIN')" th:action="@{/nhan-vien/toggle-status/{id}(id=${nv.maNhanVien})}"
+                                              method="get" class="m-0 d-inline">
+                                            <input type="hidden" name="page" th:value="${currentPage}">
+                                            <input type="hidden" name="keyword" th:value="${keyword}">
+                                            <input type="hidden" name="role" th:value="${role}">
+                                            <input type="hidden" name="status" th:value="${status}">
+                                            <button type="submit"
+                                                    title="Bật/Tắt trạng thái"
+                                                    class="toggle-link">
+                                                <i class="bi" th:classappend="${nv.trangThai} ? 'bi-toggle-on' : 'bi-toggle-off'"></i>
+                                            </button>
+                                        </form>
+                                        <!-- STAFF không được bật/tắt trạng thái -->
+                                        <span sec:authorize="hasRole('STAFF')" class="toggle-link disabled" title="Không có quyền">
+                                            <i class="bi" th:classappend="${nv.trangThai} ? 'bi-toggle-on' : 'bi-toggle-off'" style="opacity:0.5;"></i>
+                                        </span>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(list)}">
+                                <td colspan="9" class="text-center text-muted py-4">
+                                    <i class="bi bi-people" style="font-size: 2.5rem; display: block; margin-bottom: 8px;"></i>
+                                    Chưa có dữ liệu nhân viên nào.
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- ===== PAGINATION ===== -->
+                    <div class="table-footer" th:if="${totalPages > 0}">
+                        <div class="info-text">
+                            <i class="bi bi-database me-1"></i>
+                            Tổng: <strong th:text="${totalItems}">0</strong> bản ghi
+                            <span class="mx-1">|</span>
+                            Trang <strong th:text="${currentPage + 1}">1</strong> / <strong th:text="${totalPages}">1</strong>
+                        </div>
+
+                        <nav aria-label="Page navigation">
+                            <ul class="pagination-custom">
+                                <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
+                                    <a class="page-link" th:href="@{/nhan-vien(page=0, keyword=${keyword}, role=${role}, status=${status})}">
+                                        <i class="bi bi-chevron-double-left"></i>
+                                    </a>
+                                </li>
+                                <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
+                                    <a class="page-link" th:href="@{/nhan-vien(page=${currentPage - 1}, keyword=${keyword}, role=${role}, status=${status})}">
+                                        <i class="bi bi-chevron-left"></i>
+                                    </a>
+                                </li>
+                                <li class="page-item" th:each="i : ${#numbers.sequence(0, totalPages - 1)}"
+                                    th:if="${i >= 0 && i < totalPages && ((i >= currentPage - 2 && i <= currentPage + 2) || i == 0 || i == totalPages - 1)}"
+                                    th:classappend="${currentPage == i} ? 'active' : ''">
+                                    <span class="page-link" th:if="${i == 2 && currentPage > 3}" style="border: none; background: transparent; cursor: default;">...</span>
+                                    <a class="page-link" th:unless="${i == 2 && currentPage > 3}"
+                                       th:href="@{/nhan-vien(page=${i}, keyword=${keyword}, role=${role}, status=${status})}"
+                                       th:text="${i + 1}">
+                                    </a>
+                                    <span class="page-link" th:if="${i == totalPages - 3 && currentPage < totalPages - 4}" style="border: none; background: transparent; cursor: default;">...</span>
+                                </li>
+                                <li class="page-item" th:classappend="${currentPage + 1 >= totalPages} ? 'disabled'">
+                                    <a class="page-link" th:href="@{/nhan-vien(page=${currentPage + 1}, keyword=${keyword}, role=${role}, status=${status})}">
+                                        <i class="bi bi-chevron-right"></i>
+                                    </a>
+                                </li>
+                                <li class="page-item" th:classappend="${currentPage + 1 >= totalPages} ? 'disabled'">
+                                    <a class="page-link" th:href="@{/nhan-vien(page=${totalPages - 1}, keyword=${keyword}, role=${role}, status=${status})}">
+                                        <i class="bi bi-chevron-double-right"></i>
+                                    </a>
+                                </li>
+                            </ul>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // =============================================
+    // TOAST
+    // =============================================
+    var hasShownToast = false;
+
+    function showToast(message, type, title) {
+        if (hasShownToast) {
+            console.log('⚠️ Đã hiển thị toast, bỏ qua toast mới:', message);
+            return;
+        }
+
+        var container = document.getElementById('toastContainer');
+        if (!container) return;
+
+        var icons = {
+            error: 'bi bi-x-circle-fill text-danger',
+            success: 'bi bi-check-circle-fill text-success',
+            warning: 'bi bi-exclamation-triangle-fill text-warning',
+            info: 'bi bi-info-circle-fill text-info'
+        };
+
+        var titles = {
+            error: 'Lỗi!',
+            success: 'Thành công!',
+            warning: 'Cảnh báo!',
+            info: 'Thông tin'
+        };
+
+        var toast = document.createElement('div');
+        toast.className = 'toast-custom ' + type;
+        toast.innerHTML = `
+            <div class="toast-icon"><i class="${icons[type] || icons.success}"></i></div>
+            <div class="toast-content">
+                <div class="toast-title">${title || titles[type] || 'Thông báo'}</div>
+                <div class="toast-message">${message}</div>
+            </div>
+            <button class="toast-close" onclick="this.closest('.toast-custom').remove()">
+                <i class="bi bi-x"></i>
+            </button>
+        `;
+        container.appendChild(toast);
+
+        hasShownToast = true;
+
+        setTimeout(function() {
+            if (toast.parentNode) {
+                toast.style.animation = 'slideOutRight 0.3s ease forwards';
+                setTimeout(function() { toast.remove(); }, 300);
+            }
+        }, 5000);
+    }
+
+    // =============================================
+    // DOM READY
+    // =============================================
+    document.addEventListener("DOMContentLoaded", function () {
+        var sessionMessage = sessionStorage.getItem('toastMessage');
+        var sessionType = sessionStorage.getItem('toastType');
+        if (sessionMessage && sessionMessage !== '' && sessionMessage !== 'null') {
+            showToast(sessionMessage, sessionType || 'success');
+            sessionStorage.removeItem('toastMessage');
+            sessionStorage.removeItem('toastType');
+        }
+
+        var successMsg = document.querySelector('meta[name="successMess"]')?.getAttribute('content') || '';
+        var errorMsg = document.querySelector('meta[name="errorMess"]')?.getAttribute('content') || '';
+
+        console.log('🔍 successMess từ meta:', successMsg);
+        console.log('🔍 errorMess từ meta:', errorMsg);
+
+        if (!hasShownToast) {
+            if (successMsg && successMsg !== '' && successMsg !== 'null' && successMsg !== 'undefined') {
+                showToast(successMsg, 'success');
+            }
+            if (!hasShownToast && errorMsg && errorMsg !== '' && errorMsg !== 'null' && errorMsg !== 'undefined') {
+                showToast(errorMsg, 'error');
+            }
+        }
+    });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/client-layout :: head('Thanh toán')}"></head>
+<body>
+<header th:replace="~{fragments/client-layout :: header}"></header>
+
+<div class="fs-container">
+    <nav class="fs-breadcrumb">
+        <a th:href="@{/}">Trang chủ</a> <i class="bi bi-chevron-right"></i>
+        <a th:href="@{/gio-hang}">Giỏ hàng</a> <i class="bi bi-chevron-right"></i> <b>Thanh toán</b>
+    </nav>
+
+    <div class="fs-alert fs-alert-error" th:if="${loiDatHang}">
+        <i class="bi bi-x-circle-fill"></i><span th:text="${loiDatHang}"></span></div>
+    <div class="fs-alert fs-alert-warn" th:each="c : ${gio.canhBao}">
+        <i class="bi bi-exclamation-triangle-fill"></i><span th:text="${c}"></span></div>
+
+    <form th:action="@{/thanh-toan/dat-hang}" method="post" class="fs-checkout">
+        <!-- ================= CỘT TRÁI ================= -->
+        <div>
+            <!-- Địa chỉ giao hàng -->
+            <div class="fs-panel">
+                <h3><i class="bi bi-geo-alt-fill"></i> Địa chỉ giao hàng</h3>
+
+                <label class="fs-radio-card" th:each="d, st : ${diaChis}">
+                    <input type="radio" name="chonDiaChi" th:value="${d.maDiaChi}"
+                           th:checked="${d.diaChiMacDinh == true || (st.first && diaChis.?[diaChiMacDinh == true].isEmpty())}">
+                    <b th:text="${d.tenNguoiNhan} + '  •  ' + ${d.soDienThoaiNguoiNhan}">Nguyễn Văn A • 0912345678</b>
+                    <span class="tag" th:if="${d.diaChiMacDinh == true}"
+                          style="position:static;margin-left:8px;background:var(--fs-primary);color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px">Mặc định</span>
+                    <div class="mota"
+                         th:text="${d.diaChiCuThe} + ', ' + ${d.phuongXa} + ', ' + ${d.quanHuyen} + ', ' + ${d.tinhThanh}">Địa chỉ</div>
+                </label>
+
+                <label class="fs-radio-card">
+                    <input type="radio" name="chonDiaChi" value="moi" id="fsRadioMoi"
+                           th:checked="${diaChis == null || diaChis.isEmpty()}">
+                    <b><i class="bi bi-plus-circle"></i> Giao đến địa chỉ mới</b>
+                    <div class="mota">Nhập thông tin người nhận bên dưới</div>
+                </label>
+
+                <div id="fsDiaChiMoi" style="display:none; margin-top:6px">
+                    <div class="fs-form-grid">
+                        <div class="fs-field"><label>Họ tên người nhận *</label>
+                            <input type="text" name="tenNguoiNhan" th:value="${khachHang.hoTen}" placeholder="Nguyễn Văn A"></div>
+                        <div class="fs-field"><label>Số điện thoại *</label>
+                            <input type="text" name="soDienThoaiNguoiNhan" th:value="${khachHang.sdt}" placeholder="09xxxxxxxx"></div>
+                        <div class="fs-field"><label>Tỉnh / Thành phố *</label>
+                            <input type="text" name="tinhThanh" placeholder="Hà Nội"></div>
+                        <div class="fs-field"><label>Quận / Huyện *</label>
+                            <input type="text" name="quanHuyen" placeholder="Nam Từ Liêm"></div>
+                        <div class="fs-field"><label>Phường / Xã *</label>
+                            <input type="text" name="phuongXa" placeholder="Phương Canh"></div>
+                        <div class="fs-field"><label>Địa chỉ cụ thể *</label>
+                            <input type="text" name="diaChiCuThe" placeholder="Số 13 Trịnh Văn Bô"></div>
+                    </div>
+                    <label class="fs-check"><input type="checkbox" name="luuDiaChi" value="true" checked>
+                        Lưu vào sổ địa chỉ của tôi</label>
+                    <label class="fs-check"><input type="checkbox" name="datMacDinh" value="true">
+                        Đặt làm địa chỉ mặc định</label>
+                </div>
+            </div>
+
+            <!-- Phương thức thanh toán -->
+            <div class="fs-panel">
+                <h3><i class="bi bi-wallet2"></i> Phương thức thanh toán</h3>
+                <label class="fs-radio-card">
+                    <input type="radio" name="phuongThucThanhToan" value="Tiền mặt khi nhận hàng (COD)" checked>
+                    <b><i class="bi bi-cash-coin"></i> Thanh toán khi nhận hàng (COD)</b>
+                    <div class="mota">Kiểm tra hàng rồi mới trả tiền cho nhân viên giao hàng.</div>
+                </label>
+                <label class="fs-radio-card">
+                    <input type="radio" name="phuongThucThanhToan" value="Chuyển khoản ngân hàng (VietQR)">
+                    <b><i class="bi bi-qr-code-scan"></i> Chuyển khoản ngân hàng (VietQR)</b>
+                    <div class="mota">Sau khi đặt hàng, hệ thống hiển thị mã QR đúng số tiền — quét là xong.</div>
+                </label>
+            </div>
+
+            <!-- Ghi chú -->
+            <div class="fs-panel">
+                <h3><i class="bi bi-chat-left-text"></i> Ghi chú cho đơn hàng</h3>
+                <div class="fs-field">
+                    <textarea name="ghiChu" rows="3" maxlength="500"
+                              placeholder="VD: Giao giờ hành chính, gọi trước khi giao..."></textarea>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= CỘT PHẢI: ĐƠN HÀNG ================= -->
+        <aside class="fs-panel" style="position:sticky; top:130px">
+            <h3><i class="bi bi-bag-check"></i> Đơn hàng của bạn
+                <span style="margin-left:auto;font-size:12.5px;color:var(--fs-muted)"
+                      th:text="${gio.tongSoLuong} + ' sản phẩm'">3 sản phẩm</span></h3>
+
+            <div class="fs-mini-line" th:each="l : ${gio.dongHang}" th:if="${l.conHopLe}">
+                <img th:src="${l.anh}" alt="" onerror="this.src='/storefront/img/no-image.svg'">
+                <div>
+                    <div class="ten" th:text="${l.tenSanPham}">Tên sản phẩm</div>
+                    <div class="pl" th:text="${l.tenMauSac} + ' / ' + ${l.tenKichThuoc} + '  ×' + ${l.soLuong}">Đen / 42 ×2</div>
+                </div>
+                <div class="tt" th:text="${#numbers.formatDecimal(l.thanhTien,0,'POINT',0,'COMMA')} + '₫'">2.400.000₫</div>
+            </div>
+
+            <div class="fs-sum-row" style="margin-top:10px"><span>Tạm tính</span>
+                <span th:text="${#numbers.formatDecimal(gio.tongTienHang,0,'POINT',0,'COMMA')} + '₫'">2.400.000₫</span></div>
+            <div class="fs-sum-row save" th:if="${gio.soTienGiamVoucher.signum() > 0}">
+                <span>Voucher <b th:text="${gio.voucherApDung != null ? gio.voucherApDung.tenGiamGia : ''}"></b></span>
+                <span th:text="'-' + ${#numbers.formatDecimal(gio.soTienGiamVoucher,0,'POINT',0,'COMMA')} + '₫'">-50.000₫</span></div>
+            <div class="fs-sum-row"><span>Phí vận chuyển</span>
+                <span th:text="${gio.tienShip.signum() > 0 ? #numbers.formatDecimal(gio.tienShip,0,'POINT',0,'COMMA') + '₫' : 'Miễn phí'}">Miễn phí</span></div>
+            <div class="fs-sum-row total"><span>Tổng thanh toán</span>
+                <b th:text="${#numbers.formatDecimal(gio.tongThanhToan,0,'POINT',0,'COMMA')} + '₫'">2.350.000₫</b></div>
+
+            <div class="fs-voucher-pick" style="margin-top:8px">
+                <i class="bi bi-ticket-perforated"></i>
+                Muốn dùng mã giảm giá? <a th:href="@{/gio-hang}">Áp dụng tại giỏ hàng</a>
+                <span th:if="${voucherKhaDung != null && !voucherKhaDung.isEmpty()}"
+                      th:text="'(bạn đang có ' + ${voucherKhaDung.size()} + ' mã khả dụng)'"></span>
+            </div>
+
+            <button type="submit" class="fs-btn fs-btn-primary fs-btn-lg fs-btn-block" style="margin-top:14px">
+                <i class="bi bi-bag-heart"></i> Đặt hàng</button>
+            <p style="font-size:12px;color:var(--fs-muted);margin-top:10px;text-align:center">
+                Đơn sẽ xuất hiện ngay tại quầy quản lý với trạng thái <b>“Chờ xác nhận”</b>.
+                Bạn có thể huỷ khi đơn chưa được xác nhận.</p>
+        </aside>
+    </form>
+</div>
+
+<footer th:replace="~{fragments/client-layout :: footer}"></footer>
+<div th:replace="~{fragments/client-layout :: toast}"></div>
+<th:block th:replace="~{fragments/client-layout :: scripts}"></th:block>
+<script>
+    // Hiện / ẩn form địa chỉ mới theo lựa chọn
+    (function () {
+        var box = document.getElementById('fsDiaChiMoi');
+        function capNhat() {
+            var moi = document.getElementById('fsRadioMoi');
+            box.style.display = (moi && moi.checked) ? '' : 'none';
+        }
+        document.querySelectorAll('input[name=chonDiaChi]').forEach(function (r) {
+            r.addEventListener('change', capNhat);
+        });
+        capNhat();
+    })();
+</script>
+</body>
+</html>
