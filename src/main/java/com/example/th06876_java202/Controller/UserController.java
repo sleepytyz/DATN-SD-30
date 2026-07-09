@@ -50,18 +50,34 @@ public class UserController {
                     .anyMatch(a -> a.getAuthority().equals("ROLE_STAFF"));
 
             if (isAdmin) {
-                // === DỮ LIỆU CHO ADMIN ===
-                ThongKeTongQuanDTO tongQuan = thongKeService.thongKeTongQuan();
-                model.addAttribute("tongQuan", tongQuan);
-
-                // Thống kê theo ngày cho biểu đồ (7 ngày gần nhất)
+                // === DỮ LIỆU CHO ADMIN (merge từ nhánh thống kê hm) ===
                 LocalDateTime endDate = LocalDateTime.now();
                 LocalDateTime startDate = endDate.minusDays(7);
+
+                // [SỬA] thongKeTongQuan() giờ bắt buộc truyền khoảng ngày (trước đây gọi
+                // không tham số sẽ ra số liệu toàn bộ lịch sử, không khớp biểu đồ 7 ngày).
+                ThongKeTongQuanDTO tongQuan = thongKeService.thongKeTongQuan(startDate, endDate);
+                model.addAttribute("tongQuan", tongQuan);
+
                 List<ThongKeDoanhThuDTO> thongKeNgay = thongKeService.thongKeDoanhThuTheoNgay(startDate, endDate);
                 model.addAttribute("thongKeNgay", thongKeNgay);
 
+                // [THÊM] So sánh với 7 ngày liền trước để có % tăng/giảm THẬT.
+                LocalDateTime prevStart = startDate.minusDays(7);
+                ThongKeTongQuanDTO tongQuanTruoc = thongKeService.thongKeTongQuan(prevStart, startDate);
+                model.addAttribute("phanTramDoanhThu", tinhPhanTramThayDoi(tongQuan.getTongDoanhThu(), tongQuanTruoc.getTongDoanhThu()));
+                model.addAttribute("phanTramDonHang", tinhPhanTramThayDoi(
+                        java.math.BigDecimal.valueOf(tongQuan.getTongDonHang()),
+                        java.math.BigDecimal.valueOf(tongQuanTruoc.getTongDonHang())));
+
                 List<KhachHang> khachHangs = khachHangService.getAllKhachHang();
                 model.addAttribute("tongKhachHang", khachHangs != null ? khachHangs.size() : 0);
+                // [THÊM] Khách mới trong 7 ngày qua.
+                LocalDate ngay7TruocLD = LocalDate.now().minusDays(7);
+                long khachMoi7Ngay = khachHangs != null ? khachHangs.stream()
+                        .filter(k -> k.getNgayDangKy() != null && !k.getNgayDangKy().isBefore(ngay7TruocLD))
+                        .count() : 0;
+                model.addAttribute("khachMoi7Ngay", khachMoi7Ngay);
 
                 List<SanPham> sanPhams = sanPhamService.getAll();
                 model.addAttribute("tongSanPham", sanPhams != null ? sanPhams.size() : 0);
@@ -72,69 +88,115 @@ public class UserController {
                         .count();
                 model.addAttribute("sanPhamSapHet", sapHet);
 
-                List<HoaDon> tatCaDon = hoaDonService.getAll();
-                List<HoaDon> hoaDonGanDay = tatCaDon.stream()
-                        .sorted(Comparator.comparing(HoaDon::getNgayTao,
-                                Comparator.nullsLast(Comparator.reverseOrder())))
+                // [SỬA] Đơn hàng gần đây: sắp xếp theo NgayTao giảm dần trước khi lấy 10 đơn.
+                List<HoaDon> hoaDonGanDay = hoaDonService.getAll().stream()
+                        .sorted((a, b) -> {
+                            if (a.getNgayTao() == null) return 1;
+                            if (b.getNgayTao() == null) return -1;
+                            return b.getNgayTao().compareTo(a.getNgayTao());
+                        })
                         .limit(10)
                         .toList();
                 model.addAttribute("hoaDonGanDay", hoaDonGanDay);
 
-                long dangXuLy = tatCaDon.stream()
+                long dangXuLy = hoaDonService.getAll().stream()
                         .filter(h -> "Đang xử lý".equals(h.getTrangThai()) || "Chờ xác nhận".equals(h.getTrangThai()))
                         .count();
-                long daGiao = tatCaDon.stream().filter(h -> "Đã giao".equals(h.getTrangThai())).count();
-                long daHuy = tatCaDon.stream().filter(h -> "Đã huỷ".equals(h.getTrangThai())).count();
+                long daGiao = hoaDonService.getAll().stream()
+                        .filter(h -> "Đã giao".equals(h.getTrangThai()))
+                        .count();
+                long daHuy = hoaDonService.getAll().stream()
+                        .filter(h -> "Đã hủy".equals(h.getTrangThai()))
+                        .count();
                 model.addAttribute("donDangXuLy", dangXuLy);
                 model.addAttribute("donDaGiao", daGiao);
                 model.addAttribute("donDaHuy", daHuy);
 
-                long donMoi = tatCaDon.stream().filter(h -> "Chờ xác nhận".equals(h.getTrangThai())).count();
+                // [SỬA] "Đơn hàng mới hôm nay" đếm đúng đơn được tạo HÔM NAY.
+                LocalDate homNay = LocalDate.now();
+                long donMoi = hoaDonService.getAll().stream()
+                        .filter(h -> h.getNgayTao() != null && h.getNgayTao().toLocalDate().equals(homNay))
+                        .count();
                 model.addAttribute("tongDonHangMoi", donMoi);
+
+                // [THÊM] Sản phẩm bán chạy 30 ngày gần nhất.
+                List<SanPhamBanChayDTO> topSanPham = thongKeService.layTopSanPhamBanChay(
+                        endDate.minusDays(30), endDate, 5);
+                model.addAttribute("topSanPham", topSanPham);
 
                 return "account/admin/home";
             } else if (isStaff) {
-                // === DỮ LIỆU CHO STAFF ===
-                // Thống kê theo ngày cho biểu đồ (7 ngày gần nhất)
+                // === DỮ LIỆU CHO STAFF (merge từ nhánh thống kê hm) ===
                 LocalDateTime endDate = LocalDateTime.now();
                 LocalDateTime startDate = endDate.minusDays(7);
                 List<ThongKeDoanhThuDTO> thongKeNgay = thongKeService.thongKeDoanhThuTheoNgay(startDate, endDate);
                 model.addAttribute("thongKeNgay", thongKeNgay);
 
-                List<HoaDon> tatCaDon = hoaDonService.getAll();
-                List<HoaDon> hoaDonGanDay = tatCaDon.stream()
-                        .sorted(Comparator.comparing(HoaDon::getNgayTao,
-                                Comparator.nullsLast(Comparator.reverseOrder())))
+                // [SỬA] Đơn hàng gần đây: sắp xếp theo NgayTao giảm dần.
+                List<HoaDon> hoaDonGanDay = hoaDonService.getAll().stream()
+                        .sorted((a, b) -> {
+                            if (a.getNgayTao() == null) return 1;
+                            if (b.getNgayTao() == null) return -1;
+                            return b.getNgayTao().compareTo(a.getNgayTao());
+                        })
                         .limit(10)
                         .toList();
                 model.addAttribute("hoaDonGanDay", hoaDonGanDay);
 
                 LocalDate today = LocalDate.now();
+                LocalDate yesterday = today.minusDays(1);
 
-                // FIX: ngayTao là LocalDateTime nên phải so theo .toLocalDate()
-                List<HoaDon> hoaDonHomNay = tatCaDon.stream()
+                // [SỬA] NgayTao là LocalDateTime -> phải quy về LocalDate trước khi so sánh.
+                List<HoaDon> tatCaHoaDon = hoaDonService.getAll();
+                List<HoaDon> hoaDonHomNay = tatCaHoaDon.stream()
                         .filter(h -> h.getNgayTao() != null && h.getNgayTao().toLocalDate().equals(today))
                         .toList();
+                List<HoaDon> hoaDonHomQua = tatCaHoaDon.stream()
+                        .filter(h -> h.getNgayTao() != null && h.getNgayTao().toLocalDate().equals(yesterday))
+                        .toList();
                 model.addAttribute("donHomNay", hoaDonHomNay.size());
+                // [THÊM] so sánh thật với hôm qua.
+                model.addAttribute("soSanhDonHomQua", hoaDonHomNay.size() - hoaDonHomQua.size());
 
+                // [SỬA] Tính cả đơn "Đã thanh toán" (tại quầy) lẫn "Đã giao" (online).
                 double doanhThuHomNay = hoaDonHomNay.stream()
-                        .filter(h -> "Đã giao".equals(h.getTrangThai()) || "Đã thanh toán".equals(h.getTrangThai()))
+                        .filter(h -> "Đã thanh toán".equals(h.getTrangThai()) || "Đã giao".equals(h.getTrangThai()))
                         .mapToDouble(h -> h.getTongTien() != null ? h.getTongTien().doubleValue() : 0)
                         .sum();
-                model.addAttribute("doanhThuHomNay", String.format("%,.0f", doanhThuHomNay));
+                double doanhThuHomQua = hoaDonHomQua.stream()
+                        .filter(h -> "Đã thanh toán".equals(h.getTrangThai()) || "Đã giao".equals(h.getTrangThai()))
+                        .mapToDouble(h -> h.getTongTien() != null ? h.getTongTien().doubleValue() : 0)
+                        .sum();
+                model.addAttribute("doanhThuHomNay", doanhThuHomNay);
+                // [THÊM] % thay đổi thật so với hôm qua.
+                model.addAttribute("phanTramDoanhThuHomQua",
+                        tinhPhanTramThayDoi(java.math.BigDecimal.valueOf(doanhThuHomNay), java.math.BigDecimal.valueOf(doanhThuHomQua)));
 
-                long dangXuLy = tatCaDon.stream()
+                long dangXuLy = tatCaHoaDon.stream()
                         .filter(h -> "Đang xử lý".equals(h.getTrangThai()) || "Chờ xác nhận".equals(h.getTrangThai()))
                         .count();
                 model.addAttribute("donDangXuLy", dangXuLy);
+
+                // [THÊM] Đơn đang giao thật.
+                long dangGiao = tatCaHoaDon.stream()
+                        .filter(h -> "Đang giao".equals(h.getTrangThai()))
+                        .count();
+                model.addAttribute("donDangGiao", dangGiao);
 
                 List<KhachHang> khachHangs = khachHangService.getAllKhachHang();
                 long khachMoi = khachHangs.stream()
                         .filter(k -> k.getNgayDangKy() != null && k.getNgayDangKy().equals(today))
                         .count();
+                long khachHomQua = khachHangs.stream()
+                        .filter(k -> k.getNgayDangKy() != null && k.getNgayDangKy().equals(yesterday))
+                        .count();
                 model.addAttribute("khachMoiHomNay", khachMoi);
+                // [THÊM] so sánh thật.
+                model.addAttribute("soSanhKhachHomQua", khachMoi - khachHomQua);
 
-                long donMoi = tatCaDon.stream().filter(h -> "Chờ xác nhận".equals(h.getTrangThai())).count();
+                long donMoi = tatCaHoaDon.stream()
+                        .filter(h -> "Chờ xác nhận".equals(h.getTrangThai()))
+                        .count();
                 model.addAttribute("donHangMoi", donMoi);
 
                 return "account/staff/home";
@@ -240,5 +302,22 @@ public class UserController {
     @GetMapping("/accessDenied")
     public String deny() {
         return "account/user/deny";
+    }
+
+    /**
+     * [THÊM - MERGE thống kê] Tính % thay đổi thật giữa 2 mốc, dùng để thay cho các số trend
+     * (+12.5%, +8%, ...) trước đây được viết chết cứng trong giao diện.
+     * Trả về null khi không có mốc trước để so sánh (coi là "mới", không có xu hướng).
+     */
+    private Double tinhPhanTramThayDoi(java.math.BigDecimal hienTai, java.math.BigDecimal truoc) {
+        if (hienTai == null) hienTai = java.math.BigDecimal.ZERO;
+        if (truoc == null) truoc = java.math.BigDecimal.ZERO;
+        if (truoc.compareTo(java.math.BigDecimal.ZERO) == 0) {
+            return hienTai.compareTo(java.math.BigDecimal.ZERO) == 0 ? 0.0 : null;
+        }
+        return hienTai.subtract(truoc)
+                .divide(truoc, 4, java.math.RoundingMode.HALF_UP)
+                .multiply(java.math.BigDecimal.valueOf(100))
+                .doubleValue();
     }
 }

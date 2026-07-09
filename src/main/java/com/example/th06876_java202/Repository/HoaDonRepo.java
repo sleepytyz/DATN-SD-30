@@ -176,4 +176,66 @@ public interface HoaDonRepo extends JpaRepository<HoaDon, String> {
     List<HoaDon> findByTrangThaiAndLoaiBan(String trangThai, String loaiBan);
 
     Page<HoaDon> findByMaKhachHang_MaKHOrderByMaHoaDonDesc(String maKH, Pageable pageable);
+
+    @Query(value = """
+            SELECT 
+                ISNULL(COUNT(h.MaHoaDon), 0) as tongDonHang,
+                ISNULL(SUM(h.TongTien), 0) as tongDoanhThu,
+                ISNULL(AVG(h.TongTien), 0) as trungBinhDon,
+                MIN(h.NgayTao) as ngayDau,
+                MAX(h.NgayTao) as ngayCuoi
+            FROM HoaDon h
+            WHERE h.TrangThai IN (N'Đã thanh toán', N'Đã giao')
+                AND h.NgayTao BETWEEN ?1 AND ?2
+            """, nativeQuery = true)
+    List<Object[]> thongKeTongQuan(LocalDateTime startDate, LocalDateTime endDate);
+
+    // [MỚI] Hiệu suất bán hàng theo từng nhân viên trong khoảng ngày (dùng cho
+    // trang thống kê của ADMIN). Chỉ tính đơn có gán nhân viên (bán tại quầy).
+    @Query(value = """
+            SELECT 
+                h.MaNhanVien as maNhanVien,
+                nv.HoTen as hoTen,
+                COUNT(h.MaHoaDon) as soDonHang,
+                ISNULL(SUM(h.TongTien), 0) as doanhThu
+            FROM HoaDon h
+            JOIN NhanVien nv ON nv.MaNhanVien = h.MaNhanVien
+            WHERE h.TrangThai IN (N'Đã thanh toán', N'Đã giao')
+                AND h.NgayTao BETWEEN ?1 AND ?2
+                AND h.MaNhanVien IS NOT NULL
+            GROUP BY h.MaNhanVien, nv.HoTen
+            ORDER BY doanhThu DESC
+            """, nativeQuery = true)
+    List<Object[]> thongKeHieuSuatBanHangTheoNhanVien(LocalDateTime startDate, LocalDateTime endDate);
+
+    // [MỚI] Doanh thu theo ngày CỦA RIÊNG 1 nhân viên (dùng cho trang "Thống kê của tôi" - STAFF)
+    @Query(value = """
+            SELECT 
+                CAST(h.NgayTao AS DATE) as ngay,
+                COUNT(h.MaHoaDon) as soDonHang,
+                ISNULL(SUM(h.TongTien), 0) as doanhThu,
+                ISNULL(AVG(h.TongTien), 0) as trungBinhDon
+            FROM HoaDon h
+            WHERE h.TrangThai IN (N'Đã thanh toán', N'Đã giao')
+                AND h.MaNhanVien = ?1
+                AND h.NgayTao BETWEEN ?2 AND ?3
+            GROUP BY CAST(h.NgayTao AS DATE)
+            ORDER BY CAST(h.NgayTao AS DATE) DESC
+            """, nativeQuery = true)
+    List<Object[]> thongKeDoanhThuCaNhanTheoNgay(String maNhanVien, LocalDateTime startDate, LocalDateTime endDate);
+
+    // [MỚI] Tổng quan doanh số CỦA RIÊNG 1 nhân viên trong khoảng ngày (STAFF)
+    @Query(value = """
+            SELECT 
+                ISNULL(COUNT(h.MaHoaDon), 0) as tongDonHang,
+                ISNULL(SUM(h.TongTien), 0) as tongDoanhThu,
+                ISNULL(AVG(h.TongTien), 0) as trungBinhDon,
+                MIN(h.NgayTao) as ngayDau,
+                MAX(h.NgayTao) as ngayCuoi
+            FROM HoaDon h
+            WHERE h.TrangThai IN (N'Đã thanh toán', N'Đã giao')
+                AND h.MaNhanVien = ?1
+                AND h.NgayTao BETWEEN ?2 AND ?3
+            """, nativeQuery = true)
+    List<Object[]> thongKeTongQuanCaNhan(String maNhanVien, LocalDateTime startDate, LocalDateTime endDate);
 }

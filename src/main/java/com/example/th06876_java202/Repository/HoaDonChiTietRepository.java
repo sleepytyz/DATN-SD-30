@@ -2,6 +2,7 @@ package com.example.th06876_java202.Repository;
 
 import com.example.th06876_java202.Entity.HoaDon;
 import com.example.th06876_java202.Entity.HoaDonChiTiet;
+import com.example.th06876_java202.Entity.SanPhamBanChayDTO;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -71,6 +72,22 @@ public interface HoaDonChiTietRepository extends JpaRepository<HoaDonChiTiet, In
             "GROUP BY ct.sanPhamChiTiet.sanPham.maSanPham")
     List<Object[]> thongKeSoLuongDaBanTheoSanPham();
 
+
+
+    // [THÊM - MERGE thống kê] Top sản phẩm bán chạy trong khoảng thời gian, chỉ tính đơn đã
+    // thu tiền thật (Đã thanh toán tại quầy / Đã giao online) - dùng cho dashboard trang chủ Admin.
+    @Query("SELECT new com.example.th06876_java202.Entity.SanPhamBanChayDTO(sp.tenSanPham, SUM(hdct.soLuong)) " +
+            "FROM HoaDonChiTiet hdct " +
+            "JOIN hdct.sanPhamChiTiet spct " +
+            "JOIN spct.sanPham sp " +
+            "JOIN hdct.maHoaDon hd " +
+            "WHERE hd.trangThai IN ('Đã thanh toán', 'Đã giao') " +
+            "AND hd.ngayTao BETWEEN :tuNgay AND :denNgay " +
+            "GROUP BY sp.maSanPham, sp.tenSanPham " +
+            "ORDER BY SUM(hdct.soLuong) DESC")
+    List<SanPhamBanChayDTO> topSanPhamBanChay(@Param("tuNgay") java.time.LocalDateTime tuNgay,
+                                              @Param("denNgay") java.time.LocalDateTime denNgay,
+                                              org.springframework.data.domain.Pageable pageable);
 
 
 }
