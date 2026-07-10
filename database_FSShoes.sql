@@ -791,24 +791,6 @@ BEGIN
 END
 GO
 
-/* ============================================================================
-   BỔ SUNG DỮ LIỆU MẪU: đợt giảm giá CÒN HIỆU LỰC NĂM 2026 (để demo khuyến mãi
-   trên website — 2 đợt mẫu cũ đều đã hết hạn 2025). Guarded, chạy lại an toàn.
-   ============================================================================ */
-IF NOT EXISTS (SELECT 1 FROM DotGiamGia WHERE MaGiamGia = N'DGG003')
-BEGIN
-    INSERT INTO DotGiamGia (MaGiamGia, TenGiamGia, MoTa, GiaTriGiam, NgayBatDau, NgayKetThuc, TrangThai)
-    VALUES (N'DGG003', N'Sale Hè 2026 giảm 10%',
-            N'Chương trình khuyến mãi hè 2026, áp dụng cho toàn bộ biến thể của sản phẩm được chọn',
-            10.00, '2026-01-01', '2026-12-31', N'Hoạt động');
-
-    -- Gán theo CẢ SẢN PHẨM (MaSanPhamChiTiet để NULL): mọi biến thể đều được giảm
-    INSERT INTO ChiTietDotGiamGia (MaGiamGia, MaSanPham, MaSanPhamChiTiet)
-    SELECT N'DGG003', sp.MaSanPham, NULL
-    FROM SanPham sp
-    WHERE sp.MaSanPham IN (N'SP001', N'SP002');
-END
-GO
 
 /* ============================================================================
    BỔ SUNG (Chatbot & Hỗ trợ trực tuyến): bảng HoTroTinNhan — lưu hội thoại
@@ -830,23 +812,6 @@ BEGIN
 END
 GO
 
-/* ============================================================================
-   BỔ SUNG DỮ LIỆU MẪU: thêm đợt FLASH SALE 25% (DGG004) cho SP003, SP004
-   để khu khuyến mãi trên trang chủ phong phú hơn. Guarded, chạy lại an toàn.
-   ============================================================================ */
-IF NOT EXISTS (SELECT 1 FROM DotGiamGia WHERE MaGiamGia = N'DGG004')
-BEGIN
-    INSERT INTO DotGiamGia (MaGiamGia, TenGiamGia, MoTa, GiaTriGiam, NgayBatDau, NgayKetThuc, TrangThai)
-    VALUES (N'DGG004', N'Flash Sale cuối tuần giảm 25%',
-            N'Đợt giảm sâu 25% áp dụng cho toàn bộ biến thể của các sản phẩm được chọn',
-            25.00, '2026-01-01', '2026-12-31', N'Hoạt động');
-
-    INSERT INTO ChiTietDotGiamGia (MaGiamGia, MaSanPham, MaSanPhamChiTiet)
-    SELECT N'DGG004', sp.MaSanPham, NULL
-    FROM SanPham sp
-    WHERE sp.MaSanPham IN (N'SP003', N'SP004');
-END
-GO
 
 /* ============================================================================
    BỔ SUNG (module Liên hệ): bảng LienHe — tin nhắn từ trang Liên hệ của khách.

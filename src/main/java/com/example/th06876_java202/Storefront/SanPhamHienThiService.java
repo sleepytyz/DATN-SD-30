@@ -122,16 +122,43 @@ public class SanPhamHienThiService {
         vm.setTenKichThuocs(new ArrayList<>(size));
         vm.setTongTon(tongTon);
 
-        // Ưu tiên biến thể còn hàng để tính giá thấp nhất; nếu hết sạch thì lấy toàn bộ
+        // ===== TÍNH GIÁ HIỂN THỊ THEO TỪNG BIẾN THỂ (giá card = giá mua được THẬT) =====
+        // Nguyên tắc: % giảm của biến thể nào chỉ áp cho biến thể đó (hoặc dòng gán cả
+        // sản phẩm). TUYỆT ĐỐI không lấy % của biến thể khác gắn lên giá biến thể này.
         List<SanPhamChiTiet> conHang = bienThe.stream()
                 .filter(b -> b.getSoLuongTon() != null && b.getSoLuongTon() > 0)
                 .toList();
         List<SanPhamChiTiet> nguon = conHang.isEmpty() ? bienThe : conHang;
 
-        SanPhamChiTiet reNhat = nguon.stream()
-                .filter(b -> b.getGiaBan() != null)
-                .min(Comparator.comparing(SanPhamChiTiet::getGiaBan))
-                .orElse(nguon.get(0));
+        SanPhamChiTiet chon = null;          // biến thể được trưng lên card
+        int chonPhanTram = 0;
+        BigDecimal chonGiaCuoi = null;
+
+        SanPhamChiTiet chonKM = null;        // ứng viên tốt nhất TRONG NHÓM đang giảm giá
+        int chonKMPhanTram = 0;
+        BigDecimal chonKMGiaCuoi = null;
+
+        for (SanPhamChiTiet b : nguon) {
+            if (b.getGiaBan() == null) continue;
+            int pt = khuyenMaiService.phanTramGiamChoBienThe(sp, b.getMaSanPhamChiTiet());
+            BigDecimal giaCuoi = khuyenMaiService.giaSauGiam(b.getGiaBan(), pt);
+
+            if (chonGiaCuoi == null || giaCuoi.compareTo(chonGiaCuoi) < 0) {
+                chon = b; chonPhanTram = pt; chonGiaCuoi = giaCuoi;
+            }
+            if (pt > 0 && (chonKMGiaCuoi == null || giaCuoi.compareTo(chonKMGiaCuoi) < 0)) {
+                chonKM = b; chonKMPhanTram = pt; chonKMGiaCuoi = giaCuoi;
+            }
+        }
+        // Nếu sản phẩm CÓ biến thể đang giảm -> ưu tiên trưng biến thể đó (đúng tinh thần khu sale)
+        if (chonKM != null) {
+            chon = chonKM; chonPhanTram = chonKMPhanTram; chonGiaCuoi = chonKMGiaCuoi;
+        }
+        if (chon == null) {                   // mọi biến thể đều thiếu giá — phòng hờ
+            chon = nguon.get(0);
+            chonPhanTram = 0;
+            chonGiaCuoi = BigDecimal.ZERO;
+        }
 
         String anh = bienThe.stream()
                 .map(SanPhamChiTiet::getAnhDaiDien)
@@ -139,12 +166,10 @@ public class SanPhamHienThiService {
                 .findFirst()
                 .orElse(null);
 
-        int phanTram = khuyenMaiService.phanTramGiamSanPham(sp.getMaSanPham());
-
         vm.setAnh(duongDanAnh(anh));
-        vm.setGiaGoc(reNhat.getGiaBan() != null ? reNhat.getGiaBan() : BigDecimal.ZERO);
-        vm.setPhanTramGiam(phanTram);
-        vm.setGiaSauGiam(khuyenMaiService.giaSauGiam(vm.getGiaGoc(), phanTram));
+        vm.setGiaGoc(chon.getGiaBan() != null ? chon.getGiaBan() : BigDecimal.ZERO);
+        vm.setPhanTramGiam(chonPhanTram);
+        vm.setGiaSauGiam(chonGiaCuoi);
         vm.setConHang(!conHang.isEmpty());
         return vm;
     }
