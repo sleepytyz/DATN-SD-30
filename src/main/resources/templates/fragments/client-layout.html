@@ -6,6 +6,7 @@
 -->
 <head th:fragment="head(title)">
     <meta charset="UTF-8">
+    <link rel="icon" type="image/jpeg" th:href="@{/storefront/img/logo.jpg}">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title th:text="${title} + ' | FS Shoes'">FS Shoes</title>
     <meta name="_csrf" th:if="${_csrf != null}" th:content="${_csrf.token}">
@@ -32,7 +33,7 @@
 
     <div class="fs-container fs-header-main">
         <a th:href="@{/}" class="fs-logo" aria-label="FS Shoes - Trang chủ">
-            <span class="fs-logo-badge"><i class="bi bi-lightning-charge-fill"></i></span>
+            <img class="fs-logo-img" th:src="@{/storefront/img/logo.jpg}" alt="FS Shoes logo">
             <span class="fs-logo-text">FS<em>SHOES</em></span>
         </a>
 

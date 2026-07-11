@@ -20,9 +20,9 @@
         .ht-phien { padding: 12px 15px; border-bottom: 1px solid #f3f4f7; cursor: pointer; display: flex; gap: 11px;
             transition: background .12s; }
         .ht-phien:hover { background: #f8f9fb; }
-        .ht-phien.active { background: #fff2ec; box-shadow: inset 3px 0 0 #ff5a1f; }
+        .ht-phien.active { background: #fef3f2; box-shadow: inset 3px 0 0 #d92d20; }
         .ht-phien .ava { width: 42px; height: 42px; border-radius: 999px; flex-shrink: 0; display: grid;
-            place-items: center; font-size: 18px; color: #fff; background: linear-gradient(135deg,#ff5a1f,#ff8a4c); }
+            place-items: center; font-size: 18px; color: #fff; background: linear-gradient(135deg,#d92d20,#f04438); }
         .ht-phien .ava.guest { background: linear-gradient(135deg,#98a2b3,#c3cad6); }
         .ht-phien .ten { font-weight: 700; font-size: 13.5px; display: flex; align-items: center; gap: 6px; }
         .ht-phien .last { font-size: 12.3px; color: #667085; overflow: hidden; text-overflow: ellipsis;
@@ -33,7 +33,7 @@
 
         .ht-chat-head { padding: 13px 16px; border-bottom: 1px solid #eef0f4; display: flex; align-items: center; gap: 11px; }
         .ht-chat-head .ava { width: 40px; height: 40px; border-radius: 999px; display: grid; place-items: center;
-            font-size: 18px; color: #fff; background: linear-gradient(135deg,#ff5a1f,#ff8a4c); }
+            font-size: 18px; color: #fff; background: linear-gradient(135deg,#d92d20,#f04438); }
         .ht-chat-body { flex: 1; overflow-y: auto; padding: 16px; background: #f7f8fa; display: flex;
             flex-direction: column; gap: 10px; }
         .ht-msg { max-width: 74%; padding: 9px 13px; border-radius: 14px; font-size: 13.7px; line-height: 1.5;
@@ -42,14 +42,14 @@
         .ht-msg .khi { display: block; font-size: 10px; opacity: .55; margin-top: 3px; }
         .ht-msg.khach { align-self: flex-start; background: #fff; border: 1px solid #eaecf0; border-bottom-left-radius: 4px; }
         .ht-msg.bot { align-self: flex-start; background: #f2f4f7; color: #475467; border-bottom-left-radius: 4px; }
-        .ht-msg.nhanvien { align-self: flex-end; background: linear-gradient(135deg,#ff5a1f,#ff8a4c); color: #fff;
+        .ht-msg.nhanvien { align-self: flex-end; background: linear-gradient(135deg,#d92d20,#f04438); color: #fff;
             border-bottom-right-radius: 4px; }
         .ht-chat-foot { padding: 12px; border-top: 1px solid #eef0f4; display: flex; gap: 9px; }
         .ht-chat-foot textarea { flex: 1; resize: none; border: 1px solid #dfe3ea; border-radius: 11px;
             padding: 10px 13px; font-size: 14px; max-height: 110px; outline: none; }
-        .ht-chat-foot textarea:focus { border-color: #ff5a1f; }
+        .ht-chat-foot textarea:focus { border-color: #d92d20; }
         .ht-chat-foot button { padding: 0 20px; border: 0; border-radius: 11px;
-            background: linear-gradient(135deg,#ff5a1f,#ff8a4c); color: #fff; font-weight: 700; cursor: pointer; }
+            background: linear-gradient(135deg,#d92d20,#f04438); color: #fff; font-weight: 700; cursor: pointer; }
         .ht-chat-foot button:disabled { opacity: .5; cursor: not-allowed; }
         .ht-empty { flex: 1; display: grid; place-items: center; color: #98a2b3; text-align: center; padding: 30px; }
         .ht-empty i { font-size: 46px; display: block; margin-bottom: 10px; }
@@ -184,7 +184,7 @@
         var guest = maPhien.indexOf('GUEST-') === 0;
         chatAva.innerHTML = '<i class="bi bi-' + (guest ? 'incognito' : 'person-fill') + '"></i>';
         chatAva.style.background = guest
-            ? 'linear-gradient(135deg,#98a2b3,#c3cad6)' : 'linear-gradient(135deg,#ff5a1f,#ff8a4c)';
+            ? 'linear-gradient(135deg,#98a2b3,#c3cad6)' : 'linear-gradient(135deg,#d92d20,#f04438)';
         chatBody.innerHTML = '<div class="text-center text-muted py-3">Đang tải lịch sử...</div>';
 
         Array.prototype.forEach.call(phienList.querySelectorAll('.ht-phien'), function (el) {
