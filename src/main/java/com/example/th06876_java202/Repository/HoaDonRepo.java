@@ -77,7 +77,7 @@ public interface HoaDonRepo extends JpaRepository<HoaDon, String> {
             nativeQuery = true)
     Page<HoaDon> searchByMa(Integer maHoaDon, Pageable pageable);
 
-    @Query(value = "select * from HoaDon where TrangThai in (N'Đã thanh toán', N'Đã giao', N'Đã huỷ', N'Đã trả hàng') order by MaHoaDon desc",
+    @Query(value = "select * from HoaDon where TrangThai in (N'Đã thanh toán', N'Đã giao', N'Đã huỷ', N'Đã trả hàng') order by NgayTao desc",
             nativeQuery = true)
     List<HoaDon> getallHD();
 

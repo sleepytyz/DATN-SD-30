@@ -51,7 +51,7 @@ public interface SanPhamRepository extends JpaRepository<SanPham, String> {
             "(:maTH IS NULL OR th.maThuongHieu = :maTH) AND " +
             "(:maKG IS NULL OR kg.maKieuGiay = :maKG) AND " +
             "(:keyword IS NULL OR s.tenSanPham LIKE %:keyword% OR CAST(s.maSanPham AS string) LIKE %:keyword%) " +
-            "ORDER BY s.maSanPham DESC")
+            "ORDER BY s.ngayTao DESC")
     Page<SanPham> searchSanPham(@Param("maDanhMuc") String maDanhMuc,
                                 @Param("tt") Boolean tt,
                                 @Param("maTH") String maTH,

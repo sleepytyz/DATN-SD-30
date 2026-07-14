@@ -3275,7 +3275,7 @@
                     return;
                 }
 
-                // Gọi API lấy giỏ hàng
+                // ✅ Gọi API đúng
                 const url = `/banhang/get-gio-hang?mahd=${encodeURIComponent(mahd)}&_=${Date.now()}`;
                 console.log(`🔄 [POLLING] Gọi API: ${url}`);
 
@@ -3293,9 +3293,9 @@
                 const data = await response.json();
                 console.log('📦 [POLLING] Dữ liệu từ API:', data);
 
-                // ✅ SỬA: Xử lý response từ API mới
+                // ✅ Xử lý dữ liệu đúng
                 if (data && data.success) {
-                    // ✅ Cập nhật toàn bộ với dữ liệu đúng
+                    // Cập nhật toàn bộ giao diện
                     capNhatGioHang(data);
 
                     // Cập nhật thời gian
@@ -3311,39 +3311,7 @@
                     console.warn('⚠️ [POLLING] Dữ liệu không hợp lệ:', data);
                     this.errorCount++;
                     this.updateStatus('warning', 'Dữ liệu không hợp lệ');
-                    this.isPolling = false;
-                    return;
                 }
-
-                console.log(`📊 [POLLING] Số sản phẩm: ${cartItems.length}, Tổng tiền: ${tongTien}`);
-
-                // ⭐ KIỂM TRA THAY ĐỔI GIÁ - TẤT CẢ SẢN PHẨM
-                const changedProducts = this.checkAllPriceChanges(cartItems);
-
-                if (changedProducts.length > 0) {
-                    console.log(`📊 [POLLING] Phát hiện ${changedProducts.length} sản phẩm thay đổi giá`);
-
-                    // ⭐ LƯU VÀO CACHE
-                    this.changedProductsCache = changedProducts;
-
-                    // ⭐ HIỂN THỊ MODAL VỚI DANH SÁCH
-                    this.showPriceChangeNotification(changedProducts);
-                } else {
-                    // Nếu không có thay đổi, update tổng tiền
-                    if (tongTien > 0) {
-                        this.updateTotalDisplay(tongTien);
-                    }
-                }
-
-                // Cập nhật thời gian
-                const timeEl = document.getElementById('lastUpdateTime');
-                if (timeEl) {
-                    timeEl.textContent = new Date().toLocaleTimeString('vi-VN');
-                }
-
-                this.updateStatus('success', `Đã cập nhật ${new Date().toLocaleTimeString('vi-VN')}`);
-                this.errorCount = 0;
-                console.log('✅ [POLLING] Poll thành công!');
 
             } catch (error) {
                 console.error('❌ [POLLING] Lỗi:', error);
