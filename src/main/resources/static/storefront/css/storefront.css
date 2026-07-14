@@ -4,9 +4,9 @@
    ===================================================================== */
 
 :root {
-    --fs-primary: #ff4d1c;
-    --fs-primary-dark: #e03a0c;
-    --fs-primary-soft: #fff0ea;
+    --fs-primary: #d92d20;
+    --fs-primary-dark: #b42318;
+    --fs-primary-soft: #fef3f2;
     --fs-ink: #101828;
     --fs-ink-2: #344054;
     --fs-muted: #667085;
@@ -739,22 +739,22 @@ html { scroll-padding-top: calc(var(--fs-header-h, 138px) + 12px); }
 
 /* ============================ KHU FLASH SALE (trang chủ) ============================ */
 .fs-sale { margin: 34px 0 10px; padding: 30px 0 34px;
-    background: linear-gradient(115deg, #1b0f0a 0%, #3b1408 45%, #7a2408 100%); position: relative; overflow: hidden; }
+    background: linear-gradient(115deg, #141416 0%, #2a0a0c 45%, #8a1219 100%); position: relative; overflow: hidden; }
 .fs-sale::before { content: ''; position: absolute; inset: 0; pointer-events: none;
-    background: radial-gradient(600px 220px at 88% -30%, rgba(255,138,76,.35), transparent 70%); }
+    background: radial-gradient(600px 220px at 88% -30%, rgba(240,68,56,.35), transparent 70%); }
 .fs-sale-head { display: flex; align-items: center; justify-content: space-between; gap: 16px;
     flex-wrap: wrap; margin-bottom: 20px; position: relative; }
 .fs-sale-title { display: flex; align-items: center; gap: 14px; }
 .fs-sale-flame { width: 52px; height: 52px; border-radius: 14px; flex-shrink: 0;
-    background: linear-gradient(135deg, #ffb347, #ff5a1f); color: #fff; font-size: 26px;
-    display: grid; place-items: center; box-shadow: 0 10px 26px rgba(255,90,31,.45);
+    background: linear-gradient(135deg, #f97066, #d92d20); color: #fff; font-size: 26px;
+    display: grid; place-items: center; box-shadow: 0 10px 26px rgba(217,45,32,.45);
     animation: fsSaleNhap 1.6s ease-in-out infinite; }
 @keyframes fsSaleNhap { 0%,100% { transform: scale(1); } 50% { transform: scale(1.09) rotate(-4deg); } }
 .fs-sale-title h2 { color: #fff; font-size: 24px; font-weight: 900; letter-spacing: -.4px; }
-.fs-sale-title h2 em { font-style: normal; color: #ffb98e; }
-.fs-sale-title p { color: #e8b9a2; font-size: 13px; margin-top: 3px; }
-.fs-sale-cta { background: #fff; color: #b3400f; font-weight: 800; border-radius: 999px; }
-.fs-sale-cta:hover { background: #ffe9dd; }
+.fs-sale-title h2 em { font-style: normal; color: #fda29b; }
+.fs-sale-title p { color: #f0b1ab; font-size: 13px; margin-top: 3px; }
+.fs-sale-cta { background: #fff; color: #b42318; font-weight: 800; border-radius: 999px; }
+.fs-sale-cta:hover { background: #fee4e2; }
 
 .fs-sale-track { display: grid; grid-auto-flow: column; grid-auto-columns: 240px; gap: 16px;
     overflow-x: auto; padding: 4px 2px 12px; scroll-snap-type: x mandatory; position: relative; }
@@ -764,7 +764,7 @@ html { scroll-padding-top: calc(var(--fs-header-h, 138px) + 12px); }
     scroll-snap-align: start; transition: transform .18s ease, box-shadow .18s ease; display: block; }
 .fs-sale-card:hover { transform: translateY(-5px); box-shadow: 0 18px 40px rgba(0,0,0,.35); }
 .fs-sale-off { position: absolute; top: 10px; left: 10px; z-index: 2;
-    background: linear-gradient(135deg, #ff5a1f, #d92d20); color: #fff; font-weight: 900; font-size: 15px;
+    background: linear-gradient(135deg, #d92d20, #d92d20); color: #fff; font-weight: 900; font-size: 15px;
     padding: 5px 11px; border-radius: 999px; box-shadow: 0 6px 16px rgba(217,45,32,.5); }
 .fs-sale-img { aspect-ratio: 1/0.82; background: #f4f5f7; }
 .fs-sale-img img { width: 100%; height: 100%; object-fit: cover; }
@@ -775,8 +775,13 @@ html { scroll-padding-top: calc(var(--fs-header-h, 138px) + 12px); }
     overflow: hidden; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; }
 .fs-sale-price .now { color: #d92d20; font-weight: 900; font-size: 17px; }
 .fs-sale-price s { color: var(--fs-muted); font-size: 12.5px; margin-left: 7px; }
-.fs-sale-bar { height: 7px; border-radius: 999px; background: #ffe4d5; margin: 9px 0 5px; overflow: hidden; }
+.fs-sale-bar { height: 7px; border-radius: 999px; background: #fee4e2; margin: 9px 0 5px; overflow: hidden; }
 .fs-sale-bar .fill { height: 100%; border-radius: 999px;
-    background: linear-gradient(90deg, #ffb347, #ff5a1f); }
-.fs-sale-sold { color: #c2410c !important; font-weight: 700 !important; font-size: 11.5px !important;
+    background: linear-gradient(90deg, #f97066, #d92d20); }
+.fs-sale-sold { color: #b42318 !important; font-weight: 700 !important; font-size: 11.5px !important;
     letter-spacing: 0 !important; text-transform: none !important; display: inline-flex; align-items: center; gap: 4px; }
+
+
+/* ===== Logo ảnh trên header (đồng bộ nhận diện với khu quản lý) ===== */
+.fs-logo-img { width: 44px; height: 44px; border-radius: 12px; object-fit: cover;
+    background: #fff; border: 1px solid var(--fs-line); box-shadow: var(--fs-shadow); }
