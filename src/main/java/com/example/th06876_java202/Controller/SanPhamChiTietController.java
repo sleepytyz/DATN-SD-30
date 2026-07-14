@@ -203,7 +203,6 @@ public class SanPhamChiTietController {
         return buildRedirectUrl(page, size, msac, tt, gia, gia2, tonKho);
     }
 
-    // ===== TOGGLE STATUS (AJAX) =====
     @PostMapping("/api/toggle-status/{id}")
     @ResponseBody
     public ResponseEntity<Map<String, Object>> toggleStatusApi(
@@ -225,18 +224,31 @@ public class SanPhamChiTietController {
 
             SanPhamChiTiet spct = spctOpt.get();
 
+            // Kiểm tra nếu sản phẩm cha đã ngừng bán thì không cho phép thay đổi biến thể
             if (spct.getSanPham() != null && !spct.getSanPham().getTrangThai()) {
                 response.put("success", false);
                 response.put("message", "Sản phẩm cha đang ngừng bán, không thể thay đổi!");
                 return ResponseEntity.badRequest().body(response);
             }
 
+            // --- PHẦN LOGIC ĐÃ SỬA ---
             if (active) {
-                sanPhamChiTietService.capNhatTrangThaii(spct);
+                // Khi bật (active = true):
+                // Kiểm tra tồn kho để set trạng thái phù hợp thay vì gọi hàm capNhatTrangThaii
+                if (spct.getSoLuongTon() == null || spct.getSoLuongTon() <= 0) {
+                    spct.setTrangThai("Hết hàng");
+                } else if (spct.getSoLuongTon() < 10) {
+                    spct.setTrangThai("Sắp hết");
+                } else {
+                    spct.setTrangThai("Còn hàng");
+                }
             } else {
+                // Khi tắt (active = false):
                 spct.setTrangThai("Ngừng bán");
             }
+            // -------------------------
 
+            // Lưu thay đổi
             SanPhamChiTiet saved = sanPhamChiTietService.them(spct);
 
             response.put("success", true);
@@ -321,7 +333,12 @@ public class SanPhamChiTietController {
     @PostMapping("/update-ajax")
     @ResponseBody
     public ResponseEntity<Map<String, Object>> updateAjax(
-            @ModelAttribute SanPhamChiTiet sanPhamChiTiet,
+            @RequestParam("maSanPhamChiTiet") String maSanPhamChiTiet,
+            @RequestParam("sanPham.maSanPham") String maSanPham,
+            @RequestParam("kichThuoc.maKichThuoc") String maKichThuoc,
+            @RequestParam("mauSac.maMauSac") String maMauSac,
+            @RequestParam("giaBan") BigDecimal giaBan,
+            @RequestParam("soLuongTon") Integer soLuongTon,
             @RequestParam(value = "fileAnh", required = false) MultipartFile file,
             @RequestParam(value = "source", defaultValue = "detail") String source) {
 
@@ -329,14 +346,16 @@ public class SanPhamChiTietController {
 
         try {
             System.out.println("=== UPDATE AJAX ===");
-            System.out.println("MaSanPhamChiTiet: " + sanPhamChiTiet.getMaSanPhamChiTiet());
+            System.out.println("MaSanPhamChiTiet: " + maSanPhamChiTiet);
+            System.out.println("MaSanPham: " + maSanPham);
+            System.out.println("MaKichThuoc: " + maKichThuoc);
+            System.out.println("MaMauSac: " + maMauSac);
+            System.out.println("GiaBan: " + giaBan);
+            System.out.println("SoLuongTon: " + soLuongTon);
 
             // Lấy bản ghi cũ
-            SanPhamChiTiet old = sanPhamChiTietService.findbyId(sanPhamChiTiet.getMaSanPhamChiTiet())
+            SanPhamChiTiet old = sanPhamChiTietService.findbyId(maSanPhamChiTiet)
                     .orElseThrow(() -> new RuntimeException("Không tìm thấy biến thể!"));
-
-            // DEBUG: In ra thông tin
-            System.out.println("Old SanPham: " + (old.getSanPham() != null ? old.getSanPham().getMaSanPham() : "NULL"));
 
             // Xử lý upload ảnh
             if (file != null && !file.isEmpty()) {
@@ -352,25 +371,6 @@ public class SanPhamChiTietController {
                 old.setDuongDanAnh(newFileName);
             }
 
-            // === QUAN TRỌNG: LẤY MÃ SẢN PHẨM TỪ FORM HOẶC GIỮ NGUYÊN ===
-            String maSanPham = null;
-
-            // Cách 1: Lấy từ sanPhamChiTiet (nếu có)
-            if (sanPhamChiTiet.getSanPham() != null) {
-                maSanPham = sanPhamChiTiet.getSanPham().getMaSanPham();
-                System.out.println("MaSanPham from form: " + maSanPham);
-            }
-
-            // Cách 2: Nếu không có, giữ nguyên sản phẩm cũ
-            if (maSanPham == null || maSanPham.trim().isEmpty()) {
-                if (old.getSanPham() != null) {
-                    maSanPham = old.getSanPham().getMaSanPham();
-                    System.out.println("MaSanPham from old: " + maSanPham);
-                } else {
-                    throw new RuntimeException("Không tìm thấy sản phẩm cha!");
-                }
-            }
-
             // Cập nhật sản phẩm
             Optional<SanPham> sanPhamOpt = sanPhamService.findById(maSanPham);
             if (sanPhamOpt.isPresent()) {
@@ -380,31 +380,38 @@ public class SanPhamChiTietController {
             }
 
             // Cập nhật kích thước
-            if (sanPhamChiTiet.getKichThuoc() != null && sanPhamChiTiet.getKichThuoc().getMaKichThuoc() != null) {
-                Optional<KichThuoc> ktOpt = kichThuocService.getKichThuocById(sanPhamChiTiet.getKichThuoc().getMaKichThuoc());
-                ktOpt.ifPresent(old::setKichThuoc);
+            Optional<KichThuoc> ktOpt = kichThuocService.getKichThuocById(maKichThuoc);
+            if (ktOpt.isPresent()) {
+                old.setKichThuoc(ktOpt.get());
+            } else {
+                throw new RuntimeException("Không tìm thấy kích thước với mã: " + maKichThuoc);
             }
 
             // Cập nhật màu sắc
-            if (sanPhamChiTiet.getMauSac() != null && sanPhamChiTiet.getMauSac().getMaMauSac() != null) {
-                Optional<MauSac> msOpt = mauSacService.findById(sanPhamChiTiet.getMauSac().getMaMauSac());
-                msOpt.ifPresent(old::setMauSac);
+            Optional<MauSac> msOpt = mauSacService.findById(maMauSac);
+            if (msOpt.isPresent()) {
+                old.setMauSac(msOpt.get());
+            } else {
+                throw new RuntimeException("Không tìm thấy màu sắc với mã: " + maMauSac);
             }
 
             // Cập nhật giá và số lượng
-            if (sanPhamChiTiet.getGiaBan() != null) {
-                old.setGiaBan(sanPhamChiTiet.getGiaBan());
+            if (giaBan != null) {
+                old.setGiaBan(giaBan);
             }
-            if (sanPhamChiTiet.getSoLuongTon() != null) {
-                old.setSoLuongTon(sanPhamChiTiet.getSoLuongTon());
+            if (soLuongTon != null) {
+                old.setSoLuongTon(soLuongTon);
             }
 
-            // Cập nhật trạng thái
+            // Cập nhật trạng thái dựa trên tồn kho
             sanPhamChiTietService.capNhatTrangThaii(old);
 
             // Lưu
             SanPhamChiTiet updated = sanPhamChiTietService.them(old);
 
+            System.out.println("✅ Update thành công! Biến thể: " + updated.getMaSanPhamChiTiet());
+
+            // Trả về dữ liệu đầy đủ để cập nhật trên client
             response.put("success", true);
             response.put("message", "Cập nhật biến thể thành công!");
             response.put("maBienThe", updated.getMaSanPhamChiTiet());

@@ -21,6 +21,10 @@ public class HoaDonService {
     @Autowired
     private ThongBaoRealtimeService thongBaoRealtimeService;
 
+    @org.springframework.context.annotation.Lazy
+    @Autowired
+    private com.example.th06876_java202.Storefront.DonHangOnlineService donHangOnlineService;
+
     // ===== PHƯƠNG THỨC MỚI =====
 
     /**
@@ -146,6 +150,11 @@ public class HoaDonService {
     public void suatt(String mahd) {
         HoaDon hd = repo.findById(mahd).orElse(null);
         if (hd != null && "Chờ xác nhận".equals(hd.getTrangThai())) {
+            // Xác nhận đơn = thời điểm TRỪ TỒN KHO. Việc kiểm tra đủ hàng, khoá biến thể,
+            // trừ tồn và phát realtime được xử lý trong DonHangOnlineService (dùng chung
+            // logic khoá bi quan với luồng đặt hàng). Nếu không đủ tồn sẽ ném
+            // DatHangException và đơn giữ nguyên "Chờ xác nhận".
+            donHangOnlineService.xacNhanDonTruTonKho(hd);
             String cu = hd.getTrangThai();
             hd.setTrangThai("Đã xác nhận");
             repo.save(hd);

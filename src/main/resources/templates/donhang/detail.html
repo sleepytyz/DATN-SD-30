@@ -16,7 +16,7 @@
             position: fixed;
             top: 20px;
             right: 20px;
-            z-index: 9999;
+            z-index: 99999;
             max-width: 420px;
             width: 100%;
         }
@@ -55,6 +55,142 @@
         @keyframes slideOutRight {
             from { transform: translateX(0); opacity: 1; }
             to { transform: translateX(100%); opacity: 0; }
+        }
+
+        /* ===== MODAL CONFIRM CUSTOM ===== */
+        .modal-confirm-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+            z-index: 99998;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 0.3s ease;
+        }
+        .modal-confirm-overlay.show {
+            display: flex;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .modal-confirm-box {
+            background: #fff;
+            border-radius: 20px;
+            max-width: 480px;
+            width: 95%;
+            padding: 32px 28px 24px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            animation: slideUp 0.3s ease;
+            position: relative;
+        }
+        @keyframes slideUp {
+            from { transform: translateY(30px) scale(0.95); opacity: 0; }
+            to { transform: translateY(0) scale(1); opacity: 1; }
+        }
+        .modal-confirm-box .modal-icon {
+            width: 72px;
+            height: 72px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.2rem;
+            margin: 0 auto 16px;
+        }
+        .modal-confirm-box .modal-icon.warning {
+            background: #fff3cd;
+            color: #856404;
+        }
+        .modal-confirm-box .modal-icon.danger {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        .modal-confirm-box .modal-icon.success {
+            background: #d4edda;
+            color: #155724;
+        }
+        .modal-confirm-box .modal-icon.info {
+            background: #cce5ff;
+            color: #004085;
+        }
+        .modal-confirm-box .modal-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #2d3748;
+            text-align: center;
+            margin-bottom: 8px;
+        }
+        .modal-confirm-box .modal-message {
+            font-size: 0.95rem;
+            color: #6c757d;
+            text-align: center;
+            line-height: 1.6;
+            margin-bottom: 24px;
+        }
+        .modal-confirm-box .modal-actions {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .modal-confirm-box .modal-actions .btn {
+            border-radius: 10px;
+            padding: 10px 32px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+            min-width: 120px;
+            border: none;
+        }
+        .modal-confirm-box .modal-actions .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+        }
+        .modal-confirm-box .modal-actions .btn-cancel {
+            background: #e9ecef;
+            color: #495057;
+        }
+        .modal-confirm-box .modal-actions .btn-cancel:hover {
+            background: #dee2e6;
+        }
+        .modal-confirm-box .modal-actions .btn-confirm-action {
+            background: #c92327;
+            color: #fff;
+        }
+        .modal-confirm-box .modal-actions .btn-confirm-action:hover {
+            background: #a01a1e;
+        }
+        .modal-confirm-box .modal-actions .btn-confirm-action.warning {
+            background: #ffc107;
+            color: #212529;
+        }
+        .modal-confirm-box .modal-actions .btn-confirm-action.warning:hover {
+            background: #e0a800;
+        }
+        .modal-confirm-box .modal-actions .btn-confirm-action.success {
+            background: #28a745;
+            color: #fff;
+        }
+        .modal-confirm-box .modal-actions .btn-confirm-action.success:hover {
+            background: #1e7e34;
+        }
+        .modal-confirm-box .modal-actions .btn-confirm-action.danger {
+            background: #dc3545;
+            color: #fff;
+        }
+        .modal-confirm-box .modal-actions .btn-confirm-action.danger:hover {
+            background: #bd2130;
+        }
+        .modal-confirm-box .modal-actions .btn-confirm-action:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none !important;
         }
 
         /* ===== CONTENT ===== */
@@ -359,10 +495,17 @@
             gap: 6px;
             text-decoration: none;
             border: none;
+            cursor: pointer;
         }
         .btn-action:hover {
             transform: translateY(-2px);
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+        .btn-action:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none !important;
+            box-shadow: none !important;
         }
         .btn-back {
             background: #6c757d;
@@ -371,6 +514,11 @@
         .btn-back:hover {
             background: #5a6268;
             color: white;
+        }
+        .btn-action .spinner-border-sm {
+            width: 1rem;
+            height: 1rem;
+            border-width: 0.15em;
         }
 
         /* ===== RESPONSIVE ===== */
@@ -393,6 +541,8 @@
             .payment-info .payment-item { width: 100%; }
             .info-table .info-row { flex-direction: column; gap: 2px; }
             .info-table .label { width: 100%; }
+            .modal-confirm-box { padding: 24px 20px; }
+            .modal-confirm-box .modal-actions .btn { padding: 8px 20px; min-width: 80px; font-size: 0.8rem; }
         }
         @media (max-width: 576px) {
             .status-stepper .step-connector { min-width: 10px; }
@@ -400,6 +550,7 @@
             .btn-action { font-size: 0.75rem; padding: 5px 12px; }
         }
     </style>
+
 </head>
 <body>
 
@@ -421,6 +572,25 @@
 
             <!-- Toast Container -->
             <div class="toast-container-custom" id="toastContainer"></div>
+
+            <!-- ===== MODAL CONFIRM CUSTOM ===== -->
+            <div class="modal-confirm-overlay" id="modalConfirm">
+                <div class="modal-confirm-box">
+                    <div class="modal-icon warning" id="modalIcon">
+                        <i class="bi bi-exclamation-triangle"></i>
+                    </div>
+                    <div class="modal-title" id="modalTitle">Xác nhận</div>
+                    <div class="modal-message" id="modalMessage">Bạn có chắc chắn muốn thực hiện hành động này?</div>
+                    <div class="modal-actions">
+                        <button class="btn btn-cancel" id="modalCancel">
+                            <i class="bi bi-x-circle me-1"></i> Hủy
+                        </button>
+                        <button class="btn btn-confirm-action" id="modalConfirmBtn">
+                            <i class="bi bi-check-circle me-1"></i> Xác nhận
+                        </button>
+                    </div>
+                </div>
+            </div>
 
             <!-- ===== NUT QUAY LAI ===== -->
             <div class="mb-3">
@@ -526,22 +696,18 @@
                                 <span class="label">Email</span>
                                 <span class="value" th:text="${hd.maKhachHang.email}"></span>
                             </div>
-                            <div class="info-row" th:if="${hd.diaChiGiaoHang != null and hd.diaChiGiaoHang != ''}">
-                                <span class="label">Địa chỉ</span>
-                                <span class="value" th:text="${hd.diaChiGiaoHang}"></span>
-                            </div>
                         </td>
 
                         <!-- Cột 2: Giao nhận -->
                         <td style="width: 33.33%;">
                             <div class="section-title"><i class="bi bi-truck me-1"></i>Giao nhận</div>
-                            <div class="info-row">
+                            <div class="info-row" th:if="${hd.ghiChu != null and hd.ghiChu != ''}">
                                 <span class="label">Người nhận</span>
-                                <span class="value" th:text="${hd.maKhachHang != null ? hd.maKhachHang.hoTen : '---'}"></span>
+                                <span class="value" th:text="${#strings.substringAfter(#strings.substringBefore(hd.ghiChu, ' | SĐT'), 'Người nhận: ')}"></span>
                             </div>
-                            <div class="info-row">
+                            <div class="info-row" th:if="${hd.ghiChu != null and hd.ghiChu != ''}">
                                 <span class="label">SĐT nhận</span>
-                                <span class="value" th:text="${hd.maKhachHang != null ? hd.maKhachHang.sdt : '---'}"></span>
+                                <span class="value" th:text="${#strings.substringAfter(hd.ghiChu, 'SĐT: ')}"></span>
                             </div>
                             <div class="info-row" th:if="${hd.diaChiGiaoHang != null and hd.diaChiGiaoHang != ''}">
                                 <span class="label">Địa chỉ nhận</span>
@@ -551,46 +717,41 @@
                                 <span class="label">Phí vận chuyển</span>
                                 <span class="value" th:text="${hd.tienShip != null ? #numbers.formatDecimal(hd.tienShip, 0, 'COMMA', 0, 'POINT') + ' ₫' : '0 ₫'}"></span>
                             </div>
-                            <div class="info-row" th:if="${hd.ghiChu != null and hd.ghiChu != ''}">
-                                <span class="label">Ghi chú</span>
-                                <span class="value" th:text="${hd.ghiChu}"></span>
-                            </div>
                         </td>
 
                         <!-- ===== Cột 3: Giá trị đơn hàng ===== -->
                         <td style="width: 33.33%;">
                             <div class="section-title"><i class="bi bi-cash-stack me-1"></i>Giá trị đơn</div>
                             <div class="info-row">
-                                <span class="label">Tổng tiền</span>
-                                <span class="value fw-bold" th:text="${#numbers.formatDecimal(hd.tongTien, 0, 'COMMA', 0, 'POINT') + ' ₫'}"></span>
+                                <span class="label">Tiền hàng</span>
+                                <span class="value fw-bold"
+                                      th:with="tongTienHang=${hd.hoaDonChiTiets != null ? #aggregates.sum(hd.hoaDonChiTiets.![donGia * soLuong]) : 0}"
+                                      th:text="${#numbers.formatDecimal(tongTienHang, 0, 'COMMA', 0, 'POINT') + ' ₫'}">
+                                </span>
                             </div>
 
                             <!-- ⭐ GIẢM GIÁ - ĐÚNG VỚI ENTITY GIAMGIA -->
                             <div class="info-row" th:if="${hd.maGiamGia != null}">
                                 <span class="label">Giảm giá</span>
                                 <span class="value text-danger fw-bold" th:with="voucher=${hd.maGiamGia}">
-            <!-- Nếu là giảm theo phần trăm (PhanTram) -->
-            <span th:if="${voucher.loaiGiamGia == 'PhanTram'}">
-                <span th:text="${#numbers.formatDecimal(voucher.giaTriGiam, 0, 'COMMA', 0, 'POINT')}"></span>%
-                <!-- Hiển thị số tiền giảm thực tế (nếu có thể tính) -->
-                <span th:if="${voucher.giamToiDa != null and voucher.giamToiDa > 0}">
-                    - <span th:text="${#numbers.formatDecimal(voucher.giamToiDa, 0, 'COMMA', 0, 'POINT')}"></span>₫
-                </span>
-            </span>
-                                    <!-- Nếu là giảm theo số tiền cố định (SoTien) -->
-            <span th:if="${voucher.loaiGiamGia == 'SoTien'}">
-                -<span th:text="${#numbers.formatDecimal(voucher.giaTriGiam, 0, 'COMMA', 0, 'POINT')}"></span>₫
-            </span>
-                                    <!-- Fallback nếu loaiGiamGia null hoặc khác -->
-            <span th:if="${voucher.loaiGiamGia == null or (voucher.loaiGiamGia != 'PhanTram' and voucher.loaiGiamGia != 'SoTien')}">
-                <span th:if="${voucher.giaTriGiam != null and voucher.giaTriGiam > 0}">
-                    -<span th:text="${#numbers.formatDecimal(voucher.giaTriGiam, 0, 'COMMA', 0, 'POINT')}"></span>₫
-                </span>
-                <span th:if="${voucher.giaTriGiam == null or voucher.giaTriGiam == 0}">
-                    <span class="text-muted">0 ₫</span>
-                </span>
-            </span>
-        </span>
+                                    <span th:if="${voucher.loaiGiamGia == 'PhanTram'}">
+                                        <span th:text="${#numbers.formatDecimal(voucher.giaTriGiam, 0, 'COMMA', 0, 'POINT')}"></span>%
+                                        <span th:if="${voucher.giamToiDa != null and voucher.giamToiDa > 0}">
+                                            - <span th:text="${#numbers.formatDecimal(voucher.giamToiDa, 0, 'COMMA', 0, 'POINT')}"></span>₫
+                                        </span>
+                                    </span>
+                                    <span th:if="${voucher.loaiGiamGia == 'SoTien'}">
+                                        -<span th:text="${#numbers.formatDecimal(voucher.giaTriGiam, 0, 'COMMA', 0, 'POINT')}"></span>₫
+                                    </span>
+                                    <span th:if="${voucher.loaiGiamGia == null or (voucher.loaiGiamGia != 'PhanTram' and voucher.loaiGiamGia != 'SoTien')}">
+                                        <span th:if="${voucher.giaTriGiam != null and voucher.giaTriGiam > 0}">
+                                            -<span th:text="${#numbers.formatDecimal(voucher.giaTriGiam, 0, 'COMMA', 0, 'POINT')}"></span>₫
+                                        </span>
+                                        <span th:if="${voucher.giaTriGiam == null or voucher.giaTriGiam == 0}">
+                                            <span class="text-muted">0 ₫</span>
+                                        </span>
+                                    </span>
+                                </span>
                             </div>
                             <div class="info-row" th:unless="${hd.maGiamGia != null}">
                                 <span class="label">Giảm giá</span>
@@ -634,7 +795,6 @@
                     </div>
                     <div class="payment-item">
                         <span class="payment-label"><i class="bi bi-check-circle me-1"></i>Trạng thái thanh toán:</span>
-                        <!-- COD: thanh toán khi giao hàng thành công -->
                         <span class="payment-value text-success"
                               th:if="${hd.phuongThucThanhToan == 'COD' and hd.trangThai == 'Đã giao'}">
                             <i class="bi bi-check-circle-fill me-1"></i> Đã thanh toán (COD)
@@ -643,7 +803,6 @@
                               th:if="${hd.phuongThucThanhToan == 'COD' and hd.trangThai != 'Đã giao'}">
                             <i class="bi bi-clock-fill me-1"></i> Chờ thanh toán (COD - Khi giao hàng)
                         </span>
-                        <!-- Không phải COD: thanh toán ngay -->
                         <span class="payment-value text-success"
                               th:if="${hd.phuongThucThanhToan != 'COD' and hd.ngayThanhToan != null}">
                             <i class="bi bi-check-circle-fill me-1"></i> Đã thanh toán
@@ -749,50 +908,58 @@
                     <!-- Nút Xác nhận -->
                     <a th:if="${hd != null && hd.trangThai == 'Chờ xác nhận'}"
                        th:href="@{/donhang/suatt(mahd=${hd.maHoaDon})}"
-                       class="btn btn-success btn-action"
-                       onclick="return confirm('Bạn có chắc chắn muốn xác nhận đơn hàng này?')">
+                       class="btn btn-success btn-action btn-confirm"
+                       data-confirm="Bạn có chắc chắn muốn xác nhận đơn hàng này?"
+                       data-success="Xác nhận đơn hàng thành công!"
+                       data-error="Xác nhận đơn hàng thất bại!"
+                       data-icon="check-circle"
+                       data-icon-color="success">
                         <i class="bi bi-check-circle"></i> Xác nhận đơn hàng
                     </a>
 
                     <!-- Nút Giao hàng -->
                     <a th:if="${hd != null && hd.trangThai == 'Đã xác nhận'}"
                        th:href="@{/donhang/suattdg(mahd=${hd.maHoaDon})}"
-                       class="btn btn-warning text-white btn-action"
-                       onclick="return confirm('Chuyển trạng thái đơn hàng này sang Đang giao hàng?')">
+                       class="btn btn-warning text-white btn-action btn-confirm"
+                       data-confirm="Chuyển trạng thái đơn hàng này sang Đang giao hàng?"
+                       data-success="Đã chuyển sang trạng thái Đang giao hàng!"
+                       data-error="Chuyển trạng thái thất bại!"
+                       data-icon="truck"
+                       data-icon-color="warning">
                         <i class="bi bi-truck"></i> Giao hàng
                     </a>
 
                     <!-- Nút Hoàn thành -->
                     <a th:if="${hd != null && hd.trangThai == 'Đang giao'}"
                        th:href="@{/donhang/suattdgg(mahd=${hd.maHoaDon})}"
-                       class="btn btn-primary btn-action"
-                       onclick="return confirm('Xác nhận hoàn tất chu trình giao đơn hàng thành công?')">
+                       class="btn btn-primary btn-action btn-confirm"
+                       data-confirm="Xác nhận hoàn tất chu trình giao đơn hàng thành công?"
+                       data-success="Đơn hàng đã hoàn thành!"
+                       data-error="Hoàn thành đơn hàng thất bại!"
+                       data-icon="flag-checkered"
+                       data-icon-color="success">
                         <i class="bi bi-check-circle-fill"></i> Hoàn thành
                     </a>
 
                     <!-- Nút Huỷ đơn -->
                     <a th:if="${hd != null && (hd.trangThai == 'Chờ xác nhận' || hd.trangThai == 'Đã xác nhận' || hd.trangThai == 'Đang giao')}"
                        th:href="@{/donhang/huy(mahd=${hd.maHoaDon})}"
-                       class="btn btn-danger btn-action"
-                       onclick="return confirm('Huỷ đơn hàng này? Tồn kho sẽ được hoàn lại.')">
+                       class="btn btn-danger btn-action btn-confirm"
+                       data-confirm="Huỷ đơn hàng này? Tồn kho sẽ được hoàn lại."
+                       data-success="Đã huỷ đơn hàng thành công!"
+                       data-error="Huỷ đơn hàng thất bại!"
+                       data-icon="x-octagon"
+                       data-icon-color="danger">
                         <i class="bi bi-x-octagon"></i> Huỷ đơn
                     </a>
 
-                    <!-- ===== NÚT IN HOÁ ĐƠN ===== -->
+                    <!-- Nút In hoá đơn -->
                     <a th:href="@{/donhang/inhoadon(mahd=${hd.maHoaDon})}"
                        class="btn btn-secondary btn-action"
                        target="_blank">
                         <i class="bi bi-printer"></i> In hoá đơn
                     </a>
 
-                    <!-- Thông báo -->
-                    <div class="w-100 mt-2" th:if="${hd != null && (hd.trangThai == 'Đã giao' || hd.trangThai == 'Đã huỷ')}">
-                        <div class="alert alert-info mb-0">
-                            <i class="bi bi-info-circle me-2"></i>
-                            <span th:if="${hd.trangThai == 'Đã giao'}">✅ Đơn hàng đã hoàn thành giao dịch.</span>
-                            <span th:if="${hd.trangThai == 'Đã huỷ'}">⛔ Đơn hàng đã bị huỷ.</span>
-                        </div>
-                    </div>
                 </div>
 
             </div>
@@ -858,7 +1025,144 @@
     }
 
     // =============================================
-    // DOM READY
+    // MODAL CONFIRM
+    // =============================================
+    function showConfirm(options) {
+        return new Promise(function(resolve) {
+            var modal = document.getElementById('modalConfirm');
+            var icon = document.getElementById('modalIcon');
+            var title = document.getElementById('modalTitle');
+            var message = document.getElementById('modalMessage');
+            var cancelBtn = document.getElementById('modalCancel');
+            var confirmBtn = document.getElementById('modalConfirmBtn');
+
+            // Set icon
+            var iconMap = {
+                'check-circle': 'bi bi-check-circle',
+                'truck': 'bi bi-truck',
+                'flag-checkered': 'bi bi-flag-checkered',
+                'x-octagon': 'bi bi-x-octagon',
+                'exclamation-triangle': 'bi bi-exclamation-triangle',
+                'question-circle': 'bi bi-question-circle'
+            };
+            var iconClass = iconMap[options.icon] || iconMap['question-circle'];
+            icon.innerHTML = '<i class="' + iconClass + '"></i>';
+
+            // Set icon color
+            icon.className = 'modal-icon';
+            var color = options.iconColor || 'warning';
+            icon.classList.add(color);
+
+            // Set confirm button color
+            confirmBtn.className = 'btn btn-confirm-action';
+            confirmBtn.classList.add(color);
+
+            // Set text
+            title.textContent = options.title || 'Xác nhận';
+            message.textContent = options.message || 'Bạn có chắc chắn muốn thực hiện hành động này?';
+
+            // Show modal
+            modal.classList.add('show');
+
+            // Handle cancel
+            cancelBtn.onclick = function() {
+                modal.classList.remove('show');
+                resolve(false);
+            };
+
+            // Handle confirm
+            confirmBtn.onclick = function() {
+                modal.classList.remove('show');
+                resolve(true);
+            };
+
+            // Close on overlay click
+            modal.onclick = function(e) {
+                if (e.target === modal) {
+                    modal.classList.remove('show');
+                    resolve(false);
+                }
+            };
+        });
+    }
+
+    // =============================================
+    // XỬ LÝ SỰ KIỆN CHO CÁC NÚT CONFIRM
+    // =============================================
+    document.addEventListener('DOMContentLoaded', function() {
+        var confirmButtons = document.querySelectorAll('.btn-confirm');
+
+        confirmButtons.forEach(function(button) {
+            button.addEventListener('click', async function(e) {
+                e.preventDefault();
+
+                // Lấy dữ liệu từ data attributes
+                var href = this.getAttribute('href');
+                var confirmMessage = this.getAttribute('data-confirm') || 'Bạn có chắc chắn?';
+                var successMessage = this.getAttribute('data-success') || 'Thao tác thành công!';
+                var errorMessage = this.getAttribute('data-error') || 'Thao tác thất bại!';
+                var icon = this.getAttribute('data-icon') || 'question-circle';
+                var iconColor = this.getAttribute('data-icon-color') || 'warning';
+
+                // Hiển thị modal confirm
+                var confirmed = await showConfirm({
+                    title: 'Xác nhận hành động',
+                    message: confirmMessage,
+                    icon: icon,
+                    iconColor: iconColor
+                });
+
+                if (!confirmed) return;
+
+                // Disable button và hiển thị loading
+                var originalHtml = this.innerHTML;
+                this.disabled = true;
+                this.innerHTML = `
+                    <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                    Đang xử lý...
+                `;
+
+                try {
+                    // Gửi request GET
+                    var response = await fetch(href, {
+                        method: 'GET',
+                        headers: {
+                            'X-Requested-With': 'XMLHttpRequest'
+                        }
+                    });
+
+                    // Khôi phục button
+                    this.disabled = false;
+                    this.innerHTML = originalHtml;
+
+                    if (response.ok) {
+                        showToast(successMessage, 'success');
+                        // Reload trang sau 1.5s để cập nhật trạng thái
+                        setTimeout(function() {
+                            location.reload();
+                        }, 1500);
+                    } else {
+                        var text = await response.text();
+                        try {
+                            var data = JSON.parse(text);
+                            showToast(data.message || errorMessage, 'error');
+                        } catch (e) {
+                            showToast(errorMessage, 'error');
+                        }
+                    }
+
+                } catch (error) {
+                    // Khôi phục button
+                    this.disabled = false;
+                    this.innerHTML = originalHtml;
+                    showToast(errorMessage + ' (' + error.message + ')', 'error');
+                }
+            });
+        });
+    });
+
+    // =============================================
+    // HIỂN THỊ TOAST TỪ THÔNG BÁO CỦA SERVER
     // =============================================
     document.addEventListener("DOMContentLoaded", function() {
         var successMsg = document.querySelector('meta[name="successMess"]')?.getAttribute('content') || '';

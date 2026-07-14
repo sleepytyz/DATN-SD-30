@@ -2073,21 +2073,18 @@
                                         id="btnThanhToan"
                                         class="btn py-2 fw-bold text-white btn-thanh-toan"
                                         th:classappend="${hoadonHienTai != null and hoadonHienTai.loaiBan == 'Online'
-              ? 'btn-warning text-dark' : 'btn-success'}"
-                                        th:disabled="${hoadonHienTai == null
-           or listhdct == null
-           or listhdct.isEmpty()}"
-                                        th:data-mahd="${hoadonHienTai != null ? hoadonHienTai.maHoaDon : ''}"
-                                        th:data-method="cash"
-                                        th:data-amount="${tongThanhToan != null ? tongThanhToan : 0}"
-                                        onclick="handleThanhToanClick(event)">
-                                    <i class="bi me-1"
-                                       th:classappend="${hoadonHienTai != null and hoadonHienTai.loaiBan == 'Online'
-             ? 'bi-truck' : 'bi-check-circle-fill'}"></i>
-                                    <span th:text="${hoadonHienTai != null and hoadonHienTai.loaiBan == 'Online'
-         ? 'Xác nhận hoá đơn' : 'Thực hiện Thanh Toán'}">
-            Thanh Toán
-        </span>
+          ? 'btn-warning text-dark' : 'btn-success'}"
+                                th:data-mahd="${hoadonHienTai != null ? hoadonHienTai.maHoaDon : ''}"
+                                th:data-method="cash"
+                                th:data-amount="${tongThanhToan != null ? tongThanhToan : 0}"
+                                onclick="handleThanhToanClick(event)">
+                                <i class="bi me-1"
+                                   th:classappend="${hoadonHienTai != null and hoadonHienTai.loaiBan == 'Online'
+         ? 'bi-truck' : 'bi-check-circle-fill'}"></i>
+                                <span th:text="${hoadonHienTai != null and hoadonHienTai.loaiBan == 'Online'
+     ? 'Xác nhận hoá đơn' : 'Thực hiện Thanh Toán'}">
+        Thanh Toán
+    </span>
                                 </button>
                             </div>
                         </form>
@@ -3178,6 +3175,9 @@
         return parseInt(num) || 0;
     }
 
+    // =============================================
+    // POLLING MANAGER - XỬ LÝ NHIỀU SẢN PHẨM
+    // =============================================
     class PollingManager {
         constructor() {
             this.intervalId = null;
@@ -3185,49 +3185,51 @@
             this.isPolling = false;
             this.maHoaDon = null;
             this.lastPriceCheck = {};
+            this.errorCount = 0;
+            this.maxErrors = 5;
+            this.pollCount = 0;
+            this.changedProductsCache = []; // Cache các sản phẩm thay đổi giá
+            this.isModalShowing = false; // Tránh hiển thị modal nhiều lần
+            console.log('🏗️ PollingManager constructor - Đã tạo instance mới');
         }
 
         startPolling(maHoaDon) {
-            console.log('🚀🚀🚀 startPolling() - BẮT ĐẦU 🚀🚀🚀');
-            console.log('  maHoaDon nhận được:', maHoaDon);
+            console.log('🚀 [POLLING] startPolling() - BẮT ĐẦU');
+            console.log('  📌 maHoaDon nhận được:', maHoaDon);
 
-            if (!maHoaDon) {
-                console.warn('⚠️ Không có mã hóa đơn, bỏ qua startPolling');
+            if (!maHoaDon || maHoaDon === 'null' || maHoaDon === 'undefined' || maHoaDon === '') {
+                console.warn('⚠️ [POLLING] maHoaDon không hợp lệ:', maHoaDon);
                 return;
             }
 
-            // Kiểm tra maHoaDon có hợp lệ không
-            if (maHoaDon === 'null' || maHoaDon === 'undefined' || maHoaDon === '') {
-                console.warn('⚠️ maHoaDon không hợp lệ:', maHoaDon);
-                return;
-            }
-
-            this.maHoaDon = maHoaDon;
             this.stopPolling();
+            this.maHoaDon = maHoaDon;
+            this.errorCount = 0;
+            this.pollCount = 0;
+            this.changedProductsCache = [];
+            this.isModalShowing = false;
 
-            console.log('🔄 Gọi poll() lần đầu...');
+            // Gọi poll lần đầu
+            console.log('🔄 [POLLING] Gọi poll() lần đầu...');
             this.poll();
 
-            console.log(`🔄 Thiết lập interval mỗi ${this.pollingInterval/1000} giây...`);
+            // Thiết lập interval
             this.intervalId = setInterval(() => {
-                console.log('⏰ Interval trigger - gọi poll()');
                 this.poll();
             }, this.pollingInterval);
 
             this.updateStatus('success', 'Đang cập nhật tự động');
-            console.log(`✅ Bắt đầu polling thành công! Mỗi ${this.pollingInterval/1000} giây`);
+            console.log(`✅ [POLLING] Bắt đầu polling thành công! Mỗi ${this.pollingInterval/1000} giây`);
         }
 
         stopPolling() {
             if (this.intervalId) {
                 clearInterval(this.intervalId);
                 this.intervalId = null;
-                console.log('⏹️ Dừng polling');
+                console.log('⏹️ [POLLING] Dừng polling');
             }
-        }
-
-        isPollingActive() {
-            return this.intervalId !== null;
+            this.isPolling = false;
+            this.isModalShowing = false;
         }
 
         getPollingStatus() {
@@ -3235,696 +3237,404 @@
                 isPolling: this.isPolling,
                 intervalId: this.intervalId,
                 maHoaDon: this.maHoaDon,
-                isPollingActive: this.intervalId !== null
+                isPollingActive: this.intervalId !== null,
+                errorCount: this.errorCount,
+                pollCount: this.pollCount,
+                changedProductsCount: this.changedProductsCache.length
             };
         }
 
-        // Thêm vào poll() để kiểm tra API
         async poll() {
-            console.log('🚀🚀🚀 poll() - BẮT ĐẦU 🚀🚀🚀');
-
-            // ⭐ KIỂM TRA TRẠNG THÁI
-            console.log('  isPolling:', this.isPolling);
-            console.log('  intervalId:', this.intervalId);
-            console.log('  maHoaDon:', this.maHoaDon);
-
             if (this.isPolling) {
-                console.log('⚠️ Đang polling, bỏ qua');
+                console.log('⚠️ [POLLING] Đang polling, bỏ qua');
                 return;
             }
+
+            if (this.errorCount >= this.maxErrors) {
+                console.warn(`⚠️ [POLLING] Quá số lần lỗi (${this.errorCount}/${this.maxErrors}), dừng polling`);
+                this.stopPolling();
+                this.updateStatus('danger', 'Đã dừng do lỗi quá nhiều');
+                return;
+            }
+
+            // Nếu đang hiển thị modal, không poll để tránh làm gián đoạn
+            if (this.isModalShowing) {
+                console.log('⏳ [POLLING] Đang hiển thị modal, tạm dừng poll');
+                return;
+            }
+
             this.isPolling = true;
+            this.pollCount++;
 
             try {
                 const mahd = document.querySelector('input[name="mahd"]')?.value || this.maHoaDon;
-                console.log('  mahd sử dụng:', mahd);
 
                 if (!mahd) {
-                    console.log('⚠️ Không có mã hóa đơn, bỏ qua poll');
+                    console.warn('⚠️ [POLLING] Không có mã hóa đơn, bỏ qua poll');
                     this.isPolling = false;
                     return;
                 }
 
-                const url = `/banhang/giohang/${mahd}`;
-                console.log(`🔄 Gọi API: ${url}`);
+                // Gọi API lấy giỏ hàng
+                const url = `/banhang/get-gio-hang?mahd=${encodeURIComponent(mahd)}&_=${Date.now()}`;
+                console.log(`🔄 [POLLING] Gọi API: ${url}`);
 
-                const response = await fetch(url);
-                console.log('  response status:', response.status);
-                console.log('  response ok:', response.ok);
+                const response = await fetch(url, {
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Accept': 'application/json'
+                    }
+                });
 
                 if (!response.ok) {
                     throw new Error(`HTTP error! status: ${response.status}`);
                 }
 
-                const cartItems = await response.json();
-                console.log('📦 Dữ liệu nhận được:', cartItems);
-                console.log('📦 Số sản phẩm:', cartItems ? cartItems.length : 0);
+                const data = await response.json();
+                console.log('📦 [POLLING] Dữ liệu từ API:', data);
 
-                // ⭐ GỌI CÁC HÀM XỬ LÝ
-                if (cartItems && cartItems.length > 0) {
-                    console.log('🔍 GỌI checkAndUpdateCartItems...');
-                    this.checkAndUpdateCartItems(cartItems);
+                // ✅ SỬA: Xử lý response từ API mới
+                if (data && data.success) {
+                    // ✅ Cập nhật toàn bộ với dữ liệu đúng
+                    capNhatGioHang(data);
+
+                    // Cập nhật thời gian
+                    const timeEl = document.getElementById('lastUpdateTime');
+                    if (timeEl) {
+                        timeEl.textContent = new Date().toLocaleTimeString('vi-VN');
+                    }
+
+                    this.updateStatus('success', `Đã cập nhật ${new Date().toLocaleTimeString('vi-VN')}`);
+                    this.errorCount = 0;
+                    console.log('✅ [POLLING] Poll thành công!');
+                } else {
+                    console.warn('⚠️ [POLLING] Dữ liệu không hợp lệ:', data);
+                    this.errorCount++;
+                    this.updateStatus('warning', 'Dữ liệu không hợp lệ');
+                    this.isPolling = false;
+                    return;
                 }
 
-                console.log('💰 GỌI updateTotalAmount...');
-                this.updateTotalAmount();
+                console.log(`📊 [POLLING] Số sản phẩm: ${cartItems.length}, Tổng tiền: ${tongTien}`);
 
+                // ⭐ KIỂM TRA THAY ĐỔI GIÁ - TẤT CẢ SẢN PHẨM
+                const changedProducts = this.checkAllPriceChanges(cartItems);
+
+                if (changedProducts.length > 0) {
+                    console.log(`📊 [POLLING] Phát hiện ${changedProducts.length} sản phẩm thay đổi giá`);
+
+                    // ⭐ LƯU VÀO CACHE
+                    this.changedProductsCache = changedProducts;
+
+                    // ⭐ HIỂN THỊ MODAL VỚI DANH SÁCH
+                    this.showPriceChangeNotification(changedProducts);
+                } else {
+                    // Nếu không có thay đổi, update tổng tiền
+                    if (tongTien > 0) {
+                        this.updateTotalDisplay(tongTien);
+                    }
+                }
+
+                // Cập nhật thời gian
                 const timeEl = document.getElementById('lastUpdateTime');
                 if (timeEl) {
                     timeEl.textContent = new Date().toLocaleTimeString('vi-VN');
                 }
 
                 this.updateStatus('success', `Đã cập nhật ${new Date().toLocaleTimeString('vi-VN')}`);
+                this.errorCount = 0;
+                console.log('✅ [POLLING] Poll thành công!');
 
             } catch (error) {
-                console.error('❌ Lỗi polling:', error);
-                this.updateStatus('danger', 'Lỗi kết nối');
+                console.error('❌ [POLLING] Lỗi:', error);
+                this.errorCount++;
+                this.updateStatus('danger', `Lỗi (${this.errorCount}/${this.maxErrors}): ${error.message}`);
+
+                if (this.errorCount >= this.maxErrors) {
+                    this.stopPolling();
+                    this.updateStatus('danger', 'Đã dừng cập nhật tự động');
+                    this.showToast('error', `Mất kết nối (${this.errorCount} lần). Vui lòng tải lại trang.`);
+                }
             } finally {
                 this.isPolling = false;
-                console.log('✅ Poll hoàn tất');
             }
         }
 
-// =============================================
-// SỬA LẠI checkAndUpdateCartItems - THÊM SAFE SELECTOR
-// =============================================
-        checkAndUpdateCartItems(cartItems) {
-            console.log('🔍🔍🔍 checkAndUpdateCartItems - BẮT ĐẦU 🔍🔍🔍');
-            console.log('📦 Số sản phẩm từ API:', cartItems ? cartItems.length : 0);
+        // =============================================
+        // KIỂM TRA TẤT CẢ SẢN PHẨM THAY ĐỔI GIÁ
+        // =============================================
+        checkAllPriceChanges(cartItems) {
+            console.log('🔍 [CHECK] checkAllPriceChanges - Bắt đầu');
+            console.log('  📊 Số sản phẩm:', cartItems ? cartItems.length : 0);
 
             if (!cartItems || cartItems.length === 0) {
-                console.log('⚠️ Không có dữ liệu từ API');
-                return;
+                console.log('  ℹ️ Không có sản phẩm để kiểm tra');
+                return [];
             }
-
-            // ⭐ KIỂM TRA BẢNG HÀNG
-            const tableBody = document.querySelector('.pos-table-container tbody');
-            if (!tableBody) {
-                console.error('❌ Không tìm thấy .pos-table-container tbody');
-                return;
-            }
-
-            const cartRows = tableBody.querySelectorAll('tr:not(.no-products)');
-            console.log('📋 Số dòng trong bảng:', cartRows.length);
-
-            if (cartRows.length === 0) {
-                console.log('⚠️ Giỏ hàng trống, bỏ qua cập nhật');
-                return;
-            }
-
-            console.log('🔎 DEBUG - Các sản phẩm từ API:');
-            cartItems.forEach((item, idx) => {
-                console.log(`  SP ${idx + 1}: maSPCT="${item.maSPCT}", daThayDoiGia=${item.daThayDoiGia}`);
-            });
 
             let changedProducts = [];
 
-            cartItems.forEach((apiItem, index) => {
-                console.log(`\n--- Xử lý SP ${index + 1}: ${apiItem.maSPCT} ---`);
+            cartItems.forEach((item, index) => {
+                console.log(`  📦 SP ${index + 1}:`);
+                console.log(`    - maSPCT: "${item.maSPCT}"`);
+                console.log(`    - tenSanPham: "${item.tenSanPham}"`);
+                console.log(`    - daThayDoiGia: ${item.daThayDoiGia}`);
+                console.log(`    - giaCu: ${item.giaCu}`);
+                console.log(`    - giaMoi: ${item.giaMoi}`);
 
-                // Tìm dòng tương ứng trong bảng
-                const row = Array.from(cartRows).find(r => {
-                    const ma = r.dataset.ma || this.extractMaSPCT(r);
-                    return ma === apiItem.maSPCT;
-                });
-
-                if (!row) {
-                    console.log(`  ❌ KHÔNG TÌM THẤY DÒNG CHO SP: ${apiItem.maSPCT}`);
-                    return;
-                }
-
-                console.log(`  ✅ Tìm thấy dòng`);
-
-                // ⭐ KIỂM TRA THAY ĐỔI GIÁ
-                if (apiItem.daThayDoiGia === true) {
-                    console.log(`  ⚠️ PHÁT HIỆN THAY ĐỔI GIÁ THỰC SỰ!`);
-
-                    const tenSanPham = apiItem.tenSanPham || 'Sản phẩm';
-                    const mauSac = apiItem.mauSac || '';
-                    const kichThuoc = apiItem.kichThuoc || '';
-                    const tenDayDu = `${tenSanPham} [${mauSac} - ${kichThuoc}]`;
+                if (item.daThayDoiGia === true) {
+                    const tenSP = item.tenSanPham || 'Sản phẩm';
+                    const mau = item.mauSac || '';
+                    const size = item.kichThuoc || '';
+                    const tenDayDu = `${tenSP} [${mau} - ${size}]`;
 
                     changedProducts.push({
-                        row: row,
-                        maSPCT: apiItem.maSPCT,
+                        maSPCT: item.maSPCT,
                         tenSanPham: tenDayDu,
-                        giaCu: apiItem.giaCu || 0,
-                        giaMoi: apiItem.giaMoi || 0,
-                        soLuong: apiItem.soLuong || 1,
-                        lyDo: apiItem.lyDoThayDoi || 'Giá đã thay đổi',
-                        isDiscount: apiItem.coGiamGia === true
+                        giaCu: item.giaCu || 0,
+                        giaMoi: item.giaMoi || 0,
+                        soLuong: item.soLuong || 1,
+                        lyDo: item.lyDoThayDoi || 'Giá đã thay đổi',
+                        isDiscount: item.coGiamGia === true,
+                        tonKho: item.tonKho || 0
                     });
-
-                    // ⭐ BẮT LỖI updateRowWithPriceChange
-                    try {
-                        this.updateRowWithPriceChange(row, apiItem);
-                    } catch (error) {
-                        console.error('  ❌ Lỗi updateRowWithPriceChange:', error);
-                    }
-                } else {
-                    console.log(`  ℹ️ Không có thay đổi giá`);
-                    try {
-                        this.updateRowNormal(row, apiItem);
-                    } catch (error) {
-                        console.error('  ❌ Lỗi updateRowNormal:', error);
-                    }
+                    console.log(`    ⚠️ PHÁT HIỆN THAY ĐỔI GIÁ!`);
                 }
             });
 
-            // Hiển thị thông báo nếu có thay đổi
-            if (changedProducts.length > 0) {
-                console.log(`\n📊 KẾT QUẢ: ${changedProducts.length} sản phẩm thay đổi giá`);
-                changedProducts.forEach(p => {
-                    console.log(`  - ${p.tenSanPham}: ${p.giaCu} → ${p.giaMoi} (${p.lyDo})`);
-                });
-
-                try {
-                    this.showPriceChangeNotification(changedProducts);
-                } catch (error) {
-                    console.error('❌ Lỗi showPriceChangeNotification:', error);
-                    // Fallback: hiển thị toast đơn giản
-                    let msg = '⚠️ Có sản phẩm thay đổi giá:\n';
-                    changedProducts.forEach(p => {
-                        msg += `- ${p.tenSanPham}: ${this.formatCurrency(p.giaCu)} → ${this.formatCurrency(p.giaMoi)}\n`;
-                    });
-                    this.showToast('warning', msg);
-                }
-            } else {
-                console.log('ℹ️ Không có thay đổi giá nào');
-            }
-
-            console.log('✅ checkAndUpdateCartItems - KẾT THÚC');
+            return changedProducts;
         }
 
-// =============================================
-// SỬA LẠI updateRowWithPriceChange - SAFE SELECTOR
-// =============================================
-        updateRowWithPriceChange(row, apiItem) {
-            console.log('  🔄 Cập nhật dòng với giá mới');
-
-            try {
-                const soLuong = apiItem.soLuong || 1;
-                const giaCu = apiItem.giaCu || 0;
-                const giaMoi = apiItem.giaMoi || 0;
-                const lyDo = apiItem.lyDoThayDoi || 'Giá đã thay đổi';
-                const isDiscount = apiItem.coGiamGia === true;
-
-                row.classList.add('price-changed');
-                row.dataset.giaCu = giaCu;
-                row.dataset.giaMoi = giaMoi;
-                row.style.borderLeft = '4px solid #dc3545';
-                row.style.backgroundColor = '#fff5f5';
-
-                // ⭐ TÌM CỘT ĐƠN GIÁ (có thể là cột số 3 hoặc 4)
-                const donGiaTd = row.querySelector('td:nth-child(4)') || row.querySelector('td:nth-child(3)');
-                if (donGiaTd) {
-                    const discountBadge = isDiscount ?
-                        '<span class="badge bg-success ms-1" style="font-size:9px;">GIẢM GIÁ</span>' :
-                        '<span class="badge bg-danger ms-1" style="font-size:9px;">GIÁ MỚI</span>';
-
-                    donGiaTd.innerHTML = `
-                <div style="display:flex; flex-direction:column; align-items:center;">
-                    <div>
-                        <span class="text-decoration-line-through text-muted" style="font-size:12px;">
-                            ${this.formatCurrency(giaCu)}
-                        </span>
-                        <span class="text-muted small">(cũ)</span>
-                    </div>
-                    <div class="mt-1">
-                        <span class="text-danger fw-bold" style="font-size:15px;">
-                            ${this.formatCurrency(giaMoi)}
-                        </span>
-                        ${discountBadge}
-                    </div>
-                    <div style="font-size:10px; color:#856404; margin-top:2px;">
-                        <i class="bi bi-info-circle"></i> ${lyDo}
-                    </div>
-                </div>
-            `;
-                }
-
-                // ⭐ TÌM CỘT THÀNH TIỀN
-                const thanhTienTd = row.querySelector('td:nth-child(5)') || row.querySelector('td:nth-child(4)');
-                if (thanhTienTd) {
-                    const thanhTienCu = giaCu * soLuong;
-                    const thanhTienMoi = giaMoi * soLuong;
-                    thanhTienTd.innerHTML = `
-                <div style="display:flex; flex-direction:column; align-items:center;">
-                    <div>
-                        <span class="text-decoration-line-through text-muted" style="font-size:12px;">
-                            ${this.formatCurrency(thanhTienCu)}
-                        </span>
-                        <span class="text-muted small">(cũ)</span>
-                    </div>
-                    <div class="mt-1">
-                        <span class="text-danger fw-bold" style="font-size:15px;">
-                            ${this.formatCurrency(thanhTienMoi)}
-                        </span>
-                    </div>
-                </div>
-            `;
-                }
-
-                // Thêm nút cập nhật
-                const lastTd = row.querySelector('td:last-child');
-                if (lastTd && !lastTd.querySelector('.btn-update-price')) {
-                    const updateBtn = document.createElement('button');
-                    updateBtn.className = 'btn btn-sm btn-warning ms-1 btn-update-price';
-                    updateBtn.innerHTML = '<i class="bi bi-arrow-repeat me-1"></i>Cập nhật';
-                    updateBtn.title = 'Cập nhật giá mới cho sản phẩm này';
-                    updateBtn.style.fontSize = '12px';
-                    updateBtn.style.padding = '2px 8px';
-
-                    updateBtn.onclick = (e) => {
-                        e.stopPropagation();
-                        const maSPCT = row.dataset.ma || this.extractMaSPCT(row);
-                        if (maSPCT) {
-                            this.updateProductPrice(row, maSPCT);
-                        } else {
-                            this.showToast('error', 'Không tìm thấy mã sản phẩm!');
-                        }
-                    };
-
-                    // Chèn vào trước nút xóa
-                    const deleteBtn = lastTd.querySelector('button[onclick*="xoaSanPhamAjax"]');
-                    if (deleteBtn) {
-                        lastTd.insertBefore(updateBtn, deleteBtn);
-                    } else {
-                        lastTd.appendChild(updateBtn);
-                    }
-                }
-
-                console.log('  ✅ Đã cập nhật hiển thị với cảnh báo');
-            } catch (error) {
-                console.error('  ❌ Lỗi trong updateRowWithPriceChange:', error);
-            }
-        }
-
-// =============================================
-// SỬA LẠI showPriceChangeNotification - FIX this
-// =============================================
+        // =============================================
+        // HIỂN THỊ MODAL VỚI DANH SÁCH TẤT CẢ SẢN PHẨM
+        // =============================================
         showPriceChangeNotification(changedProducts) {
-            console.log('🔔 showPriceChangeNotification - Bắt đầu');
-            console.log('  Số sản phẩm thay đổi:', changedProducts.length);
+            console.log('🔔 [MODAL] showPriceChangeNotification - Bắt đầu');
+            console.log(`  📊 Số sản phẩm thay đổi: ${changedProducts.length}`);
 
             if (!changedProducts || changedProducts.length === 0) {
                 console.log('⚠️ Không có sản phẩm thay đổi');
                 return;
             }
 
-            try {
-                // ⭐ LƯU THIS VÀO BIẾN ĐỂ DÙNG TRONG CALLBACK
-                const self = this;
+            // Đánh dấu đang hiển thị modal
+            this.isModalShowing = true;
 
-                let html = `
-            <div class="alert alert-warning" style="border-radius: 12px;">
-                <i class="bi bi-exclamation-triangle-fill me-2"></i>
-                <strong>Có ${changedProducts.length} sản phẩm đã thay đổi giá!</strong>
-                <br>
-                <span class="text-muted">Vui lòng chọn hành động bên dưới để tiếp tục.</span>
-            </div>
-            <div style="max-height: 300px; overflow-y: auto;">
-        `;
-
-                changedProducts.forEach(function(p, index) {
-                    try {
-                        const giaCu = p.giaCu || 0;
-                        const giaMoi = p.giaMoi || 0;
-                        const tenSanPham = p.tenSanPham || 'Sản phẩm không tên';
-                        const lyDo = p.lyDo || 'Giá đã thay đổi';
-                        const isDiscount = p.isDiscount || false;
-
-                        const discountBadge = isDiscount ?
-                            '<span class="badge bg-success ms-1" style="font-size:9px;">GIẢM GIÁ</span>' :
-                            '<span class="badge bg-danger ms-1" style="font-size:9px;">GIÁ MỚI</span>';
-
-                        // ⭐ DÙNG self.formatCurrency THAY VÌ this.formatCurrency
-                        const giaCuFormatted = self.formatCurrency(giaCu);
-                        const giaMoiFormatted = self.formatCurrency(giaMoi);
-
-                        html += `
-                    <div style="border: 1px solid #ffeeba; border-radius: 8px; padding: 12px; margin-bottom: 8px; background: #fff8e1;">
-                        <div style="display: flex; justify-content: space-between; align-items: center;">
+            // Tạo modal nếu chưa có
+            let modalEl = document.getElementById('priceWarningModal');
+            if (!modalEl) {
+                console.log('  🏗️ Tạo mới modal priceWarningModal');
+                modalEl = document.createElement('div');
+                modalEl.id = 'priceWarningModal';
+                modalEl.className = 'modal fade';
+                modalEl.tabIndex = -1;
+                modalEl.setAttribute('aria-hidden', 'true');
+                modalEl.innerHTML = `
+                <div class="modal-dialog modal-lg" style="max-width: 700px;">
+                    <div class="modal-content" style="border-radius: 16px;">
+                        <div class="modal-header" id="priceWarningHeader" style="background: #ffc107; border-radius: 16px 16px 0 0;">
+                            <h5 class="modal-title fw-bold" id="priceWarningTitle">⚠️ THAY ĐỔI GIÁ</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body" id="priceWarningContent" style="max-height: 500px; overflow-y: auto; padding: 20px;"></div>
+                        <div class="modal-footer" style="justify-content: space-between; flex-wrap: wrap; gap: 10px;">
                             <div>
-                                <strong style="color: #856404;">${index + 1}. ${tenSanPham}</strong>
-                                <div style="font-size: 13px; color: #6c757d; margin-top: 4px;">
-                                    <span class="text-decoration-line-through text-muted">${giaCuFormatted}</span>
-                                    → <strong style="color: #dc3545;">${giaMoiFormatted}</strong>
-                                    ${discountBadge}
-                                </div>
-                                <div style="font-size: 11px; color: #856404; margin-top: 2px;">
-                                    <i class="bi bi-info-circle"></i> ${lyDo}
-                                </div>
+                                <button class="btn btn-secondary" data-bs-dismiss="modal" id="btnCloseModal">
+                                    <i class="bi bi-x-circle"></i> Đóng
+                                </button>
                             </div>
-                            <span class="badge bg-warning text-dark" style="font-size: 12px; padding: 6px 12px;">
-                                <i class="bi bi-arrow-up me-1"></i>Thay đổi
-                            </span>
+                            <div>
+                                <button class="btn btn-warning" id="btnUpdateSelected">
+                                    <i class="bi bi-check-circle"></i> Cập nhật đã chọn
+                                </button>
+                                <button class="btn btn-danger" id="btnUpdateAllPrices">
+                                    <i class="bi bi-arrow-repeat"></i> Cập nhật tất cả
+                                </button>
+                            </div>
                         </div>
                     </div>
-                `;
-                    } catch (e) {
-                        console.error('❌ Lỗi hiển thị sản phẩm thứ', index, ':', e);
-                    }
-                }, self); // ⭐ TRUYỀN self VÀO
+                </div>
+            `;
+                document.body.appendChild(modalEl);
+            }
 
-                html += '</div>';
+            const content = document.getElementById('priceWarningContent');
+            const title = document.getElementById('priceWarningTitle');
 
-                const content = document.getElementById('priceWarningContent');
-                if (!content) {
-                    console.error('❌ Không tìm thấy #priceWarningContent');
-                    let message = 'Các sản phẩm thay đổi giá:\n';
-                    changedProducts.forEach(p => {
-                        message += `- ${p.tenSanPham || 'SP'}: ${p.giaCu || 0} → ${p.giaMoi || 0}\n`;
+            if (!content) {
+                console.error('❌ Không tìm thấy priceWarningContent');
+                this.isModalShowing = false;
+                return;
+            }
+
+            // ⭐ TẠO HTML VỚI DANH SÁCH VÀ CHECKBOX
+            let html = `
+            <div class="alert alert-warning" style="border-radius: 12px;">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                <strong>Phát hiện ${changedProducts.length} sản phẩm đã thay đổi giá!</strong>
+                <br>
+                <span class="text-muted">Vui lòng chọn sản phẩm cần cập nhật để tiếp tục.</span>
+                <div class="mt-2">
+                    <label class="form-check-label">
+                        <input type="checkbox" id="selectAllProducts" checked>
+                        <strong>Chọn tất cả</strong>
+                    </label>
+                </div>
+            </div>
+            <div style="max-height: 350px; overflow-y: auto; border: 1px solid #dee2e6; border-radius: 8px; padding: 10px;">
+        `;
+
+            changedProducts.forEach((p, index) => {
+                const giaCu = p.giaCu || 0;
+                const giaMoi = p.giaMoi || 0;
+                const chenhLech = giaMoi - giaCu;
+                const isGiam = chenhLech < 0;
+                const discountBadge = p.isDiscount ?
+                    '<span class="badge bg-success ms-1">GIẢM GIÁ</span>' :
+                    (isGiam ? '<span class="badge bg-info ms-1">GIẢM</span>' : '<span class="badge bg-danger ms-1">TĂNG</span>');
+
+                const colorClass = isGiam ? 'text-success' : 'text-danger';
+                const sign = chenhLech < 0 ? '' : '+';
+
+                html += `
+                <div style="border: 1px solid #e9ecef; border-radius: 8px; padding: 12px; margin-bottom: 8px; background: #fff;">
+                    <div style="display: flex; align-items: flex-start; gap: 10px;">
+                        <div style="padding-top: 2px;">
+                            <input type="checkbox" class="product-select" data-maspct="${p.maSPCT}" checked>
+                        </div>
+                        <div style="flex: 1;">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <strong style="color: #2d3748;">${index + 1}. ${p.tenSanPham}</strong>
+                                ${discountBadge}
+                            </div>
+                            <div style="font-size: 13px; color: #6c757d; margin-top: 4px;">
+                                <span class="text-decoration-line-through text-muted">${this.formatCurrency(giaCu)}</span>
+                                → <strong style="color: #dc3545;">${this.formatCurrency(giaMoi)}</strong>
+                                <span class="${colorClass} fw-bold">(${sign}${this.formatCurrency(Math.abs(chenhLech))})</span>
+                            </div>
+                            <div style="font-size: 11px; color: #856404; margin-top: 2px;">
+                                <i class="bi bi-info-circle"></i> ${p.lyDo}
+                                ${p.tonKho !== undefined ? ` | Tồn kho: ${p.tonKho}` : ''}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            });
+
+            html += '</div>';
+            content.innerHTML = html;
+
+            if (title) {
+                title.textContent = `⚠️ THAY ĐỔI GIÁ (${changedProducts.length} sản phẩm)`;
+            }
+
+            // ⭐ GÁN SỰ KIỆN CHO CHECKBOX "CHỌN TẤT CẢ"
+            const selectAllCheckbox = document.getElementById('selectAllProducts');
+            if (selectAllCheckbox) {
+                selectAllCheckbox.addEventListener('change', function() {
+                    const checkboxes = document.querySelectorAll('.product-select');
+                    checkboxes.forEach(cb => {
+                        cb.checked = this.checked;
                     });
-                    this.showToast('warning', message);
-                    return;
-                }
+                });
+            }
 
-                content.innerHTML = html;
-                console.log('✅ Đã cập nhật nội dung modal');
+            // ⭐ GÁN SỰ KIỆN CHO NÚT "CẬP NHẬT TẤT CẢ"
+            const btnUpdateAll = document.getElementById('btnUpdateAllPrices');
+            if (btnUpdateAll) {
+                // Xóa sự kiện cũ
+                const newBtnAll = btnUpdateAll.cloneNode(true);
+                btnUpdateAll.parentNode.replaceChild(newBtnAll, btnUpdateAll);
 
-                const title = document.getElementById('priceWarningTitle');
-                if (title) {
-                    title.textContent = `⚠️ THAY ĐỔI GIÁ (${changedProducts.length} sản phẩm)`;
-                }
-
-                const btnUpdateAll = document.getElementById('btnUpdateAllPrices');
-                if (btnUpdateAll) {
-                    btnUpdateAll.onclick = function() {
-                        console.log('🔄 Click nút "Cập nhật tất cả giá"');
-                        if (pollingManager && typeof pollingManager.applyAllPriceChanges === 'function') {
-                            pollingManager.applyAllPriceChanges();
-                        }
-                        var modal = bootstrap.Modal.getInstance(document.getElementById('priceWarningModal'));
-                        if (modal) modal.hide();
-                    };
-                }
-
-                // ⭐ KIỂM TRA MODAL TỒN TẠI
-                const modalEl = document.getElementById('priceWarningModal');
-                if (modalEl) {
-                    try {
-                        var modal = new bootstrap.Modal(modalEl, {
-                            backdrop: 'static',
-                            keyboard: false
-                        });
-                        modal.show();
-                        console.log('✅ Đã hiển thị modal cảnh báo');
-                    } catch (e) {
-                        console.error('❌ Lỗi hiển thị modal:', e);
-                        // Fallback: hiển thị toast
-                        let message = '⚠️ Có sản phẩm thay đổi giá:\n';
-                        changedProducts.forEach(p => {
-                            message += `- ${p.tenSanPham}: ${self.formatCurrency(p.giaCu)} → ${self.formatCurrency(p.giaMoi)}\n`;
-                        });
-                        this.showToast('warning', message);
+                newBtnAll.addEventListener('click', () => {
+                    console.log('🔄 Click nút "Cập nhật tất cả giá"');
+                    // Lấy tất cả sản phẩm đã chọn
+                    const selectedItems = document.querySelectorAll('.product-select:checked');
+                    if (selectedItems.length === 0) {
+                        this.showToast('warning', 'Vui lòng chọn ít nhất 1 sản phẩm để cập nhật!');
+                        return;
                     }
-                } else {
-                    console.warn('⚠️ Không tìm thấy #priceWarningModal');
-                }
+                    const maSPCTs = Array.from(selectedItems).map(cb => cb.dataset.maspct);
+                    this.applyPriceChanges(maSPCTs, 'Tất cả');
+                    const modal = bootstrap.Modal.getInstance(modalEl);
+                    if (modal) modal.hide();
+                    this.isModalShowing = false;
+                });
+            }
 
-            } catch (error) {
-                console.error('❌ LỖI TRONG showPriceChangeNotification:', error);
+            // ⭐ GÁN SỰ KIỆN CHO NÚT "CẬP NHẬT ĐÃ CHỌN"
+            const btnUpdateSelected = document.getElementById('btnUpdateSelected');
+            if (btnUpdateSelected) {
+                const newBtnSelected = btnUpdateSelected.cloneNode(true);
+                btnUpdateSelected.parentNode.replaceChild(newBtnSelected, btnUpdateSelected);
+
+                newBtnSelected.addEventListener('click', () => {
+                    console.log('🔄 Click nút "Cập nhật đã chọn"');
+                    const selectedItems = document.querySelectorAll('.product-select:checked');
+                    if (selectedItems.length === 0) {
+                        this.showToast('warning', 'Vui lòng chọn ít nhất 1 sản phẩm để cập nhật!');
+                        return;
+                    }
+                    const maSPCTs = Array.from(selectedItems).map(cb => cb.dataset.maspct);
+                    this.applyPriceChanges(maSPCTs, 'Đã chọn');
+                    const modal = bootstrap.Modal.getInstance(modalEl);
+                    if (modal) modal.hide();
+                    this.isModalShowing = false;
+                });
+            }
+
+            // ⭐ GÁN SỰ KIỆN KHI ĐÓNG MODAL
+            const closeBtn = document.getElementById('btnCloseModal');
+            if (closeBtn) {
+                closeBtn.addEventListener('click', () => {
+                    this.isModalShowing = false;
+                });
+            }
+
+            // ⭐ SỰ KIỆN KHI MODAL ĐÓNG (bằng cách click bên ngoài hoặc nút X)
+            modalEl.addEventListener('hidden.bs.modal', () => {
+                console.log('🔔 Modal đã đóng');
+                this.isModalShowing = false;
+            });
+
+            // ⭐ HIỂN THỊ MODAL
+            try {
+                const modal = new bootstrap.Modal(modalEl, {
+                    backdrop: 'static',
+                    keyboard: false
+                });
+                modal.show();
+                console.log('✅ Đã hiển thị modal cảnh báo');
+            } catch (e) {
+                console.error('❌ Lỗi hiển thị modal:', e);
+                this.isModalShowing = false;
                 this.showToast('warning', 'Có sản phẩm thay đổi giá. Vui lòng tải lại trang!');
             }
         }
 
+        // =============================================
+        // ÁP DỤNG THAY ĐỔI GIÁ CHO DANH SÁCH SẢN PHẨM
+        // =============================================
+        applyPriceChanges(maSPCTs, actionName) {
+            console.log(`🔄 [APPLY] applyPriceChanges - ${actionName} - Bắt đầu`);
+            console.log('  📌 Số sản phẩm:', maSPCTs.length);
+            console.log('  📌 Danh sách:', maSPCTs);
 
-        // ===== CẬP NHẬT DÒNG CÓ GIẢM GIÁ =====
-        updateRowWithDiscount(row, apiItem) {
-            console.log('  🏷️ Cập nhật dòng có giảm giá');
-
-            const soLuong = apiItem.soLuong || 1;
-            const giaGoc = apiItem.giaGoc || apiItem.giaCu || 0;
-            const giaSauGiam = apiItem.giaMoi || giaGoc;
-            const tienGiam = giaGoc - giaSauGiam;
-
-            console.log(`  Giá gốc: ${giaGoc}, Giá sau giảm: ${giaSauGiam}, Tiền giảm: ${tienGiam}`);
-
-            row.dataset.giaMoi = giaSauGiam;
-            row.dataset.giaCu = giaGoc;
-
-            row.classList.remove('price-changed');
-            row.style.borderLeft = '';
-            row.style.backgroundColor = '';
-
-            const updateBtn = row.querySelector('.btn-update-price');
-            if (updateBtn) {
-                updateBtn.remove();
-            }
-
-            const donGiaTd = row.querySelector('td:nth-child(4)');
-            if (donGiaTd) {
-                if (tienGiam > 0) {
-                    donGiaTd.innerHTML = `
-                    <div style="display:flex; flex-direction:column; align-items:center;">
-                        <span class="text-decoration-line-through text-muted" style="font-size:12px;">
-                            ${this.formatCurrency(giaGoc)}
-                        </span>
-                        <span class="text-danger fw-bold" style="font-size:15px;">
-                            ${this.formatCurrency(giaSauGiam)}
-                        </span>
-                        <span class="badge bg-success" style="font-size:9px;">GIẢM GIÁ</span>
-                    </div>
-                `;
-                } else {
-                    donGiaTd.innerHTML = `<span class="fw-bold text-dark">${this.formatCurrency(giaSauGiam)}</span>`;
-                }
-            }
-
-            const thanhTienTd = row.querySelector('td:nth-child(5)');
-            if (thanhTienTd) {
-                const thanhTien = giaSauGiam * soLuong;
-                if (tienGiam > 0) {
-                    const thanhTienGoc = giaGoc * soLuong;
-                    thanhTienTd.innerHTML = `
-                    <div style="display:flex; flex-direction:column; align-items:center;">
-                        <span class="text-decoration-line-through text-muted" style="font-size:12px;">
-                            ${this.formatCurrency(thanhTienGoc)}
-                        </span>
-                        <span class="text-danger fw-bold" style="font-size:15px;">
-                            ${this.formatCurrency(thanhTien)}
-                        </span>
-                    </div>
-                `;
-                } else {
-                    thanhTienTd.innerHTML = `<span class="fw-bold text-dark">${this.formatCurrency(thanhTien)}</span>`;
-                }
-            }
-
-            console.log('  ✅ Đã cập nhật hiển thị có giảm giá');
-        }
-
-        // ===== CẬP NHẬT DÒNG BÌNH THƯỜNG =====
-        updateRowNormal(row, apiItem) {
-            if (row.classList.contains('price-changed')) return;
-
-            const gia = apiItem.giaMoi || apiItem.giaCu || 0;
-            const soLuong = apiItem.soLuong || 1;
-            const thanhTien = gia * soLuong;
-
-            row.dataset.giaMoi = gia;
-
-            const donGiaTd = row.querySelector('td:nth-child(4)');
-            if (donGiaTd) {
-                donGiaTd.innerHTML = `<span class="fw-bold text-dark">${this.formatCurrency(gia)}</span>`;
-            }
-
-            const thanhTienTd = row.querySelector('td:nth-child(5)');
-            if (thanhTienTd) {
-                thanhTienTd.innerHTML = `<span class="fw-bold text-dark">${this.formatCurrency(thanhTien)}</span>`;
-            }
-        }
-
-
-
-        // ===== CẬP NHẬT TỔNG TIỀN =====
-        updateTotalAmount() {
-            console.log('💰 updateTotalAmount - BẮT ĐẦU');
-
-            let total = 0;
-            const cartRows = document.querySelectorAll('.pos-table-container tbody tr');
-
-            cartRows.forEach((row, index) => {
-                const soLuongTd = row.querySelector('.so-luong-input');
-                const soLuong = soLuongTd ? parseInt(soLuongTd.value) || 1 : 1;
-
-                let gia = 0;
-
-                if (row.dataset.giaMoi) {
-                    gia = parseFloat(row.dataset.giaMoi);
-                }
-
-                if (!gia || gia <= 0) {
-                    const donGiaTd = row.querySelector('td:nth-child(4)');
-                    if (donGiaTd) {
-                        const giaSauGiamEl = donGiaTd.querySelector('.text-danger.fw-bold');
-                        if (giaSauGiamEl) {
-                            gia = this.parseCurrency(giaSauGiamEl.textContent);
-                        } else {
-                            const giaEl = donGiaTd.querySelector('.fw-bold.text-dark');
-                            if (giaEl) {
-                                gia = this.parseCurrency(giaEl.textContent);
-                            }
-                        }
-                    }
-                }
-
-                if (!gia || gia <= 0) {
-                    console.warn(`  ⚠️ Không thể lấy giá cho dòng ${index + 1}`);
-                    return;
-                }
-
-                const thanhTien = gia * soLuong;
-                total += thanhTien;
-                console.log(`  Dòng ${index + 1}: Giá = ${gia}, SL = ${soLuong}, Thành tiền = ${thanhTien}`);
-            });
-
-            console.log(`💰 Tổng tiền hàng tính toán: ${total}`);
-
-            // Cập nhật tổng tiền hàng
-            const tongHangDisplay = document.getElementById('tongTienHangDisplay');
-            if (tongHangDisplay) {
-                tongHangDisplay.textContent = this.formatCurrency(total);
-                tongHangDisplay.dataset.tongtien = total;
-                console.log('✅ Đã cập nhật tongTienHangDisplay:', tongHangDisplay.textContent);
-            } else {
-                console.warn('⚠️ Không tìm thấy #tongTienHangDisplay');
-            }
-
-            // Cập nhật tổng thanh toán
-            this.calculateFinalTotal(total);
-
-            if (cartRows.length === 0) {
-                this.updateStatus('info', 'Giỏ hàng trống');
-            }
-
-            console.log('💰 updateTotalAmount - KẾT THÚC');
-        }
-
-        // ===== TÍNH TỔNG THANH TOÁN =====
-        calculateFinalTotal(tongHang) {
-            console.log('💰 calculateFinalTotal - BẮT ĐẦU');
-
-            const giamGiaSpan = document.getElementById('tienGiamVoucherSpan');
-            let giamGia = 0;
-            if (giamGiaSpan) {
-                giamGia = this.parseCurrency(giamGiaSpan.textContent);
-            }
-
-            const shippingFeeSpan = document.getElementById('shippingFeeDisplay');
-            let shippingFee = 0;
-            if (shippingFeeSpan) {
-                shippingFee = this.parseCurrency(shippingFeeSpan.textContent);
-            }
-
-            const finalTotal = tongHang - giamGia + shippingFee;
-            console.log(`💰 Tổng thanh toán: ${finalTotal} (Hàng: ${tongHang} - Giảm: ${giamGia} + Ship: ${shippingFee})`);
-
-            const tongTienSpan = document.getElementById('tongTienSpan');
-            if (tongTienSpan) {
-                tongTienSpan.textContent = this.formatCurrency(finalTotal);
-                tongTienSpan.dataset.tongtien = finalTotal;
-                console.log('✅ Đã cập nhật tongTienSpan:', tongTienSpan.textContent);
-            } else {
-                console.warn('⚠️ Không tìm thấy #tongTienSpan');
-            }
-
-            // Cập nhật payTotal nếu modal đang mở
-            const payTotal = document.getElementById('payTotal');
-            if (payTotal) {
-                payTotal.textContent = this.formatCurrency(finalTotal);
-            }
-        }
-
-        // ===== CẬP NHẬT GIÁ 1 SẢN PHẨM =====
-        async updateProductPrice(row, maSPCT) {
-            console.log('🔄 updateProductPrice - Bắt đầu');
-
-            if (!row || !maSPCT) {
-                this.showToast('error', 'Không tìm thấy sản phẩm để cập nhật!');
+            if (!maSPCTs || maSPCTs.length === 0) {
+                this.showToast('error', 'Không có sản phẩm để cập nhật!');
                 return;
             }
 
-            this.showToast('info', 'Đang cập nhật giá sản phẩm...');
-
-            try {
-                const csrfToken = document.querySelector('input[name="_csrf"]')?.value || '';
-                const mahd = document.querySelector('input[name="mahd"]')?.value;
-
-                if (!mahd) {
-                    this.showToast('error', 'Không tìm thấy mã hóa đơn!');
-                    return;
-                }
-
-                const params = new URLSearchParams();
-                params.append('mahd', mahd);
-                params.append('mactsp', maSPCT);
-                params.append('_csrf', csrfToken);
-
-                const response = await fetch('/banhang/capnhatgia', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/x-www-form-urlencoded',
-                        'X-Requested-With': 'XMLHttpRequest'
-                    },
-                    body: params.toString()
-                });
-
-                const result = await response.json();
-
-                if (result.success) {
-                    this.showToast('success', '✅ ' + result.message);
-
-                    row.classList.remove('price-changed');
-                    row.style.borderLeft = '';
-                    row.style.backgroundColor = '';
-
-                    const updateBtn = row.querySelector('.btn-update-price');
-                    if (updateBtn) {
-                        updateBtn.remove();
-                    }
-
-                    setTimeout(() => window.location.reload(), 500);
-                } else {
-                    throw new Error(result.message || 'Cập nhật thất bại');
-                }
-            } catch (error) {
-                console.error('❌ Lỗi:', error);
-                this.showToast('error', '❌ Lỗi cập nhật giá: ' + error.message);
-            }
-        }
-
-        // ===== CẬP NHẬT GIÁ TẤT CẢ =====
-        applyAllPriceChanges() {
-            console.log('🔄 applyAllPriceChanges - Bắt đầu');
-
-            const changedRows = document.querySelectorAll('.price-changed');
-            console.log('  - Số dòng cần cập nhật:', changedRows.length);
-
-            if (changedRows.length === 0) {
-                this.showToast('info', 'Không có sản phẩm nào cần cập nhật!');
-                return;
-            }
-
-            const total = changedRows.length;
-            this.showToast('info', `⏳ Đang cập nhật ${total} sản phẩm...`);
-
-            const csrfToken = document.querySelector('input[name="_csrf"]')?.value || '';
-            const mahd = document.querySelector('input[name="mahd"]')?.value;
-
+            const mahd = document.querySelector('input[name="mahd"]')?.value || this.maHoaDon;
             if (!mahd) {
                 this.showToast('error', 'Không tìm thấy mã hóa đơn!');
                 return;
             }
 
-            const maSPCTs = Array.from(changedRows).map(row => {
-                return row.dataset.ma || this.extractMaSPCT(row);
-            }).filter(ma => ma);
+            const csrfToken = document.querySelector('input[name="_csrf"]')?.value || '';
 
-            if (maSPCTs.length === 0) {
-                this.showToast('error', 'Không tìm thấy mã sản phẩm!');
-                return;
-            }
+            this.showToast('info', `⏳ Đang cập nhật ${maSPCTs.length} sản phẩm...`);
 
             const formData = new FormData();
             formData.append('mahd', mahd);
@@ -3940,31 +3650,50 @@
             })
                 .then(response => response.json())
                 .then(result => {
+                    console.log('📦 Kết quả cập nhật:', result);
                     if (result.success) {
-                        this.showToast('success', '✅ ' + result.message);
-
-                        changedRows.forEach(row => {
-                            row.classList.remove('price-changed');
-                            row.style.borderLeft = '';
-                            row.style.backgroundColor = '';
-                            const updateBtn = row.querySelector('.btn-update-price');
-                            if (updateBtn) {
-                                updateBtn.remove();
-                            }
-                        });
-
+                        this.showToast('success', `✅ ${result.message || `Đã cập nhật ${maSPCTs.length} sản phẩm`}`);
+                        // Xóa cache
+                        this.changedProductsCache = [];
+                        // Reload trang
                         setTimeout(() => window.location.reload(), 800);
                     } else {
-                        throw new Error(result.message || 'Cập nhật thất bại');
+                        this.showToast('error', result.message || 'Cập nhật thất bại');
                     }
                 })
                 .catch(error => {
                     console.error('❌ Lỗi:', error);
-                    this.showToast('error', '❌ Lỗi cập nhật: ' + error.message);
+                    this.showToast('error', 'Lỗi cập nhật: ' + error.message);
                 });
         }
 
-        // ===== HÀM TIỆN ÍCH =====
+        // =============================================
+        // CẬP NHẬT TỔNG TIỀN
+        // =============================================
+        updateTotalDisplay(tongTien) {
+            console.log('💰 [UPDATE] updateTotalDisplay:', tongTien);
+
+            const tongTienSpan = document.getElementById('tongTienSpan');
+            if (tongTienSpan) {
+                tongTienSpan.textContent = this.formatCurrency(tongTien);
+                tongTienSpan.dataset.tongtien = tongTien;
+            }
+
+            const payTotal = document.getElementById('payTotal');
+            if (payTotal) {
+                payTotal.textContent = this.formatCurrency(tongTien);
+            }
+
+            // Cập nhật tổng tiền hàng nếu có
+            const tongHangDisplay = document.getElementById('tongTienHangDisplay');
+            if (tongHangDisplay) {
+                tongHangDisplay.textContent = this.formatCurrency(tongTien);
+            }
+        }
+
+        // =============================================
+        // UTILITY FUNCTIONS
+        // =============================================
         formatCurrency(amount) {
             if (amount === null || amount === undefined || isNaN(amount) || amount === '') {
                 return '0đ';
@@ -3974,62 +3703,30 @@
             return Math.round(num).toLocaleString('vi-VN') + 'đ';
         }
 
-        parseCurrency(text) {
-            if (!text) return 0;
-            let num = text.toString().replace(/[^0-9,.]/g, '');
-            num = num.replace(/\./g, '');
-            num = num.replace(/,/g, '.');
-            return parseFloat(num) || 0;
-        }
-
-        extractMaSPCT(row) {
-            if (!row) return null;
-
-            if (row.dataset.ma) {
-                return row.dataset.ma;
-            }
-
-            const hiddenInput = row.querySelector('input[name="mactsp"]');
-            if (hiddenInput && hiddenInput.value) {
-                return hiddenInput.value;
-            }
-
-            const text = row.textContent || '';
-            const patterns = [
-                /SP\d+[-_][A-Z]+\d+[-_]?\d+/i,
-                /SP\d+[-_][A-Z]+[-_]?\d+/i,
-                /SP\d+[-_][A-Z0-9]+[-_]?\d+/i,
-                /SP\d+[-_]\w+[-_]?\d+/i
-            ];
-
-            for (const pattern of patterns) {
-                const match = text.match(pattern);
-                if (match) {
-                    return match[0];
-                }
-            }
-
-            console.warn('⚠️ Không thể trích xuất mã SPCT từ row:', row);
-            return null;
-        }
-
         showToast(type, message) {
+            console.log(`[TOAST] ${type}: ${message}`);
             if (typeof showToast === 'function') {
                 showToast(message, type);
             } else {
-                console.log(`[${type}] ${message}`);
-            }
-        }
-
-        showToastWithButtons(message, type, title, buttons) {
-            if (typeof showToastWithButtons === 'function') {
-                showToastWithButtons(message, type, title, buttons);
-            } else {
-                console.log(`[${type}] ${title}: ${message}`);
+                const container = document.getElementById('toastContainer');
+                if (container) {
+                    const toast = document.createElement('div');
+                    toast.className = `toast-custom ${type}`;
+                    toast.innerHTML = `
+                    <div class="toast-content">
+                        <div class="toast-message">${message}</div>
+                    </div>
+                `;
+                    container.appendChild(toast);
+                    setTimeout(() => {
+                        if (toast.parentNode) toast.remove();
+                    }, 3000);
+                }
             }
         }
 
         updateStatus(type, message) {
+            console.log(`[STATUS] ${type}: ${message}`);
             const badge = document.getElementById('connectionBadge');
             const textEl = document.getElementById('connectionStatusText');
             if (badge) {
@@ -4041,33 +3738,154 @@
         }
     }
 
-
-
+    // =============================================
+    // KHỞI TẠO POLLING MANAGER
+    // =============================================
     const pollingManager = new PollingManager();
     console.log('✅ pollingManager đã sẵn sàng');
+    console.log('✅ pollingManager đã sẵn sàng');
 
+    // =============================================
+    // HÀM LẤY MÃ HÓA ĐƠN
+    // =============================================
     function getMaHoaDonFromURL() {
         const urlParams = new URLSearchParams(window.location.search);
-        return urlParams.get('mahd') || '';
+        const mahd = urlParams.get('mahd') || '';
+        console.log('  📌 getMaHoaDonFromURL:', mahd);
+        return mahd;
     }
 
-    const maHoaDon = getMaHoaDonFromURL();
-    console.log('maHoaDon từ URL:', maHoaDon);
+    function getMaHoaDonFromDOM() {
+        console.log('  🔍 getMaHoaDonFromDOM - Bắt đầu');
 
+        // Từ input hidden
+        const input = document.querySelector('input[name="mahd"]');
+        if (input && input.value) {
+            console.log('    ✅ Từ input:', input.value);
+            return input.value;
+        }
 
-    document.addEventListener("DOMContentLoaded", function() {
-        console.log('🔥 DOMContentLoaded START');
+        // Từ URL
+        const url = getMaHoaDonFromURL();
+        if (url) {
+            console.log('    ✅ Từ URL:', url);
+            return url;
+        }
+
+        // Từ meta
+        const meta = document.querySelector('meta[name="maHoaDon"]');
+        if (meta) {
+            const content = meta.getAttribute('content') || '';
+            console.log('    ✅ Từ meta:', content);
+            return content;
+        }
+
+        // Từ thẻ hiển thị
+        const span = document.querySelector('.badge.bg-light.text-dark.fs-6');
+        if (span) {
+            const match = span.textContent.match(/#(HD\d+)/);
+            if (match) {
+                console.log('    ✅ Từ span:', match[1]);
+                return match[1];
+            }
+        }
+
+        console.log('    ❌ Không tìm thấy mã hóa đơn từ DOM');
+        return null;
+    }
+
+    // =============================================
+    // HÀM KHỞI TẠO POLLING
+    // =============================================
+    function initPolling() {
+        console.log('🚀 [INIT] initPolling - BẮT ĐẦU');
+        console.log('  📌 window.location.pathname:', window.location.pathname);
+
+        const isBanHangPage = window.location.pathname.includes('/banhang/index');
+        console.log('  📌 isBanHangPage:', isBanHangPage);
+
+        if (!isBanHangPage) {
+            console.log('ℹ️ Không phải trang bán hàng, bỏ qua polling');
+            return;
+        }
+
+        const maHoaDon = getMaHoaDonFromDOM();
+        console.log('📋 [INIT] Mã hóa đơn lấy được:', maHoaDon);
+
+        if (!maHoaDon) {
+            console.warn('⚠️ [INIT] Không tìm thấy mã hóa đơn');
+            console.log('💡 [INIT] Kiểm tra:');
+            console.log('  - URL có tham số mahd không?');
+            console.log('  - input[name="mahd"] có tồn tại không?');
+            console.log('  - meta[name="maHoaDon"] có tồn tại không?');
+            return;
+        }
+
+        // Kiểm tra giỏ hàng
+        const tableBody = document.querySelector('.pos-table-container tbody');
+        console.log('  📌 tableBody tồn tại:', !!tableBody);
+
+        if (tableBody) {
+            const rows = tableBody.querySelectorAll('tr:not(.no-products)');
+            console.log('  📌 Số sản phẩm trong giỏ:', rows.length);
+
+            if (rows.length === 0) {
+                console.log('ℹ️ [INIT] Giỏ hàng trống, bỏ qua polling');
+                return;
+            }
+        } else {
+            console.warn('⚠️ [INIT] Không tìm thấy .pos-table-container tbody');
+        }
+
+        console.log(`🔄 [INIT] Bắt đầu polling với mã: ${maHoaDon}`);
+        try {
+            pollingManager.startPolling(maHoaDon);
+            console.log('✅ [INIT] startPolling() đã được gọi thành công');
+        } catch (error) {
+            console.error('❌ [INIT] Lỗi khi gọi startPolling:', error);
+        }
+    }
+
+    // =============================================
+    // FUNCTIONS MOCK (để tránh lỗi)
+    // =============================================
+    function initProductData() {
+        console.log('📦 initProductData - Gọi (mock)');
+        // Không làm gì, chỉ để tránh lỗi
+    }
+
+    function initCustomerData() {
+        console.log('👤 initCustomerData - Gọi (mock)');
+        // Không làm gì, chỉ để tránh lỗi
+    }
+
+    function renderProductsPage(page) {
+        console.log('📄 renderProductsPage - Gọi (mock) với page:', page);
+    }
+
+    // =============================================
+    // DOM READY - KHỞI TẠO
+    // =============================================
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('📄 [DOM] DOMContentLoaded - BẮT ĐẦU');
+        console.log('  📌 URL hiện tại:', window.location.href);
+        console.log('  📌 Pathname:', window.location.pathname);
 
         // ⭐ KIỂM TRA pollingManager
         if (typeof pollingManager === 'undefined') {
-            console.error('❌ pollingManager chưa được định nghĩa!');
+            console.error('❌ [DOM] pollingManager chưa được định nghĩa!');
         } else {
-            console.log('✅ pollingManager đã sẵn sàng');
+            console.log('✅ [DOM] pollingManager đã sẵn sàng');
+            console.log('  📌 pollingManager methods:', Object.getOwnPropertyNames(Object.getPrototypeOf(pollingManager)));
         }
 
+        // Gọi các hàm init (mock)
+        console.log('📦 [DOM] Gọi initProductData()...');
         initProductData();
+        console.log('👤 [DOM] Gọi initCustomerData()...');
         initCustomerData();
 
+        // Xử lý message
         var hiddenMessage = document.getElementById('hiddenMessage');
         if (hiddenMessage && hiddenMessage.textContent.trim() !== '') {
             var typeEl = document.getElementById('hiddenMessageType');
@@ -4075,54 +3893,71 @@
             showToast(hiddenMessage.textContent.trim(), type);
         }
 
-        $('.select2-address').select2({
-            theme: "bootstrap-5",
-            width: '100%',
-            placeholder: "Chọn..."
-        });
+        // Select2
+        if (typeof $ !== 'undefined' && $.fn.select2) {
+            $('.select2-address').select2({
+                theme: "bootstrap-5",
+                width: '100%',
+                placeholder: "Chọn..."
+            });
+            console.log('✅ [DOM] Select2 đã khởi tạo');
+        }
 
+        // Modal sản phẩm
         var modalSP = document.getElementById('sanPhamModal');
         if (modalSP) {
             modalSP.addEventListener('shown.bs.modal', function() {
                 var el = document.getElementById('filterMaSPCT');
                 if (el) el.focus();
-                renderProductsPage(currentProductPage);
+                renderProductsPage(currentProductPage || 1);
             });
+            console.log('✅ [DOM] Đã gán sự kiện cho sanPhamModal');
         }
 
+        // Modal khách hàng
         var modalKH = document.getElementById('khachHangModal');
         if (modalKH) {
             modalKH.addEventListener('shown.bs.modal', function() {
                 var el = document.getElementById('searchKH');
                 if (el) { el.focus(); el.value = ''; filterKhachHang(); }
             });
+            console.log('✅ [DOM] Đã gán sự kiện cho khachHangModal');
         }
 
+        // Modal thêm địa chỉ
         var themModal = document.getElementById('themDiaChiModal');
         if (themModal) {
             themModal.addEventListener('shown.bs.modal', function() {
                 loadProvinces('province');
             });
+            console.log('✅ [DOM] Đã gán sự kiện cho themDiaChiModal');
         }
 
+        // Payment method
         document.querySelectorAll('input[name="paymentMethod"]').forEach(radio => {
             radio.addEventListener('change', function() {
                 if (this.value === 'cash') {
                     document.getElementById('cashSection').style.display = 'block';
                     document.getElementById('transferSection').style.display = 'none';
-                    paymentData.method = 'cash';
+                    if (window.paymentData) paymentData.method = 'cash';
                 } else if (this.value === 'cod') {
                     document.getElementById('cashSection').style.display = 'none';
                     document.getElementById('transferSection').style.display = 'none';
-                    paymentData.method = 'cod';
+                    if (window.paymentData) paymentData.method = 'cod';
                 }
             });
         });
 
-        document.getElementById('btnConfirmPayment').addEventListener('click', function() {
-            confirmPaymentHandler();
-        });
+        // Confirm payment
+        const confirmBtn = document.getElementById('btnConfirmPayment');
+        if (confirmBtn) {
+            confirmBtn.addEventListener('click', function() {
+                confirmPaymentHandler();
+            });
+            console.log('✅ [DOM] Đã gán sự kiện cho btnConfirmPayment');
+        }
 
+        // Customer money
         const customerMoney = document.getElementById('customerMoney');
         if (customerMoney) {
             customerMoney.addEventListener('input', function() {
@@ -4131,122 +3966,117 @@
                 this.value = formatted;
                 updateCustomerMoneyStatus();
             });
+            console.log('✅ [DOM] Đã gán sự kiện cho customerMoney');
         }
 
-        // ⭐⭐⭐ QUAN TRỌNG: LẤY MÃ TỪ URL VÀ BẮT ĐẦU POLLING ⭐⭐⭐
-        console.log('🔄 === BẮT ĐẦU KHỞI TẠO POLLING ===');
+        // ⭐⭐⭐ QUAN TRỌNG: KHỞI TẠO POLLING ⭐⭐⭐
+        console.log('🔄 [DOM] === BẮT ĐẦU KHỞI TẠO POLLING ===');
 
-        // Lấy mã từ URL
+        // Lấy mã từ nhiều nguồn
         const urlParams = new URLSearchParams(window.location.search);
         let maHoaDon = urlParams.get('mahd') || '';
-        console.log('📌 maHoaDon từ URL:', maHoaDon);
+        console.log('📌 [DOM] maHoaDon từ URL:', maHoaDon);
 
-        // Nếu không có trong URL, thử từ input
         if (!maHoaDon || maHoaDon === '' || maHoaDon === 'null') {
-            maHoaDon = document.querySelector('input[name="mahd"]')?.value || '';
-            console.log('📌 maHoaDon từ input:', maHoaDon);
+            const input = document.querySelector('input[name="mahd"]');
+            maHoaDon = input ? input.value : '';
+            console.log('📌 [DOM] maHoaDon từ input:', maHoaDon);
         }
 
-        // Nếu vẫn không có, thử từ meta
         if (!maHoaDon || maHoaDon === '' || maHoaDon === 'null') {
-            const metaHD = document.querySelector('meta[name="maHoaDon"]');
-            if (metaHD) {
-                maHoaDon = metaHD.getAttribute('content') || '';
-                console.log('📌 maHoaDon từ meta:', maHoaDon);
-            }
+            const meta = document.querySelector('meta[name="maHoaDon"]');
+            maHoaDon = meta ? meta.getAttribute('content') || '' : '';
+            console.log('📌 [DOM] maHoaDon từ meta:', maHoaDon);
         }
 
-        console.log('📌 maHoaDon cuối cùng:', maHoaDon);
+        console.log('📌 [DOM] maHoaDon cuối cùng:', maHoaDon);
 
-        // ⭐ BẮT ĐẦU POLLING - GỌI TRỰC TIẾP
-        if (maHoaDon && maHoaDon !== '' && maHoaDon !== 'null' && maHoaDon !== 'undefined') {
-            console.log('✅ Gọi pollingManager.startPolling() với mã:', maHoaDon);
-            try {
-                pollingManager.startPolling(maHoaDon);
-                console.log('✅ startPolling() đã được gọi thành công');
-            } catch (error) {
-                console.error('❌ Lỗi khi gọi startPolling:', error);
-            }
-        } else {
-            console.error('❌ KHÔNG CÓ MÃ HÓA ĐƠN! Polling sẽ không chạy.');
-            console.log('💡 Kiểm tra:');
-            console.log('  - URL có tham số mahd không?');
-            console.log('  - input[name="mahd"] có tồn tại không?');
-        }
+        // ⭐ BẮT ĐẦU POLLING SAU 1 GIÂY (đợi DOM load hoàn tất)
+        setTimeout(function() {
+            console.log('🔄 [DOM] === GỌI initPolling SAU 1 GIÂY ===');
+            initPolling();
+        }, 1000);
 
-        // ⭐ KIỂM TRA TRẠNG THÁI POLLING SAU 1 GIÂY
-        setTimeout(() => {
-            console.log('📊 === KIỂM TRA TRẠNG THÁI POLLING SAU 1s ===');
+        // ⭐ KIỂM TRA TRẠNG THÁI POLLING SAU 2 GIÂY
+        setTimeout(function() {
+            console.log('📊 [DOM] === KIỂM TRA TRẠNG THÁI POLLING SAU 2s ===');
             if (pollingManager && typeof pollingManager.getPollingStatus === 'function') {
                 const status = pollingManager.getPollingStatus();
-                console.log('  - isPollingActive:', status.isPollingActive);
-                console.log('  - intervalId:', status.intervalId);
-                console.log('  - maHoaDon:', status.maHoaDon);
-                console.log('  - isPolling:', status.isPolling);
+                console.log('  📊 Status:', status);
 
                 if (!status.isPollingActive) {
-                    console.warn('⚠️ POLLING KHÔNG HOẠT ĐỘNG!');
-                    console.log('🔄 Thử khởi động lại lần nữa...');
-                    // Thử lại lần nữa
-                    const retryMaHD = new URLSearchParams(window.location.search).get('mahd') || '';
+                    console.warn('⚠️ [DOM] POLLING KHÔNG HOẠT ĐỘNG!');
+                    console.log('🔄 [DOM] Thử khởi động lại lần nữa...');
+                    const retryMaHD = getMaHoaDonFromDOM();
                     if (retryMaHD) {
                         try {
                             pollingManager.startPolling(retryMaHD);
-                            console.log('✅ Đã thử khởi động lại với mã:', retryMaHD);
+                            console.log('✅ [DOM] Đã thử khởi động lại với mã:', retryMaHD);
                         } catch (e) {
-                            console.error('❌ Lỗi khi khởi động lại:', e);
+                            console.error('❌ [DOM] Lỗi khi khởi động lại:', e);
                         }
                     }
                 } else {
-                    console.log('✅ POLLING ĐANG HOẠT ĐỘNG!');
+                    console.log('✅ [DOM] POLLING ĐANG HOẠT ĐỘNG!');
                 }
             } else {
-                console.warn('⚠️ Không thể kiểm tra trạng thái polling (thiếu hàm getPollingStatus)');
+                console.warn('⚠️ [DOM] Không thể kiểm tra trạng thái polling');
             }
-        }, 1000);
+        }, 2000);
 
+        // Các hàm load khác
         setTimeout(function() {
-            loadShippingInfo(); // Lấy địa chỉ gửi
+            console.log('🔄 [DOM] Gọi loadShippingInfo...');
+            loadShippingInfo();
 
             // Lấy địa chỉ nhận từ khách hàng
             var maKH = document.querySelector('.khach-hang-card .bi-person-check-fill')?.closest('.card-body')
                 ?.querySelector('.fw-bold')?.textContent?.trim() || '';
             if (maKH) {
+                console.log('📍 [DOM] Gọi loadCustomerAddresses với maKH:', maKH);
                 loadCustomerAddresses(maKH);
             }
 
             // Tự động tính phí ship
-            autoCalculateShippingFee(mahd);
+            console.log('💰 [DOM] Gọi autoCalculateShippingFee với mahd:', maHoaDon);
+            autoCalculateShippingFee(maHoaDon);
         }, 800);
 
-
-        // Khách hàng
+        // Lấy khách hàng hiện tại
         var metaKH = document.querySelector('meta[name="khachHangHienTai"]');
         let maKH = '';
         if (metaKH) {
-            maKH = metaKH.getAttribute('content');
+            maKH = metaKH.getAttribute('content') || '';
+            console.log('👤 [DOM] maKH từ meta:', maKH);
         }
 
         if (!maKH || maKH === '' || maKH === 'null' || maKH === 'undefined') {
             var customerIdEl = document.getElementById('selectedCustomerId');
             if (customerIdEl) {
                 maKH = customerIdEl.textContent.trim();
+                console.log('👤 [DOM] maKH từ selectedCustomerId:', maKH);
             }
         }
 
-        console.log('DOM Ready - maKH:', maKH);
-
-
+        // Dừng polling khi rời trang
         window.addEventListener('beforeunload', function() {
             if (pollingManager && typeof pollingManager.stopPolling === 'function') {
                 pollingManager.stopPolling();
-                console.log('⏹️ Đã dừng polling khi rời trang');
+                console.log('⏹️ [DOM] Đã dừng polling khi rời trang');
             }
         });
 
-        console.log('🔥 DOMContentLoaded END');
+        console.log('🔥 [DOM] DOMContentLoaded - KẾT THÚC');
     });
 
+    // =============================================
+    // GỌI THỬ NGAY LẬP TỨC (phòng trường hợp DOM đã load)
+    // =============================================
+    console.log('🔄 [GLOBAL] Gọi khởi tạo polling ngay lập tức...');
+    setTimeout(function() {
+        console.log('🔄 [GLOBAL] Gọi initPolling từ global timeout...');
+        initPolling();
+    }, 2000);
     // =============================================
     // UPDATE CUSTOMER MONEY STATUS
     // =============================================
@@ -7661,7 +7491,7 @@
     });
 
     // =============================================
-    // HÀM CẬP NHẬT TIỀN GIẢM (THÊM MỚI)
+    // CẬP NHẬT HIỂN THỊ GIẢM GIÁ (SỬA LỖI TỔNG TIỀN)
     // =============================================
     function updateDiscountDisplay() {
         console.log('💰 updateDiscountDisplay called');
@@ -7676,27 +7506,78 @@
         var tongTienHangText = document.getElementById('tongTienHangSpan')?.textContent || '0đ';
         var tongTienHang = parseCurrency(tongTienHangText);
 
-        // Lấy tổng tiền sau voucher
-        var tongTienText = document.getElementById('totalAmount')?.textContent || '0đ';
-        var tongTien = parseCurrency(tongTienText);
+        // Lấy thông tin voucher từ input
+        var voucherDisplay = document.getElementById('idTenGiamGia');
+        var tienGiamVoucher = 0;
 
-        // Nếu totalAmount chưa có, lấy từ tongTienSpan
-        if (tongTien === 0) {
-            var tongTienSpanText = document.getElementById('tongTienSpan')?.textContent || '0đ';
-            tongTien = parseCurrency(tongTienSpanText);
+        if (voucherDisplay && voucherDisplay.value && voucherDisplay.value !== 'Chưa áp dụng') {
+            // Parse từ text: "Tên voucher (Giảm 200.000đ)"
+            var match = voucherDisplay.value.match(/Giảm\s*([\d,.]+)\s*đ/);
+            if (match) {
+                tienGiamVoucher = parseCurrency(match[1]);
+            }
         }
 
-        var tienGiam = tongTienHang - tongTien;
+        // Lấy tiền ship
+        var tienShip = 0;
+        var shippingFeeDisplay = document.getElementById('shippingFeeDisplay');
+        if (shippingFeeDisplay) {
+            var shipText = shippingFeeDisplay.textContent.trim();
+            if (!shipText.includes('FREE SHIP')) {
+                tienShip = parseCurrency(shipText);
+            }
+        }
 
-        if (tienGiam > 0) {
-            tienGiamSpan.textContent = '-' + formatCurrency(tienGiam) + 'đ';
+        // ⭐⭐⭐ TÍNH LẠI TỔNG THANH TOÁN ⭐⭐⭐
+        var tongThanhToan = tongTienHang - tienGiamVoucher + tienShip;
+        if (tongThanhToan < 0) tongThanhToan = 0;
+
+        // Cập nhật hiển thị giảm voucher
+        if (tienGiamVoucher > 0) {
+            tienGiamSpan.textContent = '-' + formatCurrency(tienGiamVoucher) + 'đ';
             tienGiamSpan.className = 'fw-semibold text-danger small';
-            console.log('  ✅ Tiền giảm:', tienGiamSpan.textContent);
         } else {
             tienGiamSpan.textContent = '0đ';
             tienGiamSpan.className = 'fw-semibold text-muted small';
-            console.log('  ℹ️ Không có tiền giảm');
         }
+
+        // Cập nhật tổng thanh toán
+        var totalSpan = document.getElementById('totalAmount');
+        if (totalSpan) {
+            totalSpan.textContent = formatCurrency(tongThanhToan);
+        }
+
+        var finalTotalSpan = document.getElementById('finalTotalAmount');
+        if (finalTotalSpan) {
+            finalTotalSpan.textContent = formatCurrency(tongThanhToan);
+        }
+
+        var tongTienSpan = document.getElementById('tongTienSpan');
+        if (tongTienSpan) {
+            tongTienSpan.textContent = formatCurrency(tongThanhToan);
+        }
+
+        // Cập nhật payTotal trong modal nếu đang mở
+        var payTotal = document.getElementById('payTotal');
+        if (payTotal) {
+            var modal = document.getElementById('paymentModal');
+            if (modal && modal.classList.contains('show')) {
+                payTotal.textContent = formatCurrency(tongThanhToan) + 'đ';
+            }
+        }
+
+        // Lưu vào paymentData
+        if (window.paymentData) {
+            window.paymentData.tongThanhToan = tongThanhToan;
+            window.paymentData.tienGiamVoucher = tienGiamVoucher;
+        }
+
+        console.log('✅ Đã cập nhật hiển thị:', {
+            tongTienHang,
+            tienGiamVoucher,
+            tienShip,
+            tongThanhToan
+        });
     }
 
     // =============================================
@@ -8287,80 +8168,6 @@
                         searchInput.focus();
                     }
                 }, 500);
-            }, 400);
-        }
-
-        // =============================================
-        // HÀM MỞ MODAL VÀ HIỂN THỊ FORM THÊM MỚI (TỪ CARD)
-        // =============================================
-        function openDiaChiModalAndAdd(button) {
-            console.log('🔄 openDiaChiModalAndAdd called');
-
-            var maKH = button?.dataset?.makh;
-            var maHD = button?.dataset?.mahd;
-
-            if (!maKH || maKH === 'null' || maKH.trim() === '') {
-                maKH = document.getElementById('currentMaKH')?.value;
-            }
-            if (!maKH || maKH === 'null' || maKH.trim() === '' || maKH === 'Khách lẻ') {
-                maKH = currentMaKH;
-            }
-            if (!maKH || maKH === 'null' || maKH.trim() === '' || maKH === 'Khách lẻ') {
-                var idEl = document.getElementById('selectedCustomerId');
-                if (idEl) {
-                    maKH = idEl.textContent.trim();
-                }
-            }
-
-            console.log('📝 maKH:', maKH);
-
-            if (!maKH || maKH === 'null' || maKH.trim() === '' || maKH === 'Khách lẻ') {
-                showToast('Vui lòng chọn khách hàng trước!', 'warning');
-                return;
-            }
-
-            currentMaKH = maKH;
-            currentMaHD = maHD || '';
-
-            var maHdInput = document.getElementById('maHoaDonHienTai');
-            if (maHdInput) {
-                maHdInput.value = currentMaHD;
-            }
-
-            var modalEl = document.getElementById('diaChiModal');
-            var modal = bootstrap.Modal.getInstance(modalEl);
-            if (!modal) {
-                modal = new bootstrap.Modal(modalEl);
-            }
-            modal.show();
-
-            setTimeout(function() {
-                resetAddressForm();
-                document.getElementById('formMaKH').value = maKH;
-                document.getElementById('diaChiFormTitle').innerHTML =
-                    '<i class="bi bi-plus-circle me-1"></i> Thêm địa chỉ mới';
-                document.getElementById('diaChiModalTitle').textContent = 'Thêm địa chỉ mới';
-
-                var list = document.getElementById('diaChiList');
-                var formContainer = document.getElementById('diaChiFormContainer');
-                var loading = document.getElementById('diaChiLoading');
-
-                if (loading) loading.style.display = 'block';
-                if (list) {
-                    list.style.display = 'block';
-                    list.innerHTML = '';
-                }
-                if (formContainer) formContainer.style.display = 'block';
-
-                if (maKH) {
-                    loadAddresses(maKH);
-                }
-
-                loadProvinces();
-
-                setTimeout(function() {
-                    document.getElementById('formTenNguoiNhan').focus();
-                }, 300);
             }, 400);
         }
 
@@ -9019,101 +8826,348 @@
         }
 
         // =============================================
-        // 14. HÀM RESET FORM ĐỊA CHỈ
-        // =============================================
-        function resetAddressForm() {
-            var form = document.getElementById('diaChiForm');
-            if (form) form.reset();
+// 16. HÀM LƯU ĐỊA CHỈ - SỬA LỖI MAKH
+// =============================================
+        function saveAddress() {
+            if (!validateAddressForm()) {
+                return;
+            }
 
+            var maDiaChi = document.getElementById('formMaDiaChi').value;
+
+            // ⭐ LẤY MAKH TỪ NHIỀU NGUỒN
+            var maKH = document.getElementById('formMaKH')?.value ||
+                document.getElementById('currentMaKH')?.value ||
+                currentMaKH;
+
+            // ⭐ NẾU VẪN KHÔNG CÓ, THỬ LẤY TỪ THẺ HIỂN THỊ
+            if (!maKH || maKH === 'null' || maKH === 'undefined' || maKH === '') {
+                var khElement = document.querySelector('.khach-hang-card .fw-bold');
+                if (khElement) {
+                    // Lấy mã KH từ data attribute hoặc từ text
+                    maKH = khElement.dataset.makh ||
+                        document.querySelector('input[name="maKH"]')?.value ||
+                        document.getElementById('selectedCustomerId')?.textContent?.trim();
+                }
+            }
+
+            console.log('📌 Mã KH lấy được:', maKH);
+
+            if (!maKH || maKH === 'null' || maKH === 'undefined' || maKH === '') {
+                showToast('⚠️ Vui lòng chọn khách hàng trước khi thêm địa chỉ!', 'warning');
+                // Mở modal chọn khách hàng
+                var khModal = new bootstrap.Modal(document.getElementById('khachHangModal'));
+                if (khModal) khModal.show();
+                return;
+            }
+
+            var tenNguoiNhan = document.getElementById('formTenNguoiNhan').value.trim();
+            var soDienThoai = document.getElementById('formSoDienThoai').value.trim();
+            var diaChiCuThe = document.getElementById('formDiaChiCuThe').value.trim();
+
+            var tinhSelect = document.getElementById('formTinhThanh');
+            var quanSelect = document.getElementById('formQuanHuyen');
+            var phuongSelect = document.getElementById('formPhuongXa');
+
+            var tinhThanh = tinhSelect.options[tinhSelect.selectedIndex]?.text || '';
+            var quanHuyen = quanSelect.options[quanSelect.selectedIndex]?.text || '';
+            var phuongXa = phuongSelect.options[phuongSelect.selectedIndex]?.text || '';
+
+            var diaChiMacDinh = document.getElementById('formDiaChiMacDinh').checked;
+
+            var data = {
+                tenNguoiNhan: tenNguoiNhan,
+                soDienThoaiNguoiNhan: soDienThoai,
+                diaChiCuThe: diaChiCuThe,
+                phuongXa: phuongXa || '',
+                quanHuyen: quanHuyen || '',
+                tinhThanh: tinhThanh || '',
+                diaChiMacDinh: diaChiMacDinh
+            };
+
+            // ⭐ NẾU LÀ THÊM MỚI, LUÔN GỬI MAKH
+            if (!maDiaChi) {
+                if (!maKH) {
+                    showToast('Không tìm thấy mã khách hàng!', 'error');
+                    return;
+                }
+                data.maKH = maKH;
+                console.log('📤 Thêm mới địa chỉ cho KH:', maKH);
+            } else {
+                console.log('✏️ Sửa địa chỉ ID:', maDiaChi);
+            }
+
+            var url = maDiaChi ? '/banhang/suadiachi/' + maDiaChi : '/banhang/themdiachi';
+            var method = maDiaChi ? 'PUT' : 'POST';
+
+            console.log('📤 Gửi request:', { url, method, data });
+
+            var saveBtn = document.getElementById('btnSaveAddress');
+            if (saveBtn) {
+                saveBtn.disabled = true;
+                saveBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Đang lưu...';
+            }
+
+            fetch(url, {
+                method: method,
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(data)
+            })
+                .then(response => response.json())
+                .then(result => {
+                    if (saveBtn) {
+                        saveBtn.disabled = false;
+                        saveBtn.innerHTML = '<i class="bi bi-save me-1"></i>Lưu địa chỉ';
+                    }
+
+                    console.log('📦 Kết quả:', result);
+
+                    if (result.success) {
+                        showToast(result.message, 'success');
+
+                        // ⭐ RELOAD DANH SÁCH ĐỊA CHỈ
+                        var maKHCurrent = maKH;
+                        if (maKHCurrent) {
+                            loadAddresses(maKHCurrent);
+                        }
+
+                        // ⭐ NẾU LÀ ĐỊA CHỈ MẶC ĐỊNH HOẶC THÊM MỚI, CẬP NHẬT HIỂN THỊ
+                        if (diaChiMacDinh || !maDiaChi) {
+                            var addressId = result.maDiaChi || maDiaChi;
+                            if (addressId) {
+                                fetch('/banhang/diachi/detail/' + addressId)
+                                    .then(res => res.json())
+                                    .then(detail => {
+                                        if (detail.success) {
+                                            var diaChiDayDu = detail.diaChiCuThe || '';
+                                            if (detail.phuongXa) diaChiDayDu += ', ' + detail.phuongXa;
+                                            if (detail.quanHuyen) diaChiDayDu += ', ' + detail.quanHuyen;
+                                            if (detail.tinhThanh) diaChiDayDu += ', ' + detail.tinhThanh;
+
+                                            updateMainAddressDisplay({
+                                                maDiaChi: detail.maDiaChi,
+                                                diaChi: detail.diaChiCuThe,
+                                                tenNguoiNhan: detail.tenNguoiNhan,
+                                                soDienThoai: detail.soDienThoaiNguoiNhan,
+                                                diaChiDayDu: diaChiDayDu
+                                            });
+
+                                            document.getElementById('selectedMaDiaChi').value = detail.maDiaChi;
+                                        }
+                                    })
+                                    .catch(err => console.error('Lỗi lấy chi tiết địa chỉ:', err));
+                            }
+                        } else {
+                            // Nếu không chọn mặc định, kiểm tra xem có địa chỉ mặc định nào không
+                            var mahd = document.getElementById('maHoaDonHienTai')?.value;
+                            if (maKHCurrent && mahd) {
+                                fetch('/banhang/diachi/' + encodeURIComponent(maKHCurrent))
+                                    .then(res => res.json())
+                                    .then(addresses => {
+                                        var defaultAddress = addresses && Array.isArray(addresses) ?
+                                            addresses.find(addr => addr.diaChiMacDinh === true) : null;
+
+                                        var diaChiHienTai = document.getElementById('diaChiHienTai');
+                                        if (defaultAddress) {
+                                            var diaChiDayDu = defaultAddress.diaChiCuThe || '';
+                                            if (defaultAddress.phuongXa) diaChiDayDu += ', ' + defaultAddress.phuongXa;
+                                            if (defaultAddress.quanHuyen) diaChiDayDu += ', ' + defaultAddress.quanHuyen;
+                                            if (defaultAddress.tinhThanh) diaChiDayDu += ', ' + defaultAddress.tinhThanh;
+
+                                            updateMainAddressDisplay({
+                                                maDiaChi: defaultAddress.maDiaChi,
+                                                diaChi: defaultAddress.diaChiCuThe,
+                                                tenNguoiNhan: defaultAddress.tenNguoiNhan,
+                                                soDienThoai: defaultAddress.soDienThoaiNguoiNhan,
+                                                diaChiDayDu: diaChiDayDu
+                                            });
+                                        } else {
+                                            if (diaChiHienTai) {
+                                                diaChiHienTai.innerHTML = `
+                                        <div class="text-warning" style="font-size:16px;">
+                                            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                                            Chưa có địa chỉ giao hàng!
+                                            <button type="button" class="btn btn-outline-primary ms-2"
+                                                    style="font-size:14px; padding: 4px 14px;"
+                                                    data-makh="${maKHCurrent}"
+                                                    data-mahd="${mahd}"
+                                                    onclick="openDiaChiModalAndAdd(this)">
+                                                <i class="bi bi-plus me-1"></i> Thêm địa chỉ
+                                            </button>
+                                        </div>
+                                    `;
+                                            }
+                                            document.getElementById('selectedMaDiaChi').value = '';
+                                        }
+                                    })
+                                    .catch(err => console.error('Lỗi kiểm tra địa chỉ mặc định:', err));
+                            }
+                        }
+
+                        // ⭐ RESET FORM VÀ ĐÓNG MODAL
+                        resetAddressForm();
+                        document.getElementById('formMaKH').value = maKHCurrent || maKH;
+
+                        // Đóng modal
+                        var modal = bootstrap.Modal.getInstance(document.getElementById('themDiaChiModal'));
+                        if (modal) {
+                            modal.hide();
+                        }
+
+                        // Refresh cache
+                        if (typeof refreshAddressCache === 'function') {
+                            refreshAddressCache(maKHCurrent || maKH);
+                        }
+
+                        // Cuộn đến danh sách địa chỉ
+                        var list = document.getElementById('diaChiList');
+                        if (list) {
+                            list.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }
+
+                    } else {
+                        showToast(result.message || 'Có lỗi xảy ra!', 'error');
+                    }
+                })
+                .catch(function(error) {
+                    console.error('❌ Lỗi lưu:', error);
+                    if (saveBtn) {
+                        saveBtn.disabled = false;
+                        saveBtn.innerHTML = '<i class="bi bi-save me-1"></i>Lưu địa chỉ';
+                    }
+                    showToast('Có lỗi xảy ra: ' + error.message, 'error');
+                });
+        }
+
+        function openDiaChiModalAndAdd(button) {
+            var maKH = button?.dataset?.makh ||
+                document.getElementById('currentMaKH')?.value ||
+                currentMaKH;
+
+            var mahd = button?.dataset?.mahd ||
+                document.getElementById('maHoaDonHienTai')?.value;
+
+            console.log('📌 Mở modal thêm địa chỉ - KH:', maKH);
+
+            if (!maKH || maKH === 'null' || maKH === 'undefined' || maKH === 'Khách lẻ') {
+                showToast('⚠️ Vui lòng chọn khách hàng trước!', 'warning');
+                return;
+            }
+
+            // Reset form
+            resetAddressForm();
+
+            // Set mã KH vào form
+            document.getElementById('formMaKH').value = maKH;
             document.getElementById('formMaDiaChi').value = '';
-            document.getElementById('formMaKH').value = '';
+
+            // Cập nhật title
+            document.getElementById('diaChiFormTitle').innerHTML =
+                '<i class="bi bi-plus-circle me-1"></i> Thêm địa chỉ mới';
+            document.getElementById('diaChiModalTitle').textContent = 'Thêm địa chỉ mới';
+
+            // Mở modal
+            var modal = new bootstrap.Modal(document.getElementById('themDiaChiModal'));
+            modal.show();
+
+            // Load tỉnh/thành
+            if (typeof loadProvinces === 'function') {
+                loadProvinces('province');
+            }
+
+            // Focus vào input tìm kiếm
+            setTimeout(function() {
+                var searchInput = document.getElementById('searchAddressInput');
+                if (searchInput) {
+                    searchInput.focus();
+                    searchInput.select();
+                }
+            }, 500);
+        }
+
+        function resetAddressForm() {
+            document.getElementById('formMaDiaChi').value = '';
             document.getElementById('formTenNguoiNhan').value = '';
             document.getElementById('formSoDienThoai').value = '';
             document.getElementById('formDiaChiCuThe').value = '';
             document.getElementById('formDiaChiMacDinh').checked = false;
 
-            document.getElementById('formTinhThanh').innerHTML = '<option value="">-- Chọn --</option>';
-            document.getElementById('formQuanHuyen').innerHTML = '<option value="">-- Chọn --</option>';
-            document.getElementById('formPhuongXa').innerHTML = '<option value="">-- Chọn --</option>';
+            var tinhSelect = document.getElementById('formTinhThanh');
+            if (tinhSelect) tinhSelect.value = '';
 
-            document.getElementById('diaChiFormTitle').innerHTML =
-                '<i class="bi bi-plus-circle me-1"></i> Thêm địa chỉ mới';
-            document.getElementById('diaChiModalTitle').textContent = 'Chọn địa chỉ giao hàng';
+            var quanSelect = document.getElementById('formQuanHuyen');
+            if (quanSelect) quanSelect.value = '';
 
-            document.querySelectorAll('.is-invalid').forEach(function(el) {
-                el.classList.remove('is-invalid');
-            });
-            document.querySelectorAll('.invalid-feedback').forEach(function(el) {
-                el.remove();
-            });
+            var phuongSelect = document.getElementById('formPhuongXa');
+            if (phuongSelect) phuongSelect.value = '';
 
-            loadProvinces();
+            // Đóng gợi ý
+            if (typeof closeAddressSuggestions === 'function') {
+                closeAddressSuggestions();
+            }
+
+            // Xóa cache nếu cần
+            var searchInput = document.getElementById('searchAddressInput');
+            if (searchInput) {
+                searchInput.value = '';
+            }
         }
 
-        // =============================================
-        // 15. HÀM VALIDATE FORM ĐỊA CHỈ
-        // =============================================
         function validateAddressForm() {
-            var isValid = true;
-            var errors = [];
-
             var tenNguoiNhan = document.getElementById('formTenNguoiNhan').value.trim();
             var soDienThoai = document.getElementById('formSoDienThoai').value.trim();
             var diaChiCuThe = document.getElementById('formDiaChiCuThe').value.trim();
-            var tinhSelect = document.getElementById('formTinhThanh');
-            var quanSelect = document.getElementById('formQuanHuyen');
+            var tinhThanh = document.getElementById('formTinhThanh').value;
+            var quanHuyen = document.getElementById('formQuanHuyen').value;
+            var phuongXa = document.getElementById('formPhuongXa').value;
 
             if (!tenNguoiNhan) {
-                errors.push('Vui lòng nhập tên người nhận');
-                showFieldError('formTenNguoiNhan', 'Vui lòng nhập tên người nhận');
-                isValid = false;
-            } else {
-                clearFieldError('formTenNguoiNhan');
+                showToast('Vui lòng nhập tên người nhận!', 'warning');
+                document.getElementById('formTenNguoiNhan').focus();
+                return false;
             }
 
             if (!soDienThoai) {
-                errors.push('Vui lòng nhập số điện thoại');
-                showFieldError('formSoDienThoai', 'Vui lòng nhập số điện thoại');
-                isValid = false;
-            } else if (!/^(0(3|5|7|8|9))[0-9]{8}$/.test(soDienThoai)) {
-                errors.push('Số điện thoại không hợp lệ (VD: 0912345678)');
-                showFieldError('formSoDienThoai', 'Số điện thoại không hợp lệ (VD: 0912345678)');
-                isValid = false;
-            } else {
-                clearFieldError('formSoDienThoai');
+                showToast('Vui lòng nhập số điện thoại!', 'warning');
+                document.getElementById('formSoDienThoai').focus();
+                return false;
+            }
+
+            // Validate số điện thoại (10-11 số)
+            var phoneRegex = /^[0-9]{10,11}$/;
+            if (!phoneRegex.test(soDienThoai.replace(/[^0-9]/g, ''))) {
+                showToast('Số điện thoại không hợp lệ (10-11 số)!', 'warning');
+                document.getElementById('formSoDienThoai').focus();
+                return false;
             }
 
             if (!diaChiCuThe) {
-                errors.push('Vui lòng nhập địa chỉ cụ thể');
-                showFieldError('formDiaChiCuThe', 'Vui lòng nhập địa chỉ cụ thể');
-                isValid = false;
-            } else {
-                clearFieldError('formDiaChiCuThe');
+                showToast('Vui lòng nhập địa chỉ cụ thể!', 'warning');
+                document.getElementById('formDiaChiCuThe').focus();
+                return false;
             }
 
-            if (!tinhSelect.value) {
-                errors.push('Vui lòng chọn Tỉnh/Thành phố');
-                showFieldError('formTinhThanh', 'Vui lòng chọn Tỉnh/Thành phố');
-                isValid = false;
-            } else {
-                clearFieldError('formTinhThanh');
+            if (!tinhThanh) {
+                showToast('Vui lòng chọn Tỉnh/Thành phố!', 'warning');
+                document.getElementById('formTinhThanh').focus();
+                return false;
             }
 
-            if (!quanSelect.value) {
-                errors.push('Vui lòng chọn Quận/Huyện');
-                showFieldError('formQuanHuyen', 'Vui lòng chọn Quận/Huyện');
-                isValid = false;
-            } else {
-                clearFieldError('formQuanHuyen');
+            if (!quanHuyen) {
+                showToast('Vui lòng chọn Quận/Huyện!', 'warning');
+                document.getElementById('formQuanHuyen').focus();
+                return false;
             }
 
-            if (!isValid) {
-                showToast('⚠️ ' + errors.join(', '), 'error');
-                var firstError = document.querySelector('.is-invalid');
-                if (firstError) firstError.focus();
+            if (!phuongXa) {
+                showToast('Vui lòng chọn Phường/Xã!', 'warning');
+                document.getElementById('formPhuongXa').focus();
+                return false;
             }
 
-            return isValid;
+            return true;
         }
 
         function showFieldError(fieldId, message) {
@@ -9960,46 +10014,8 @@
             }
         }
 
-        // ⭐ THÊM CẬP NHẬT GIỎ HÀNG TRƯỚC KHI KIỂM TRA VOUCHER
-        // Gọi API lấy dữ liệu giỏ hàng mới nhất
-        fetch('/banhang/get-gio-hang?mahd=' + mahd, {
-            headers: {
-                'X-Requested-With': 'XMLHttpRequest'
-            }
-        })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    // ⭐ CẬP NHẬT GIỎ HÀNG
-                    capNhatGioHang(data);
-                    console.log('✅ Đã cập nhật giỏ hàng trước khi thanh toán');
-
-                    // ⭐ GỌI KIỂM TRA VOUCHER (VỚI DỮ LIỆU MỚI)
-                    kiemTraVoucherTruocThanhToan(mahd, method, data.tongTienMoi || data.tongTienHang || 0);
-                } else {
-                    // Nếu lỗi, vẫn tiếp tục với dữ liệu hiện tại
-                    console.warn('⚠️ Không thể cập nhật giỏ hàng, sử dụng dữ liệu hiện tại');
-                    // Lấy tổng tiền từ giao diện
-                    var tongTien = 0;
-                    var tongTienSpan = document.getElementById('tongTienSpan');
-                    if (tongTienSpan) {
-                        tongTien = parseCurrency(tongTienSpan.textContent);
-                    }
-                    kiemTraVoucherTruocThanhToan(mahd, method, tongTien);
-                }
-            })
-            .catch(error => {
-                console.error('❌ Lỗi cập nhật giỏ hàng:', error);
-                // Vẫn tiếp tục với dữ liệu hiện tại
-                var tongTien = 0;
-                var tongTienSpan = document.getElementById('tongTienSpan');
-                if (tongTienSpan) {
-                    tongTien = parseCurrency(tongTienSpan.textContent);
-                }
-                kiemTraVoucherTruocThanhToan(mahd, method, tongTien);
-            });
+        kiemTraVoucherTruocThanhToan(mahd, method, 0);
     }
-
 
     // =============================================
     // KIỂM TRA VOUCHER TRƯỚC KHI THANH TOÁN
@@ -10013,213 +10029,248 @@
         console.log('🔍 Kiểm tra voucher cho hóa đơn:', mahd);
         isProcessingVoucher = true;
 
-        fetch('/banhang/kiemtra-voucher-thanhtoan/' + mahd)
-            .then(response => response.json())
+        // ⭐ THÊM TIMESTAMP ĐỂ TRÁNH CACHE
+        const url = '/banhang/kiemtra-voucher-thanhtoan/' + encodeURIComponent(mahd) + '?_=' + Date.now();
+
+        fetch(url)
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return response.json();
+            })
             .then(data => {
                 console.log('📦 Kết quả kiểm tra voucher:', data);
                 isProcessingVoucher = false;
 
-                if (!data.success) {
-                    showToast(data.message || 'Lỗi kiểm tra voucher!', 'error');
+                // ⭐ LƯU DỮ LIỆU VOUCHER ĐỂ SỬ DỤNG SAU
+                window._voucherCheckResult = data;
+
+                // ⭐ KIỂM TRA DATA CÓ HỢP LỆ KHÔNG
+                if (!data || typeof data !== 'object') {
+                    console.error('❌ Dữ liệu không hợp lệ:', data);
+                    // Nếu lỗi, vẫn cập nhật giỏ hàng và mở modal thanh toán
+                    capNhatGioHangVaThanhToan(mahd, method);
                     return;
                 }
 
                 // ⭐ KIỂM TRA TẤT CẢ CÁC TRƯỜNG HỢP CẦN HIỂN THỊ MODAL
-                if (data.voucherRemoved || data.voucherChanged || data.autoApplied || data.hasBetterVoucher) {
+                const hasVoucherIssue = data.voucherRemoved || data.voucherChanged || data.autoApplied || data.hasBetterVoucher;
+
+                // ⭐ NẾU CÓ VẤN ĐỀ VỚI VOUCHER, HIỂN THỊ MODAL TRƯỚC
+                if (hasVoucherIssue) {
+                    // Đảm bảo dữ liệu đầy đủ
+                    if (!data.voucherInfo) {
+                        data.voucherInfo = {
+                            tenGiamGia: 'Không có',
+                            tienGiam: 0
+                        };
+                    }
+                    if (!data.betterVoucher) {
+                        data.betterVoucher = null;
+                    }
+                    if (!data.replacementVoucher) {
+                        data.replacementVoucher = null;
+                    }
+                    if (!data.removedVoucher) {
+                        data.removedVoucher = null;
+                    }
+                    if (!data.bestVoucher) {
+                        data.bestVoucher = null;
+                    }
+
                     data.mahd = mahd;
-                    showVoucherChangeNotification(data, mahd);
+                    data.tongTienMoi = data.tongTienMoi || data.tongTien || 0;
+
+                    // ⭐ HIỂN THỊ MODAL THÔNG BÁO VOUCHER
+                    showVoucherChangeNotification(data, mahd, method);
                 } else {
-                    // ⭐ KHÔNG CÓ VẤN ĐỀ - MỞ MODAL THANH TOÁN
-                    var tongTien = data.tongTienMoi || data.tongTien || 0;
-                    showPaymentModal(mahd, tongTien);
+                    // ⭐ KHÔNG CÓ VẤN ĐỀ - CẬP NHẬT GIỎ HÀNG VÀ MỞ MODAL THANH TOÁN
+                    capNhatGioHangVaThanhToan(mahd, method);
                 }
             })
             .catch(error => {
                 console.error('❌ Lỗi kiểm tra voucher:', error);
                 showToast('Lỗi kiểm tra voucher: ' + error.message, 'error');
                 isProcessingVoucher = false;
+                // Vẫn cập nhật giỏ hàng và mở modal thanh toán
+                capNhatGioHangVaThanhToan(mahd, method);
             });
     }
 
     // =============================================
-    // HIỂN THỊ MODAL THANH TOÁN
-    // =============================================
+    // HIỂN THỊ MODAL THANH TOÁN (SỬA LỖI TỔNG TIỀN)
     function showPaymentModal(mahd) {
         console.log('🔄 [PAYMENT] Hiển thị modal thanh toán cho:', mahd);
 
-        // ⭐ ĐẢM BẢO LẤY DỮ LIỆU MỚI NHẤT TỪ GIAO DIỆN
-        // (Sau khi capNhatGioHang đã cập nhật)
-
-        // ⭐ LẤY TIỀN HÀNG TỪ GIAO DIỆN
-        var tongTienHang = 0;
-        var tongTienHangSpan = document.getElementById('tongTienHangSpan');
-        if (tongTienHangSpan) {
-            tongTienHang = parseCurrency(tongTienHangSpan.textContent);
-        }
-
-        // ⭐ LẤY GIẢM GIÁ VOUCHER TỪ GIAO DIỆN
-        var tienGiamVoucher = 0;
-        var tienGiamVoucherSpan = document.getElementById('tienGiamVoucherSpan');
-        if (tienGiamVoucherSpan) {
-            var text = tienGiamVoucherSpan.textContent.trim();
-            if (text.startsWith('-')) {
-                tienGiamVoucher = parseCurrency(text.substring(1));
-            } else {
-                tienGiamVoucher = parseCurrency(text);
-            }
-        }
-
-        // ⭐ LẤY TIỀN SHIP TỪ GIAO DIỆN
-        var tienShip = 0;
-        var shippingFeeDisplay = document.getElementById('shippingFeeDisplay');
-        if (shippingFeeDisplay) {
-            var shipText = shippingFeeDisplay.textContent.trim();
-            if (shipText.includes('FREE SHIP')) {
-                tienShip = 0;
-            } else {
-                tienShip = parseCurrency(shipText);
-            }
-        }
-
-        // ⭐ LẤY TỔNG THANH TOÁN TỪ GIAO DIỆN
-        var tongThanhToan = 0;
-        var tongTienSpan = document.getElementById('tongTienSpan');
-        if (tongTienSpan) {
-            tongThanhToan = parseCurrency(tongTienSpan.textContent);
-        }
-
-        // Nếu không có tongTienSpan, thử lấy từ totalAmount
-        if (tongThanhToan === 0) {
-            var totalAmount = document.getElementById('totalAmount');
-            if (totalAmount) {
-                tongThanhToan = parseCurrency(totalAmount.textContent);
-            }
-        }
-
-        // ⭐ LẤY LOẠI BÁN TỪ GIAO DIỆN
-        var loaiBan = 'Tại quầy';
-        var loaiBanSpan = document.querySelector('.badge.ms-2.fs-6');
-        if (loaiBanSpan) {
-            loaiBan = loaiBanSpan.textContent.trim();
-        }
-        // Nếu không tìm thấy, thử tìm từ shippingFeeSection
-        if (loaiBan === 'Tại quầy') {
-            var shippingSection = document.getElementById('shippingFeeSection');
-            if (shippingSection && shippingSection.style.display !== 'none') {
-                loaiBan = 'Online';
-            }
-        }
-
-        console.log('📊 Dữ liệu từ giao diện (mới nhất):', {
-            tongTienHang,
-            tienGiamVoucher,
-            tienShip,
-            tongThanhToan,
-            loaiBan
-        });
-
-        // Cập nhật modal
+        // ⭐ HIỂN THỊ LOADING TRONG MODAL
         document.getElementById('transferMahd').textContent = mahd;
-        document.getElementById('payTotal').textContent = formatSoTien(tongThanhToan) + 'đ';
-        document.getElementById('btnConfirmPayment').disabled = false;
+        document.getElementById('payTotal').textContent = 'Đang tải...';
+        document.getElementById('btnConfirmPayment').disabled = true;
 
-        // ⭐ HIỂN THỊ CHI TIẾT TIỀN TRONG MODAL
-        var shipInfo = document.getElementById('shipInfo');
-        if (shipInfo) {
-            var html = '';
-
-            // Tiền hàng
-            html += `
-            <div class="d-flex justify-content-between align-items-center py-1 border-bottom">
-                <span class="text-muted"><i class="bi bi-receipt me-1"></i>Tiền hàng</span>
-                <span class="fw-bold">${formatSoTien(tongTienHang)}đ</span>
-            </div>
-        `;
-
-            // Giảm giá voucher (nếu có)
-            if (tienGiamVoucher > 0) {
-                html += `
-                <div class="d-flex justify-content-between align-items-center py-1 border-bottom text-success">
-                    <span class="text-muted"><i class="bi bi-tags me-1"></i>Giảm voucher</span>
-                    <span class="fw-bold text-danger">-${formatSoTien(tienGiamVoucher)}đ</span>
-                </div>
-            `;
-            }
-
-            // Tiền ship (nếu có)
-            if (tienShip > 0) {
-                html += `
-                <div class="d-flex justify-content-between align-items-center py-1 border-bottom">
-                    <span class="text-muted"><i class="bi bi-truck me-1"></i>Phí vận chuyển</span>
-                    <span class="fw-bold text-danger">${formatSoTien(tienShip)}đ</span>
-                </div>
-            `;
-            }
-
-            // Tổng thanh toán
-            html += `
-            <div class="d-flex justify-content-between align-items-center py-2 mt-1" style="border-top: 2px solid #dee2e6;">
-                <span class="fw-bold"><i class="bi bi-credit-card me-1"></i>Tổng thanh toán</span>
-                <span class="fw-bold text-danger fs-5">${formatSoTien(tongThanhToan)}đ</span>
-            </div>
-        `;
-
-            shipInfo.innerHTML = html;
-            shipInfo.style.display = 'block';
-        }
-
-        // ⭐ PHÂN BIỆT LOẠI BÁN (ONLINE / TẠI QUẦY)
-        var isOnline = loaiBan === 'Online' || loaiBan === 'online';
-
-        // Hiển thị/ẩn phương thức COD
-        var codOption = document.getElementById('codOption');
-        if (codOption) {
-            codOption.style.display = isOnline ? 'block' : 'none';
-        }
-
-        // Cập nhật label cho tiền khách đưa
-        var cashLabel = document.querySelector('#cashInputGroup label');
-        if (cashLabel) {
-            cashLabel.innerHTML = isOnline
-                ? '<i class="bi bi-cash text-success me-1"></i>Tiền khách đưa (COD)'
-                : '<i class="bi bi-cash text-success me-1"></i>Tiền khách đưa';
-        }
-
-        // Reset input
-        document.getElementById('tienKhachDua').value = '';
-        document.getElementById('tienThuaContainer').style.display = 'none';
-        document.getElementById('tienThieuContainer').style.display = 'none';
-
-        // ⭐ MẶC ĐỊNH CHỌN PHƯƠNG THỨC
-        if (isOnline) {
-            document.getElementById('paymentCod').checked = true;
-            document.getElementById('cashInputGroup').style.display = 'none';
-        } else {
-            document.getElementById('paymentCash').checked = true;
-            document.getElementById('cashInputGroup').style.display = 'block';
-            setTimeout(function() {
-                document.getElementById('tienKhachDua').focus();
-            }, 500);
-        }
-
-        toggleCashInput();
-
-        // Lưu dữ liệu để dùng sau
-        window.paymentData = {
-            mahd: mahd,
-            tongTienHang: tongTienHang,
-            tienGiamVoucher: tienGiamVoucher,
-            tienShip: tienShip,
-            tongThanhToan: tongThanhToan,
-            loaiBan: loaiBan,
-            isOnline: isOnline
-        };
-
-        // Mở modal
+        // Mở modal ngay
         var paymentModal = new bootstrap.Modal(document.getElementById('paymentModal'));
         paymentModal.show();
 
-        console.log('✅ [PAYMENT] Modal đã sẵn sàng');
+        // ⭐ GỌI API LẤY DỮ LIỆU MỚI NHẤT TỪ SERVER
+        fetch(`/banhang/get-invoice-totals?mahd=${encodeURIComponent(mahd)}&_=${Date.now()}`, {
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'Accept': 'application/json'
+            }
+        })
+            .then(response => response.json())
+            .then(data => {
+                console.log('📦 [PAYMENT] Dữ liệu từ server:', data);
+
+                if (data.success) {
+                    // ⭐ LẤY DỮ LIỆU TỪ SERVER
+                    var tongTienHang = data.tongTienHang || 0;
+                    var tienGiamVoucher = data.tienGiamVoucher || 0;
+                    var tienShip = data.tienShip || 0;
+                    var tongThanhToan = data.tongTien || (tongTienHang - tienGiamVoucher + tienShip);
+                    var loaiBan = data.loaiBan || 'Tại quầy';
+
+                    console.log('📊 Dữ liệu từ server:', {
+                        tongTienHang,
+                        tienGiamVoucher,
+                        tienShip,
+                        tongThanhToan,
+                        loaiBan
+                    });
+
+                    // ⭐ CẬP NHẬT GIAO DIỆN
+                    // Cập nhật các span trên giao diện chính
+                    var tongTienHangSpan = document.getElementById('tongTienHangSpan');
+                    if (tongTienHangSpan) {
+                        tongTienHangSpan.textContent = formatCurrency(tongTienHang);
+                    }
+
+                    var tienGiamSpan = document.getElementById('tienGiamVoucherSpan');
+                    if (tienGiamSpan) {
+                        if (tienGiamVoucher > 0) {
+                            tienGiamSpan.textContent = '-' + formatCurrency(tienGiamVoucher);
+                            tienGiamSpan.className = 'fw-semibold text-danger small';
+                        } else {
+                            tienGiamSpan.textContent = '0đ';
+                            tienGiamSpan.className = 'fw-semibold text-muted small';
+                        }
+                    }
+
+                    var tongTienSpan = document.getElementById('tongTienSpan');
+                    if (tongTienSpan) {
+                        tongTienSpan.textContent = formatCurrency(tongThanhToan);
+                    }
+
+                    // Cập nhật voucher display
+                    if (data.voucher) {
+                        var voucherDisplay = document.getElementById('idTenGiamGia');
+                        if (voucherDisplay) {
+                            voucherDisplay.value = data.voucher.tenGiamGia +
+                                ' (Giảm ' + formatCurrency(tienGiamVoucher) + 'đ)';
+                            voucherDisplay.className = 'form-control bg-light fw-bold text-success';
+                            window._currentVoucher = data.voucher.maGiamGia;
+                        }
+                    }
+
+                    // ⭐ CẬP NHẬT MODAL
+                    document.getElementById('payTotal').textContent = formatCurrency(tongThanhToan) ;
+                    document.getElementById('btnConfirmPayment').disabled = false;
+
+                    // Cập nhật chi tiết trong modal
+                    var shipInfo = document.getElementById('shipInfo');
+                    if (shipInfo) {
+                        var html = '';
+                        html += `
+                        <div class="d-flex justify-content-between align-items-center py-1 border-bottom">
+                            <span class="text-muted"><i class="bi bi-receipt me-1"></i>Tiền hàng</span>
+                            <span class="fw-bold">${formatCurrency(tongTienHang)}đ</span>
+                        </div>
+                    `;
+                        if (tienGiamVoucher > 0) {
+                            html += `
+                            <div class="d-flex justify-content-between align-items-center py-1 border-bottom text-success">
+                                <span class="text-muted"><i class="bi bi-tags me-1"></i>Giảm voucher</span>
+                                <span class="fw-bold text-danger">-${formatCurrency(tienGiamVoucher)}đ</span>
+                            </div>
+                        `;
+                        }
+                        if (tienShip > 0) {
+                            html += `
+                            <div class="d-flex justify-content-between align-items-center py-1 border-bottom">
+                                <span class="text-muted"><i class="bi bi-truck me-1"></i>Phí vận chuyển</span>
+                                <span class="fw-bold text-danger">${formatCurrency(tienShip)}đ</span>
+                            </div>
+                        `;
+                        }
+                        html += `
+                        <div class="d-flex justify-content-between align-items-center py-2 mt-1" style="border-top: 2px solid #dee2e6;">
+                            <span class="fw-bold"><i class="bi bi-credit-card me-1"></i>Tổng thanh toán</span>
+                            <span class="fw-bold text-danger fs-5">${formatCurrency(tongThanhToan)}đ</span>
+                        </div>
+                    `;
+                        shipInfo.innerHTML = html;
+                        shipInfo.style.display = 'block';
+                    }
+
+                    // ⭐ PHÂN BIỆT LOẠI BÁN
+                    var isOnline = loaiBan === 'Online' || loaiBan === 'online';
+                    var codOption = document.getElementById('codOption');
+                    if (codOption) {
+                        codOption.style.display = isOnline ? 'block' : 'none';
+                    }
+
+                    var cashLabel = document.querySelector('#cashInputGroup label');
+                    if (cashLabel) {
+                        cashLabel.innerHTML = isOnline
+                            ? '<i class="bi bi-cash text-success me-1"></i>Tiền khách đưa (COD)'
+                            : '<i class="bi bi-cash text-success me-1"></i>Tiền khách đưa';
+                    }
+
+                    // Reset input
+                    document.getElementById('tienKhachDua').value = '';
+                    document.getElementById('tienThuaContainer').style.display = 'none';
+                    document.getElementById('tienThieuContainer').style.display = 'none';
+
+                    // Mặc định chọn phương thức
+                    if (isOnline) {
+                        document.getElementById('paymentCod').checked = true;
+                        document.getElementById('cashInputGroup').style.display = 'none';
+                    } else {
+                        document.getElementById('paymentCash').checked = true;
+                        document.getElementById('cashInputGroup').style.display = 'block';
+                        setTimeout(function() {
+                            document.getElementById('tienKhachDua').focus();
+                        }, 500);
+                    }
+                    toggleCashInput();
+
+                    // ⭐ LƯU DỮ LIỆU
+                    window.paymentData = {
+                        mahd: mahd,
+                        tongTienHang: tongTienHang,
+                        tienGiamVoucher: tienGiamVoucher,
+                        tienShip: tienShip,
+                        tongThanhToan: tongThanhToan,
+                        loaiBan: loaiBan,
+                        isOnline: isOnline
+                    };
+
+                    // Cập nhật nút bỏ voucher
+                    updateRemoveVoucherButton();
+
+                    console.log('✅ [PAYMENT] Modal đã cập nhật với tổng tiền:', tongThanhToan);
+                } else {
+                    console.error('❌ [PAYMENT] Lỗi lấy dữ liệu:', data.message);
+                    document.getElementById('payTotal').textContent = 'Lỗi tải dữ liệu';
+                    showToast('Lỗi lấy dữ liệu thanh toán: ' + data.message, 'error');
+                }
+            })
+            .catch(error => {
+                console.error('❌ [PAYMENT] Lỗi fetch:', error);
+                document.getElementById('payTotal').textContent = 'Lỗi kết nối';
+                showToast('Lỗi kết nối: ' + error.message, 'error');
+            });
     }
 
     // =============================================
@@ -10507,17 +10558,61 @@
             updateDiscountDisplay();
         }
     }
+    // =============================================
+    // CẬP NHẬT GIỎ HÀNG VÀ MỞ MODAL THANH TOÁN (SỬA)
+    // =============================================
+    function capNhatGioHangVaThanhToan(mahd, method) {
+        console.log('🔄 Cập nhật giỏ hàng và mở modal thanh toán:', mahd);
 
+        // Hiển thị loading
+        showToast('Đang chuẩn bị thanh toán...', 'info');
 
-    function showVoucherChangeNotification(data, mahd) {
-        console.log('🔄 showVoucherChangeNotification called:', { data, mahd });
+        // ⭐ GỌI API LẤY DỮ LIỆU MỚI NHẤT
+        fetch(`/banhang/get-gio-hang?mahd=${encodeURIComponent(mahd)}&_=${Date.now()}`, {
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'Accept': 'application/json'
+            }
+        })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Cập nhật giỏ hàng
+                    capNhatGioHang(data);
+                    console.log('✅ Đã cập nhật giỏ hàng trước khi thanh toán');
+
+                    // ⭐ MỞ MODAL THANH TOÁN (SẼ LẤY DỮ LIỆU TỪ SERVER)
+                    showPaymentModal(mahd);
+                } else {
+                    console.warn('⚠️ Không thể cập nhật giỏ hàng:', data.message);
+                    showToast('Lỗi cập nhật dữ liệu: ' + data.message, 'error');
+                    // Fallback: vẫn mở modal thanh toán
+                    showPaymentModal(mahd);
+                }
+            })
+            .catch(error => {
+                console.error('❌ Lỗi cập nhật giỏ hàng:', error);
+                showToast('Lỗi kết nối: ' + error.message, 'error');
+                // Fallback: vẫn mở modal thanh toán
+                showPaymentModal(mahd);
+            });
+    }
+
+    // =============================================
+    // HIỂN THỊ MODAL THÔNG BÁO VOUCHER (SỬA LẠI)
+    // =============================================
+    function showVoucherChangeNotification(data, mahd, method) {
+        console.log('🔄 showVoucherChangeNotification called:', { data, mahd, method });
 
         var modalEl = document.getElementById('voucherCheckModal');
         if (!modalEl) {
             console.error('❌ Không tìm thấy modal #voucherCheckModal');
+            // Fallback: cập nhật giỏ hàng và mở modal thanh toán
+            capNhatGioHangVaThanhToan(mahd, method);
             return;
         }
 
+        // ⭐ KHỞI TẠO MODAL NẾU CHƯA CÓ
         var modal = bootstrap.Modal.getInstance(modalEl);
         if (!modal) {
             modal = new bootstrap.Modal(modalEl, {
@@ -10533,6 +10628,8 @@
 
         if (!content || !header || !title || !icon) {
             console.error('❌ Không tìm thấy các element trong modal');
+            // Fallback
+            capNhatGioHangVaThanhToan(mahd, method);
             return;
         }
 
@@ -10542,18 +10639,108 @@
         var confirmBtn = document.getElementById('btnVoucherConfirm');
         if (!confirmBtn) {
             console.error('❌ Không tìm thấy nút #btnVoucherConfirm');
+            // Fallback
+            capNhatGioHangVaThanhToan(mahd, method);
             return;
         }
 
+        // ⭐ LƯU THÔNG TIN VÀO NÚT XÁC NHẬN
         confirmBtn.setAttribute('data-mahd', mahd);
+        confirmBtn.setAttribute('data-method', method || 'cash');
         confirmBtn.setAttribute('data-tongtien', data.tongTienMoi || data.tongTien || 0);
         confirmBtn.setAttribute('data-voucher-info', JSON.stringify(data));
 
         // ============================================================
-        // TRƯỜNG HỢP 1: CÓ VOUCHER TỐT HƠN
+        // TRƯỜNG HỢP 1: VOUCHER BỊ NGỪNG HOẠT ĐỘNG (QUAN TRỌNG)
         // ============================================================
-        if (data.hasBetterVoucher && data.betterVoucher) {
-            console.log('📌 Trường hợp 1: Có voucher tốt hơn');
+        if (data.voucherRemoved && data.removedVoucher) {
+            console.log('📌 Trường hợp: Voucher bị ngừng hoạt động');
+
+            header.style.background = '#dc3545';
+            title.textContent = '❌ VOUCHER KHÔNG HỢP LỆ';
+            icon.className = 'bi bi-x-octagon-fill me-2';
+            icon.style.color = '#dc3545';
+
+            var removedVoucher = data.removedVoucher;
+            var reason = removedVoucher.reason || 'Voucher không còn hiệu lực';
+
+            // KIỂM TRA CÓ VOUCHER THAY THẾ KHÔNG
+            if (data.hasReplacement && data.replacementVoucher) {
+                var replacement = data.replacementVoucher;
+
+                html = `
+            <div class="alert alert-danger" role="alert" style="border-radius: 12px; border-left: 4px solid #dc3545;">
+                <h6 class="alert-heading fw-bold">
+                    <i class="bi bi-x-octagon-fill me-2" style="color: #dc3545;"></i>
+                    ${reason}
+                </h6>
+                <hr>
+                <div class="fw-bold text-danger" style="font-size: 16px;">❌ ${removedVoucher.tenGiamGia || 'Voucher đã bị xóa'}</div>
+                <div class="mt-2 text-muted">Đã xóa voucher không hợp lệ khỏi hóa đơn</div>
+            </div>
+            <div class="alert alert-success" role="alert" style="border-radius: 12px; margin-top: 12px; border-left: 4px solid #28a745;">
+                <h6 class="alert-heading fw-bold">
+                    <i class="bi bi-check-circle-fill me-2" style="color: #28a745;"></i>
+                    Đã tự động áp dụng voucher thay thế
+                </h6>
+                <hr>
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <div class="fw-bold" style="font-size: 18px; color: #28a745;">${replacement.tenGiamGia}</div>
+                        <div class="text-muted">Mã: ${replacement.maGiamGia || 'N/A'}</div>
+                        <div class="mt-1">
+                            <span class="badge bg-success">Voucher mới đã được áp dụng</span>
+                        </div>
+                    </div>
+                    <div class="col-md-4 text-end">
+                        <div class="text-success" style="font-size: 20px; font-weight: 700;">
+                            -${formatSoTien(replacement.tienGiam)}đ
+                        </div>
+                        <div class="text-muted" style="font-size: 13px;">Giảm giá</div>
+                    </div>
+                </div>
+            </div>
+            <div class="alert alert-info" style="border-radius: 12px; margin-top: 8px; background: #f0f8ff;">
+                <i class="bi bi-arrow-repeat me-2"></i>
+                <span>Tổng tiền đã được cập nhật: <strong class="text-danger">${formatSoTien(data.tongTienMoi)}đ</strong></span>
+            </div>
+            <div class="alert alert-success mt-2" style="border-radius: 12px;">
+                <i class="bi bi-check-circle-fill me-2" style="color: #28a745;"></i>
+                <span>Nhấn "Xác nhận" để tiếp tục thanh toán với voucher mới!</span>
+            </div>
+        `;
+            } else {
+                // KHÔNG CÓ VOUCHER THAY THẾ
+                html = `
+            <div class="alert alert-danger" role="alert" style="border-radius: 12px; border-left: 4px solid #dc3545;">
+                <h6 class="alert-heading fw-bold">
+                    <i class="bi bi-x-octagon-fill me-2" style="color: #dc3545;"></i>
+                    ${reason}
+                </h6>
+                <hr>
+                <div class="fw-bold text-danger" style="font-size: 16px;">❌ ${removedVoucher.tenGiamGia || 'Voucher đã bị xóa'}</div>
+                <div class="mt-2 text-muted">Đã xóa voucher không hợp lệ khỏi hóa đơn</div>
+            </div>
+            <div class="alert alert-warning" style="border-radius: 12px; margin-top: 12px; border-left: 4px solid #ffc107;">
+                <i class="bi bi-info-circle me-2"></i>
+                <span>Không có voucher thay thế. Voucher đã bị xóa khỏi hóa đơn.</span>
+            </div>
+            <div class="alert alert-info" style="border-radius: 12px; margin-top: 8px; background: #f0f8ff;">
+                <i class="bi bi-arrow-repeat me-2"></i>
+                <span>Tổng tiền mới: <strong class="text-danger">${formatSoTien(data.tongTienMoi)}đ</strong></span>
+            </div>
+            <div class="alert alert-warning mt-2" style="border-radius: 12px;">
+                <i class="bi bi-check-circle me-2" style="color: #ffc107;"></i>
+                <span>Nhấn "Xác nhận" để tiếp tục thanh toán!</span>
+            </div>
+        `;
+            }
+        }
+            // ============================================================
+            // TRƯỜNG HỢP 2: CÓ VOUCHER TỐT HƠN
+        // ============================================================
+        else if (data.hasBetterVoucher && data.betterVoucher) {
+            console.log('📌 Trường hợp: Có voucher tốt hơn');
 
             header.style.background = '#ffc107';
             title.textContent = '💡 CÓ VOUCHER TỐT HƠN!';
@@ -10602,108 +10789,10 @@
         `;
         }
             // ============================================================
-            // TRƯỜNG HỢP 2: VOUCHER BỊ NGỪNG HOẠT ĐỘNG
-        // ============================================================
-        else if (data.voucherRemoved && data.removedVoucher) {
-            console.log('📌 Trường hợp 2: Voucher bị ngừng hoạt động');
-
-            header.style.background = '#dc3545';
-            title.textContent = '❌ VOUCHER KHÔNG HỢP LỆ';
-            icon.className = 'bi bi-x-octagon-fill me-2';
-            icon.style.color = '#dc3545';
-
-            var removedVoucher = data.removedVoucher;
-            var reason = removedVoucher.reason || 'Voucher không hợp lệ';
-
-            // NẾU CÓ VOUCHER THAY THẾ
-            if (data.hasReplacement && data.replacementVoucher) {
-                var replacement = data.replacementVoucher;
-
-                html = `
-                <div class="alert alert-danger" role="alert" style="border-radius: 12px; border-left: 4px solid #dc3545;">
-                    <h6 class="alert-heading fw-bold">
-                        <i class="bi bi-x-octagon-fill me-2" style="color: #dc3545;"></i>
-                        ${reason}
-                    </h6>
-                    <hr>
-                    <div class="fw-bold text-danger" style="font-size: 16px;">❌ ${removedVoucher.tenGiamGia}</div>
-                    <div class="mt-2 text-muted">Đã xóa voucher không hợp lệ khỏi hóa đơn</div>
-                </div>
-                <div class="alert alert-success" role="alert" style="border-radius: 12px; margin-top: 12px; border-left: 4px solid #28a745;">
-                    <h6 class="alert-heading fw-bold">
-                        <i class="bi bi-check-circle-fill me-2" style="color: #28a745;"></i>
-                        Đã tự động áp dụng voucher thay thế
-                    </h6>
-                    <hr>
-                    <div class="row align-items-center">
-                        <div class="col-md-8">
-                            <div class="fw-bold" style="font-size: 18px; color: #28a745;">${replacement.tenGiamGia}</div>
-                            <div class="text-muted">Mã: ${replacement.maGiamGia}</div>
-                            <div class="mt-1">
-                                <span class="badge bg-success">Voucher mới đã được áp dụng</span>
-                            </div>
-                        </div>
-                        <div class="col-md-4 text-end">
-                            <div class="text-success" style="font-size: 20px; font-weight: 700;">
-                                -${formatSoTien(replacement.tienGiam)}
-                            </div>
-                            <div class="text-muted" style="font-size: 13px;">Giảm giá</div>
-                        </div>
-                    </div>
-                </div>
-                <div class="alert alert-info" style="border-radius: 12px; margin-top: 8px; background: #f0f8ff;">
-                    <i class="bi bi-arrow-repeat me-2"></i>
-                    <span>Tổng tiền đã được cập nhật: <strong class="text-danger">${formatSoTien(data.tongTienMoi)}đ</strong></span>
-                </div>
-                <div class="alert alert-success mt-2" style="border-radius: 12px;">
-                    <i class="bi bi-check-circle-fill me-2" style="color: #28a745;"></i>
-                    <span>Hệ thống đã tự động áp dụng voucher thay thế. Nhấn "Xác nhận" để tiếp tục!</span>
-                </div>
-            `;
-
-                // ⭐⭐⭐ TỰ ĐỘNG CẬP NHẬT GIAO DIỆN ⭐⭐⭐
-                setTimeout(async function() {
-                    console.log('🔄 Tự động cập nhật giao diện với voucher thay thế...');
-                    await capNhatToanBoGiaoDien(mahd);
-                }, 300);
-
-            } else {
-                html = `
-                <div class="alert alert-danger" role="alert" style="border-radius: 12px; border-left: 4px solid #dc3545;">
-                    <h6 class="alert-heading fw-bold">
-                        <i class="bi bi-x-octagon-fill me-2" style="color: #dc3545;"></i>
-                        ${reason}
-                    </h6>
-                    <hr>
-                    <div class="fw-bold text-danger" style="font-size: 16px;">❌ ${removedVoucher.tenGiamGia}</div>
-                    <div class="mt-2 text-muted">Đã xóa voucher không hợp lệ khỏi hóa đơn</div>
-                </div>
-                <div class="alert alert-warning" style="border-radius: 12px; margin-top: 12px; border-left: 4px solid #ffc107;">
-                    <i class="bi bi-info-circle me-2"></i>
-                    <span>Không có voucher thay thế. Voucher đã bị xóa khỏi hóa đơn.</span>
-                </div>
-                <div class="alert alert-info" style="border-radius: 12px; margin-top: 8px; background: #f0f8ff;">
-                    <i class="bi bi-arrow-repeat me-2"></i>
-                    <span>Tổng tiền đã được cập nhật: <strong class="text-danger">${formatSoTien(data.tongTienMoi)}đ</strong></span>
-                </div>
-                <div class="alert alert-warning mt-2" style="border-radius: 12px;">
-                    <i class="bi bi-check-circle me-2" style="color: #ffc107;"></i>
-                    <span>Nhấn "Xác nhận" để tiếp tục!</span>
-                </div>
-            `;
-
-                // Tự động cập nhật giao diện (không có voucher)
-                setTimeout(async function() {
-                    console.log('🔄 Tự động cập nhật giao diện (không có voucher)...');
-                    await capNhatToanBoGiaoDien(mahd);
-                }, 300);
-            }
-        }
-            // ============================================================
             // TRƯỜNG HỢP 3: TỰ ĐỘNG ÁP DỤNG VOUCHER TỐT NHẤT
         // ============================================================
         else if (data.autoApplied && data.bestVoucher) {
-            console.log('📌 Trường hợp 3: Tự động áp dụng voucher tốt nhất');
+            console.log('📌 Trường hợp: Tự động áp dụng voucher tốt nhất');
 
             header.style.background = '#28a745';
             title.textContent = '🎉 ÁP DỤNG VOUCHER TỐT NHẤT';
@@ -10724,12 +10813,12 @@
                         <div class="fw-bold" style="font-size: 18px; color: #28a745;">${bestVoucher.tenGiamGia}</div>
                         <div class="text-muted">Mã: ${bestVoucher.maGiamGia}</div>
                         <div class="mt-1">
-                            <span class="badge bg-success">Voucher mới đã được áp dụng</span>
+                            <span class="badge bg-success">Voucher đã được áp dụng</span>
                         </div>
                     </div>
                     <div class="col-md-4 text-end">
                         <div class="text-success" style="font-size: 20px; font-weight: 700;">
-                            -${formatSoTien(bestVoucher.tienGiam)}
+                            -${formatSoTien(bestVoucher.tienGiam)}đ
                         </div>
                         <div class="text-muted" style="font-size: 13px;">Giảm giá</div>
                     </div>
@@ -10748,18 +10837,12 @@
                 <span>Nhấn "Xác nhận" để tiếp tục!</span>
             </div>
         `;
-
-            // Tự động cập nhật giao diện
-            setTimeout(async function() {
-                console.log('🔄 Tự động cập nhật giao diện (autoApplied)...');
-                await capNhatToanBoGiaoDien(mahd);
-            }, 300);
         }
             // ============================================================
             // TRƯỜNG HỢP 4: VOUCHER BỊ THAY ĐỔI
         // ============================================================
         else if (data.voucherChanged && data.replacementVoucher) {
-            console.log('📌 Trường hợp 4: Voucher bị thay đổi');
+            console.log('📌 Trường hợp: Voucher bị thay đổi');
 
             header.style.background = '#17a2b8';
             title.textContent = '🔄 VOUCHER ĐÃ ĐƯỢC THAY ĐỔI';
@@ -10785,7 +10868,7 @@
                     </div>
                     <div class="col-md-4 text-end">
                         <div class="text-success" style="font-size: 20px; font-weight: 700;">
-                            -${formatSoTien(replacement.tienGiam)}
+                            -${formatSoTien(replacement.tienGiam)}đ
                         </div>
                         <div class="text-muted" style="font-size: 13px;">Giảm giá</div>
                     </div>
@@ -10800,18 +10883,12 @@
                 <span>Nhấn "Xác nhận" để tiếp tục với voucher mới!</span>
             </div>
         `;
-
-            // Tự động cập nhật giao diện
-            setTimeout(async function() {
-                console.log('🔄 Tự động cập nhật giao diện (voucherChanged)...');
-                await capNhatToanBoGiaoDien(mahd);
-            }, 300);
         }
             // ============================================================
             // TRƯỜNG HỢP 5: KHÔNG CÓ THAY ĐỔI (FALLBACK)
         // ============================================================
         else {
-            console.log('📌 Trường hợp 5: Không có thay đổi (fallback)');
+            console.log('📌 Trường hợp: Không có thay đổi (fallback)');
 
             header.style.background = '#6c757d';
             title.textContent = 'ℹ️ THÔNG BÁO';
@@ -10847,10 +10924,11 @@
         var currentConfirmBtn = document.getElementById('btnVoucherConfirm');
 
         // ============================================================
-// XỬ LÝ KHI CLICK "XÁC NHẬN"
-// ============================================================
-        currentConfirmBtn.addEventListener('click', async function() {
+        // XỬ LÝ KHI CLICK "XÁC NHẬN"
+        // ============================================================
+        currentConfirmBtn.addEventListener('click', function() {
             var mahd = this.getAttribute('data-mahd');
+            var method = this.getAttribute('data-method') || 'cash';
             var tongTien = parseFloat(this.getAttribute('data-tongtien')) || 0;
             var dataStr = this.getAttribute('data-voucher-info');
             var voucherData = dataStr ? JSON.parse(dataStr) : null;
@@ -10867,56 +10945,68 @@
             this.disabled = true;
             this.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Đang xử lý...';
 
-            try {
-                // ⭐⭐ NẾU CÓ VOUCHER TỐT HƠN ⭐⭐
-                if (voucherData && voucherData.hasBetterVoucher) {
-                    console.log('📤 Gọi API áp dụng voucher tốt nhất...');
-                    const result = await applyBetterVoucherAsync(mahd);
-                    console.log('📥 Kết quả từ API:', result);
+            // ⭐ XỬ LÝ THEO TỪNG TRƯỜNG HỢP
+            (async function() {
+                try {
+                    // ⭐ NẾU CÓ VOUCHER TỐT HƠN - GỌI API ÁP DỤNG
+                    if (voucherData && voucherData.hasBetterVoucher) {
+                        console.log('📤 Gọi API áp dụng voucher tốt nhất...');
+                        const result = await applyBetterVoucherAsync(mahd);
+                        console.log('📥 Kết quả từ API:', result);
 
-                    if (result && result.success) {
-                        showToast('✅ Đã áp dụng voucher tốt hơn!', 'success');
+                        if (result && result.success) {
+                            showToast('✅ Đã áp dụng voucher tốt hơn!', 'success');
+                            await capNhatToanBoGiaoDien(mahd);
+                        } else {
+                            showToast(result?.message || 'Áp dụng thất bại!', 'error');
+                        }
+                    }
+                    // ⭐ VOUCHER BỊ NGỪNG HOẠT ĐỘNG (ĐÃ TỰ ĐỘNG CẬP NHẬT)
+                    else if (voucherData && voucherData.voucherRemoved) {
+                        console.log('ℹ️ Voucher đã được xử lý tự động');
                         await capNhatToanBoGiaoDien(mahd);
-                    } else {
-                        showToast(result?.message || 'Áp dụng thất bại!', 'error');
+                        showToast('✅ Đã cập nhật voucher và tổng tiền!', 'success');
+                    }
+                    // ⭐ TỰ ĐỘNG ÁP DỤNG VOUCHER TỐT NHẤT
+                    else if (voucherData && voucherData.autoApplied) {
+                        console.log('ℹ️ Voucher đã được tự động áp dụng');
+                        await capNhatToanBoGiaoDien(mahd);
+                        showToast('✅ Đã áp dụng voucher tốt nhất!', 'success');
+                    }
+                    // ⭐ VOUCHER BỊ THAY ĐỔI
+                    else if (voucherData && voucherData.voucherChanged) {
+                        console.log('ℹ️ Voucher đã được thay đổi');
+                        await capNhatToanBoGiaoDien(mahd);
+                        showToast('✅ Đã cập nhật voucher mới!', 'success');
+                    }
+                    // ⭐ KHÔNG CÓ THAY ĐỔI
+                    else {
+                        console.log('ℹ️ Không có thay đổi, cập nhật giao diện...');
+                        await capNhatToanBoGiaoDien(mahd);
+                        showToast('✅ Đã cập nhật dữ liệu!', 'success');
+                    }
+
+                    // ⭐ SAU KHI XỬ LÝ XONG, CẬP NHẬT GIỎ HÀNG VÀ MỞ MODAL THANH TOÁN
+                    setTimeout(function() {
+                        capNhatGioHangVaThanhToan(mahd, method);
+                    }, 500);
+
+                } catch (error) {
+                    console.error('❌ Lỗi xử lý:', error);
+                    showToast('Lỗi: ' + error.message, 'error');
+                    // Vẫn mở modal thanh toán
+                    setTimeout(function() {
+                        capNhatGioHangVaThanhToan(mahd, method);
+                    }, 500);
+                } finally {
+                    // Enable lại nút
+                    var confirmBtn = document.getElementById('btnVoucherConfirm');
+                    if (confirmBtn) {
+                        confirmBtn.disabled = false;
+                        confirmBtn.innerHTML = '<i class="bi bi-check-circle me-2"></i> Xác nhận';
                     }
                 }
-                // ⭐⭐ VOUCHER BỊ NGỪNG HOẠT ĐỘNG (ĐÃ TỰ ĐỘNG CẬP NHẬT) ⭐⭐
-                else if (voucherData && voucherData.voucherRemoved) {
-                    console.log('ℹ️ Voucher đã được xử lý tự động');
-                    // Chỉ hiển thị thông báo, không mở modal thanh toán
-                    showToast('✅ Đã cập nhật voucher và tổng tiền!', 'success');
-                }
-                // ⭐⭐ TỰ ĐỘNG ÁP DỤNG VOUCHER TỐT NHẤT ⭐⭐
-                else if (voucherData && voucherData.autoApplied) {
-                    console.log('ℹ️ Voucher đã được tự động áp dụng');
-                    await capNhatToanBoGiaoDien(mahd);
-                    showToast('✅ Đã áp dụng voucher tốt nhất!', 'success');
-                }
-                // ⭐⭐ VOUCHER BỊ THAY ĐỔI ⭐⭐
-                else if (voucherData && voucherData.voucherChanged) {
-                    console.log('ℹ️ Voucher đã được thay đổi');
-                    await capNhatToanBoGiaoDien(mahd);
-                    showToast('✅ Đã cập nhật voucher mới!', 'success');
-                }
-                // ⭐⭐ KHÔNG CÓ THAY ĐỔI ⭐⭐
-                else {
-                    console.log('ℹ️ Không có thay đổi, cập nhật giao diện...');
-                    await capNhatToanBoGiaoDien(mahd);
-                    showToast('✅ Đã cập nhật dữ liệu!', 'success');
-                }
-
-            } catch (error) {
-                console.error('❌ Lỗi xử lý:', error);
-                showToast('Lỗi: ' + error.message, 'error');
-            } finally {
-                // Enable lại nút
-                var confirmBtn = document.getElementById('btnVoucherConfirm');
-                if (confirmBtn) {
-                    confirmBtn.disabled = false;
-                    confirmBtn.innerHTML = '<i class="bi bi-check-circle me-2"></i> Xác nhận';
-                }
-            }
+            })();
         });
 
         // ============================================================
@@ -10933,15 +11023,29 @@
                     modalInstance.hide();
                 }
                 showToast('Đã hủy thay đổi voucher', 'info');
+                // Vẫn cập nhật giỏ hàng và mở modal thanh toán (không áp dụng voucher)
+                var mahd = document.getElementById('btnVoucherConfirm')?.getAttribute('data-mahd') || '';
+                var method = document.getElementById('btnVoucherConfirm')?.getAttribute('data-method') || 'cash';
+                capNhatGioHangVaThanhToan(mahd, method);
             });
         }
 
         // ============================================================
         // HIỂN THỊ MODAL
         // ============================================================
-        modal.show();
+        try {
+            modal.show();
+            console.log('✅ Modal đã được hiển thị');
+        } catch (error) {
+            console.error('❌ Lỗi hiển thị modal:', error);
+            // Fallback
+            capNhatGioHangVaThanhToan(mahd, method);
+        }
     }
 
+    // =============================================
+    // ÁP DỤNG VOUCHER TỐT NHẤT (SỬA LỖI)
+    // =============================================
     async function applyBetterVoucherAsync(mahd) {
         console.log('🔄 applyBetterVoucherAsync called with mahd:', mahd);
 
@@ -10951,7 +11055,6 @@
             formData.append('mahd', mahd);
             formData.append('_csrf', csrfToken);
 
-            // ⭐ SỬA URL ĐÚNG VỚI BACKEND
             const response = await fetch('/banhang/apdungvouchertotnhat-ajax', {
                 method: 'POST',
                 body: formData
@@ -10962,25 +11065,24 @@
             }
 
             const data = await response.json();
-            console.log('  📦 Response từ server:', data);
+            console.log('📦 Response từ server:', data);
 
-            // ⭐ KIỂM TRA CẤU TRÚC RESPONSE TỪ BACKEND
             if (data && data.success) {
-                // ⭐ LƯU THÔNG TIN VOUCHER MỚI
+                // ⭐ Lưu thông tin voucher mới
                 if (data.voucher) {
                     window._currentVoucher = data.voucher.maGiamGia || null;
                     window._bestVoucher = data.voucher;
 
-                    // ⭐ CẬP NHẬT GIAO DIỆN NGAY LẬP TỨC
+                    // ⭐ Cập nhật giao diện
                     await updateVoucherDisplayFromData(data.voucher, data.tongTienMoi);
                 }
 
-                // ⭐ CẬP NHẬT TỔNG TIỀN
+                // ⭐ Cập nhật tổng tiền
                 if (data.tongTienMoi !== undefined && data.tongTienMoi !== null) {
                     updateTotalDisplay(data.tongTienMoi);
                 }
 
-                // ⭐ CẬP NHẬT CÁC THÀNH PHẦN KHÁC
+                // ⭐ QUAN TRỌNG: Cập nhật hiển thị giảm giá
                 updateDiscountDisplay();
                 updateRemoveVoucherButton();
                 refreshVoucherLists();
@@ -10989,7 +11091,7 @@
                     updateInvoiceTotal();
                 }
 
-                console.log('✅ Đã cập nhật giao diện thành công!');
+                console.log('✅ Đã áp dụng voucher và cập nhật giao diện thành công!');
                 return data;
             } else {
                 console.warn('⚠️ Áp dụng voucher thất bại:', data?.message || 'Không có thông tin');
@@ -11001,6 +11103,9 @@
         }
     }
 
+    // =============================================
+    // CẬP NHẬT HIỂN THỊ VOUCHER TỪ DỮ LIỆU
+    // =============================================
     function updateVoucherDisplayFromData(voucher, tongTienMoi) {
         console.log('🔄 updateVoucherDisplayFromData called with:', voucher);
 
@@ -11012,7 +11117,7 @@
 
         if (voucher) {
             var displayText = voucher.tenGiamGia +
-                ' (Giảm ' + formatCurrency(voucher.tienGiam) + 'đ)';
+                ' (Giảm ' + formatSoTien(voucher.tienGiam) + 'đ)';
             voucherDisplay.value = displayText;
             voucherDisplay.className = 'form-control bg-light fw-bold text-success';
             window._currentVoucher = voucher.maGiamGia;
@@ -11024,15 +11129,73 @@
             console.log('  ℹ️ Không có voucher đang áp dụng');
         }
 
-        // Cập nhật tổng tiền nếu có
+        // ⭐ Cập nhật tổng tiền nếu có
         if (tongTienMoi !== undefined && tongTienMoi !== null) {
             updateTotalDisplay(tongTienMoi);
         }
 
-        updateRemoveVoucherButton();
+        // ⭐ QUAN TRỌNG: Cập nhật hiển thị giảm giá và tổng thanh toán
         updateDiscountDisplay();
+        updateRemoveVoucherButton();
+        refreshVoucherLists();
     }
 
+    // =============================================
+    // CẬP NHẬT HIỂN THỊ GIẢM GIÁ TỪ DỮ LIỆU API
+    // =============================================
+    function updateDiscountDisplayFromData(data) {
+        console.log('💰 updateDiscountDisplayFromData called with:', data);
+
+        var tienGiamSpan = document.getElementById('tienGiamVoucherSpan');
+        if (!tienGiamSpan) {
+            console.warn('⚠️ Không tìm thấy #tienGiamVoucherSpan');
+            return;
+        }
+
+        // Lấy tiền giảm từ data hoặc tính toán
+        var tienGiam = 0;
+        var tongTienHang = data.tongTienHang || 0;
+        var tongTien = data.tongTienMoi || data.tongTien || 0;
+
+        if (data.tienGiamVoucher !== undefined) {
+            tienGiam = data.tienGiamVoucher;
+        } else {
+            // Tính từ chênh lệch
+            tienGiam = tongTienHang - tongTien;
+            if (tienGiam < 0) tienGiam = 0;
+        }
+
+        // Cập nhật hiển thị giảm voucher
+        if (tienGiam > 0) {
+            tienGiamSpan.textContent = '-' + formatCurrency(tienGiam) + 'đ';
+            tienGiamSpan.className = 'fw-semibold text-danger small';
+        } else {
+            tienGiamSpan.textContent = '0đ';
+            tienGiamSpan.className = 'fw-semibold text-muted small';
+        }
+
+        // Cập nhật tổng thanh toán
+        var tongThanhToan = tongTien;
+        if (tongThanhToan === 0 && tongTienHang > 0) {
+            tongThanhToan = tongTienHang - tienGiam;
+            if (tongThanhToan < 0) tongThanhToan = 0;
+        }
+
+        var totalSpan = document.getElementById('totalAmount');
+        if (totalSpan) {
+            totalSpan.textContent = formatCurrency(tongThanhToan);
+        }
+
+        var tongTienSpan = document.getElementById('tongTienSpan');
+        if (tongTienSpan) {
+            tongTienSpan.textContent = formatCurrency(tongThanhToan);
+        }
+
+        console.log('✅ Đã cập nhật hiển thị từ data:', {
+            tienGiam,
+            tongThanhToan
+        });
+    }
 
     async function updateVoucherDisplay(mahd) {
         console.log('🔄 updateVoucherDisplay called with mahd:', mahd);
@@ -11110,6 +11273,9 @@
         }
     }
 
+    // =============================================
+    // EVENT LISTENERS (THÊM/SỬA)
+    // =============================================
     document.addEventListener('DOMContentLoaded', function() {
         // Nút thanh toán
         var thanhToanBtn = document.getElementById('btnThanhToan');
@@ -11146,57 +11312,73 @@
                     applyBetterVoucherAsync(mahd).then(result => {
                         if (result && result.success) {
                             showToast('✅ Đã áp dụng voucher tốt nhất!', 'success');
-                            updateVoucherDisplay(mahd);
-                            refreshVoucherLists();
-                            updateRemoveVoucherButton();
-                            updateDiscountDisplay();
+                            // Cập nhật lại toàn bộ
+                            capNhatToanBoGiaoDien(mahd);
+                        } else {
+                            showToast('❌ ' + (result?.message || 'Áp dụng thất bại'), 'error');
                         }
                     });
                 }
             });
         }
 
+        // Nút bỏ voucher
         var removeVoucherBtn = document.getElementById('btnRemoveCurrentVoucher');
         if (removeVoucherBtn) {
             removeVoucherBtn.addEventListener('click', function() {
                 var mahd = this.getAttribute('data-mahd');
                 if (mahd) {
-                    // Gọi API xóa voucher
-                    fetch('/banhang/xoa-voucher?mahd=' + encodeURIComponent(mahd), {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json'
-                        }
-                    })
-                        .then(res => res.json())
-                        .then(data => {
-                            if (data.success) {
-                                showToast('✅ Đã xóa voucher!', 'success');
-                                updateVoucherDisplay(mahd);
-                                refreshVoucherLists();
-                                updateRemoveVoucherButton();
-                                updateDiscountDisplay();
-                            } else {
-                                showToast('❌ ' + data.message, 'error');
+                    if (confirm('Bạn có chắc muốn bỏ voucher hiện tại?')) {
+                        fetch('/banhang/xoa-voucher?mahd=' + encodeURIComponent(mahd), {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest'
                             }
                         })
-                        .catch(err => {
-                            console.error('Error:', err);
-                            showToast('Lỗi xóa voucher!', 'error');
-                        });
+                            .then(res => res.json())
+                            .then(data => {
+                                if (data.success) {
+                                    showToast('✅ Đã xóa voucher!', 'success');
+                                    // Cập nhật lại toàn bộ
+                                    capNhatToanBoGiaoDien(mahd);
+                                } else {
+                                    showToast('❌ ' + data.message, 'error');
+                                }
+                            })
+                            .catch(err => {
+                                console.error('Error:', err);
+                                showToast('Lỗi xóa voucher!', 'error');
+                            });
+                    }
                 }
             });
         }
+
+        // ⭐ THÊM: Lắng nghe sự kiện thay đổi voucher
+        var voucherDisplay = document.getElementById('idTenGiamGia');
+        if (voucherDisplay) {
+            // Không cho phép sửa trực tiếp
+            voucherDisplay.addEventListener('change', function() {
+                // Nếu thay đổi bằng tay, cập nhật lại hiển thị
+                updateDiscountDisplay();
+            });
+        }
+
+        console.log('✅ All event listeners initialized');
     });
 
 
     // =============================================
     // CẬP NHẬT TỔNG TIỀN HÀNG VÀ THANH TOÁN
     // =============================================
+    // =============================================
+    // CẬP NHẬT TỔNG TIỀN HÓA ĐƠN (SỬA LỖI)
+    // =============================================
     function updateInvoiceTotal() {
         console.log('🔄 updateInvoiceTotal called');
 
-        // Lấy tổng tiền hàng từ các dòng sản phẩm
+        // ⭐ 1. Lấy tổng tiền hàng từ các dòng sản phẩm
         var tongTienHang = 0;
         var rows = document.querySelectorAll('.pos-table-container tbody tr');
         rows.forEach(function(row) {
@@ -11211,24 +11393,74 @@
         });
 
         // Cập nhật hiển thị tổng tiền hàng
-        var tongTienHangDisplay = document.getElementById('tongTienHangDisplay');
+        var tongTienHangDisplay = document.getElementById('tongTienHangSpan');
         if (tongTienHangDisplay) {
-            tongTienHangDisplay.textContent = formatCurrency(tongTienHang);
-            console.log('  ✅ Tổng tiền hàng:', tongTienHangDisplay.textContent);
+            tongTienHangDisplay.textContent = formatSoTien(tongTienHang) + 'đ';
+            console.log('  ✅ Tổng tiền hàng:', tongTienHang);
         }
 
-        // Cập nhật tổng thanh toán (sau voucher)
-        var tongTienSpan = document.getElementById('tongTienSpan');
-        if (tongTienSpan) {
-            var tongTien = parseCurrency(tongTienSpan.textContent) || tongTienHang;
-            var tongThanhToan = document.getElementById('tongTienThanhToan');
-            if (tongThanhToan) {
-                tongThanhToan.textContent = formatCurrency(tongTien);
+        // ⭐ 2. Lấy tiền giảm voucher
+        var tienGiamVoucher = 0;
+        var voucherDisplay = document.getElementById('idTenGiamGia');
+        if (voucherDisplay && voucherDisplay.value && voucherDisplay.value !== 'Chưa áp dụng') {
+            var match = voucherDisplay.value.match(/Giảm\s*([\d,.]+)\s*đ/);
+            if (match) {
+                tienGiamVoucher = parseCurrency(match[1]);
             }
         }
 
-        // Cập nhật tiền giảm
-        updateDiscountDisplay();
+        // ⭐ 3. Lấy tiền ship
+        var tienShip = 0;
+        var shippingFeeDisplay = document.getElementById('shippingFeeDisplay');
+        if (shippingFeeDisplay) {
+            var shipText = shippingFeeDisplay.textContent.trim();
+            if (!shipText.includes('FREE SHIP')) {
+                tienShip = parseCurrency(shipText);
+            }
+        }
+
+        // ⭐ 4. TÍNH LẠI TỔNG THANH TOÁN
+        var tongThanhToan = tongTienHang - tienGiamVoucher + tienShip;
+        if (tongThanhToan < 0) tongThanhToan = 0;
+
+        // ⭐ 5. Cập nhật hiển thị giảm voucher
+        var tienGiamVoucherSpan = document.getElementById('tienGiamVoucherSpan');
+        if (tienGiamVoucherSpan) {
+            if (tienGiamVoucher > 0) {
+                tienGiamVoucherSpan.textContent = '-' + formatSoTien(tienGiamVoucher) + 'đ';
+                tienGiamVoucherSpan.className = 'fw-bold text-danger';
+            } else {
+                tienGiamVoucherSpan.textContent = '0đ';
+                tienGiamVoucherSpan.className = 'text-muted';
+            }
+        }
+
+        // ⭐ 6. Cập nhật tổng thanh toán
+        var tongTienSpan = document.getElementById('tongTienSpan');
+        if (tongTienSpan) {
+            tongTienSpan.textContent = formatSoTien(tongThanhToan) + 'đ';
+        }
+
+        var tongTienThanhToan = document.getElementById('tongTienThanhToan');
+        if (tongTienThanhToan) {
+            tongTienThanhToan.textContent = formatSoTien(tongThanhToan) + 'đ';
+        }
+
+        // ⭐ 7. Cập nhật payTotal trong modal nếu đang mở
+        var payTotal = document.getElementById('payTotal');
+        if (payTotal) {
+            var modal = document.getElementById('paymentModal');
+            if (modal && modal.classList.contains('show')) {
+                payTotal.textContent = formatSoTien(tongThanhToan) + 'đ';
+            }
+        }
+
+        console.log('✅ Đã cập nhật tổng hóa đơn:', {
+            tongTienHang,
+            tienGiamVoucher,
+            tienShip,
+            tongThanhToan
+        });
     }
 
     async function refreshAllData(mahd) {
@@ -11295,6 +11527,7 @@
             showToast('Lỗi cập nhật dữ liệu: ' + error.message, 'error');
         }
     }
+
 
     // =============================================
     // POLLING KIỂM TRA SẢN PHẨM NGỪNG HOẠT ĐỘNG
@@ -12108,7 +12341,7 @@
     }
 
     // =============================================
-    // HÀM CẬP NHẬT GIỎ HÀNG SAU KHI THAY ĐỔI SỐ LƯỢNG
+    // HÀM CẬP NHẬT GIỎ HÀNG SAU KHI THAY ĐỔI SỐ LƯỢNG (SỬA)
     // =============================================
     function capNhatGioHang(data) {
         console.log('🔄 capNhatGioHang called with:', data);
@@ -12144,6 +12377,7 @@
             }
         }
 
+        // ⭐ 3. CẬP NHẬT TIỀN SHIP
         if (data.tienShip !== undefined) {
             var shippingFeeDisplay = document.getElementById('shippingFeeDisplay');
             if (shippingFeeDisplay) {
@@ -12233,6 +12467,10 @@
 
         // ⭐ 9. CẬP NHẬT NÚT BỎ VOUCHER
         updateRemoveVoucherButton();
+
+        // ⭐⭐⭐ 10. QUAN TRỌNG: CẬP NHẬT HIỂN THỊ GIẢM GIÁ ⭐⭐⭐
+        // Gọi hàm cập nhật hiển thị giảm giá dựa trên dữ liệu mới
+        updateDiscountDisplayFromData(data);
 
         console.log('✅ Đã cập nhật giỏ hàng');
     }

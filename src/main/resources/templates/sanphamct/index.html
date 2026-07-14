@@ -10,7 +10,6 @@
     <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
     <link href="https://cdnjs.cloudflare.com/ajax/libs/noUiSlider/15.7.0/nouislider.min.css" rel="stylesheet">
     <style>
-        /* ===== TOAST ===== */
         .toast-container-custom {
             position: fixed;
             top: 20px;
@@ -31,30 +30,12 @@
             gap: 12px;
             margin-bottom: 12px;
         }
-        .toast-custom.success {
-            border-left-color: #28a745;
-        }
-        .toast-custom.warning {
-            border-left-color: #ffc107;
-        }
-        .toast-custom .toast-icon {
-            font-size: 1.5rem;
-            flex-shrink: 0;
-            margin-top: 2px;
-        }
-        .toast-custom .toast-content {
-            flex: 1;
-        }
-        .toast-custom .toast-title {
-            font-weight: 700;
-            font-size: 0.95rem;
-            color: #2d3748;
-        }
-        .toast-custom .toast-message {
-            font-size: 0.85rem;
-            color: #6c757d;
-            margin-top: 2px;
-        }
+        .toast-custom.success { border-left-color: #28a745; }
+        .toast-custom.warning { border-left-color: #ffc107; }
+        .toast-custom .toast-icon { font-size: 1.5rem; flex-shrink: 0; margin-top: 2px; }
+        .toast-custom .toast-content { flex: 1; }
+        .toast-custom .toast-title { font-weight: 700; font-size: 0.95rem; color: #2d3748; }
+        .toast-custom .toast-message { font-size: 0.85rem; color: #6c757d; margin-top: 2px; }
         .toast-custom .toast-close {
             background: none;
             border: none;
@@ -64,9 +45,7 @@
             padding: 0 4px;
             transition: color 0.2s;
         }
-        .toast-custom .toast-close:hover {
-            color: #dc3545;
-        }
+        .toast-custom .toast-close:hover { color: #dc3545; }
         @keyframes slideInRight {
             from { transform: translateX(100%); opacity: 0; }
             to { transform: translateX(0); opacity: 1; }
@@ -76,18 +55,12 @@
             to { transform: translateX(100%); opacity: 0; }
         }
 
-        /* ===== CUSTOM CSS ===== */
-        .content-wrapper {
-            width: calc(100% - 250px);
-        }
-
+        .content-wrapper { width: calc(100% - 250px); }
         .form-control:focus, .form-select:focus {
             border-color: #c92327 !important;
             box-shadow: 0 0 0 0.25rem rgba(201, 35, 39, 0.15) !important;
         }
-        .filter-section form {
-            margin: 0;
-        }
+        .filter-section form { margin: 0; }
         .preview-box {
             width: 100%;
             height: 150px;
@@ -100,37 +73,18 @@
             background: #f8f9fa;
             position: relative;
         }
-        .preview-box img {
-            max-width: 100%;
-            max-height: 100%;
-            object-fit: contain;
-        }
-        .filter-section .form-select,
-        .filter-section .form-control,
-        .filter-section .btn {
-            height: 42px !important;
-        }
-        .filter-section .form-label {
-            display: block;
-            margin-bottom: 5px !important;
-        }
+        .preview-box img { max-width: 100%; max-height: 100%; object-fit: contain; }
+        .filter-section .form-select, .filter-section .form-control, .filter-section .btn { height: 42px !important; }
+        .filter-section .form-label { display: block; margin-bottom: 5px !important; }
         .select2-container .select2-selection--single {
             height: 42px !important;
             padding: 6px 12px !important;
             border: 1px solid #dee2e6 !important;
         }
-        .select2-container .select2-selection--single .select2-selection__rendered {
-            line-height: 28px !important;
-        }
-        .select2-container--open {
-            z-index: 99999 !important;
-        }
-        .noUi-connect {
-            background: #c92327 !important;
-        }
-        #price-slider {
-            height: 8px !important;
-        }
+        .select2-container .select2-selection--single .select2-selection__rendered { line-height: 28px !important; }
+        .select2-container--open { z-index: 99999 !important; }
+        .noUi-connect { background: #c92327 !important; }
+        #price-slider { height: 8px !important; }
         .noUi-handle {
             width: 18px !important;
             height: 18px !important;
@@ -139,32 +93,13 @@
             border: none !important;
             box-shadow: none !important;
         }
-        .noUi-handle:after, .noUi-handle:before {
-            display: none !important;
-        }
-        .custom-switch:checked {
-            background-color: #c92327 !important;
-            border-color: #c92327 !important;
-        }
-        .custom-switch:disabled {
-            opacity: 0.5;
-            cursor: not-allowed !important;
-        }
+        .noUi-handle:after, .noUi-handle:before { display: none !important; }
+        .custom-switch:checked { background-color: #c92327 !important; border-color: #c92327 !important; }
+        .custom-switch:disabled { opacity: 0.5; cursor: not-allowed !important; }
+        .money-input { text-align: right; font-weight: 600; }
+        .input-group-text { font-weight: 600; background-color: #f8f9fa; }
+        .money-input:focus { text-align: right; }
 
-        /* ===== MONEY INPUT ===== */
-        .money-input {
-            text-align: right;
-            font-weight: 600;
-        }
-        .input-group-text {
-            font-weight: 600;
-            background-color: #f8f9fa;
-        }
-        .money-input:focus {
-            text-align: right;
-        }
-
-        /* ===== TABLE ===== */
         .table-card {
             background: #fff;
             border-radius: 16px;
@@ -182,10 +117,7 @@
             flex-wrap: wrap;
             gap: 10px;
         }
-        .table-wrapper {
-            padding: 0;
-            overflow-x: auto;
-        }
+        .table-wrapper { padding: 0; overflow-x: auto; }
         .table-custom {
             width: 100%;
             border-collapse: collapse;
@@ -211,9 +143,7 @@
             transition: all 0.2s ease;
             border-bottom: 1px solid #f1f3f5;
         }
-        .table-custom tbody tr:hover {
-            background: #fff5f5 !important;
-        }
+        .table-custom tbody tr:hover { background: #fff5f5 !important; }
         .table-custom tbody td {
             padding: 10px 8px;
             vertical-align: middle;
@@ -221,19 +151,13 @@
             text-align: center;
             word-break: break-word;
         }
-
-        /* ===== CHECKBOX ===== */
         .variant-checkbox {
             width: 18px;
             height: 18px;
             cursor: pointer;
             accent-color: #c92327;
         }
-        .variant-checkbox:checked {
-            accent-color: #c92327;
-        }
-
-        /* ===== BADGE ===== */
+        .variant-checkbox:checked { accent-color: #c92327; }
         .badge-status {
             padding: 4px 14px;
             border-radius: 20px;
@@ -244,24 +168,11 @@
             gap: 4px;
             white-space: nowrap;
         }
-        .badge-success {
-            background: #d4edda;
-            color: #155724;
-        }
-        .badge-warning {
-            background: #fff3cd;
-            color: #856404;
-        }
-        .badge-danger {
-            background: #f8d7da;
-            color: #721c24;
-        }
-        .badge-secondary {
-            background: #e9ecef;
-            color: #6c757d;
-        }
+        .badge-success { background: #d4edda; color: #155724; }
+        .badge-warning { background: #fff3cd; color: #856404; }
+        .badge-danger { background: #f8d7da; color: #721c24; }
+        .badge-secondary { background: #e9ecef; color: #6c757d; }
 
-        /* ===== BUTTONS ===== */
         .btn-action {
             width: 32px;
             height: 32px;
@@ -275,30 +186,11 @@
             text-decoration: none;
             cursor: pointer;
         }
-        .btn-action-edit {
-            border-color: #0d6efd;
-            color: #0d6efd;
-            background: transparent;
-        }
-        .btn-action-edit:hover {
-            background: #0d6efd;
-            color: white;
-            transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(13, 110, 253, 0.25);
-        }
-        .btn-action-download {
-            border-color: #28a745;
-            color: #28a745;
-            background: transparent;
-        }
-        .btn-action-download:hover {
-            background: #28a745;
-            color: white;
-            transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(40, 167, 69, 0.25);
-        }
+        .btn-action-edit { border-color: #0d6efd; color: #0d6efd; background: transparent; }
+        .btn-action-edit:hover { background: #0d6efd; color: white; transform: translateY(-2px); box-shadow: 0 4px 12px rgba(13, 110, 253, 0.25); }
+        .btn-action-download { border-color: #28a745; color: #28a745; background: transparent; }
+        .btn-action-download:hover { background: #28a745; color: white; transform: translateY(-2px); box-shadow: 0 4px 12px rgba(40, 167, 69, 0.25); }
 
-        /* ===== PAGINATION ===== */
         .pagination-custom {
             display: flex;
             align-items: center;
@@ -308,9 +200,7 @@
             list-style: none;
             flex-wrap: wrap;
         }
-        .pagination-custom .page-item {
-            display: inline-block;
-        }
+        .pagination-custom .page-item { display: inline-block; }
         .pagination-custom .page-item .page-link {
             border: none;
             border-radius: 8px;
@@ -325,10 +215,7 @@
             text-decoration: none;
             display: block;
         }
-        .pagination-custom .page-item .page-link:hover {
-            background: #fff5f5;
-            color: #c92327;
-        }
+        .pagination-custom .page-item .page-link:hover { background: #fff5f5; color: #c92327; }
         .pagination-custom .page-item.active .page-link {
             background: linear-gradient(135deg, #c92327, #a01a1e);
             color: white;
@@ -340,7 +227,6 @@
             pointer-events: none;
         }
 
-        /* ===== TABLE FOOTER ===== */
         .table-footer {
             background: #f8f9fa;
             padding: 12px 20px;
@@ -351,67 +237,24 @@
             flex-wrap: wrap;
             gap: 10px;
         }
-        .table-footer .info-text {
-            font-size: 0.85rem;
-            color: #6c757d;
-        }
-        .table-footer .info-text strong {
-            color: #2d3748;
-        }
+        .table-footer .info-text { font-size: 0.85rem; color: #6c757d; }
+        .table-footer .info-text strong { color: #2d3748; }
 
-        /* Responsive */
         @media (max-width: 768px) {
-            .content-wrapper {
-                width: 100%;
-            }
-            .table-custom {
-                font-size: 0.75rem;
-                table-layout: auto;
-            }
-            .table-custom thead th,
-            .table-custom tbody td {
-                padding: 6px 6px;
-            }
-            .pagination-custom .page-item .page-link {
-                padding: 4px 10px;
-                font-size: 0.75rem;
-                min-width: 30px;
-            }
-            .table-footer {
-                flex-direction: column;
-                align-items: flex-start;
-                gap: 8px;
-            }
-            .filter-section .row {
-                gap: 10px;
-            }
+            .content-wrapper { width: 100%; }
+            .table-custom { font-size: 0.75rem; table-layout: auto; }
+            .table-custom thead th, .table-custom tbody td { padding: 6px 6px; }
+            .pagination-custom .page-item .page-link { padding: 4px 10px; font-size: 0.75rem; min-width: 30px; }
+            .table-footer { flex-direction: column; align-items: flex-start; gap: 8px; }
+            .filter-section .row { gap: 10px; }
         }
-
         @media (max-width: 576px) {
-            .table-custom {
-                font-size: 0.65rem;
-            }
-            .table-custom thead th,
-            .table-custom tbody td {
-                padding: 4px 4px;
-            }
-            .badge-status {
-                font-size: 0.6rem;
-                padding: 2px 8px;
-            }
-            .custom-switch {
-                width: 2em !important;
-                height: 1em !important;
-            }
+            .table-custom { font-size: 0.65rem; }
+            .table-custom thead th, .table-custom tbody td { padding: 4px 4px; }
+            .badge-status { font-size: 0.6rem; padding: 2px 8px; }
+            .custom-switch { width: 2em !important; height: 1em !important; }
         }
-
-        /* Điều chỉnh slider */
-        #price-slider {
-            height: 6px !important;
-            margin-top: 2px;
-            margin-bottom: 2px;
-        }
-
+        #price-slider { height: 6px !important; margin-top: 2px; margin-bottom: 2px; }
         .price-range-wrapper {
             background: #fafbfc;
             padding: 8px 14px;
@@ -419,16 +262,8 @@
             border: 1px solid #e9ecef;
             transition: all 0.3s ease;
         }
-
-        .price-range-wrapper:hover {
-            border-color: #c92327;
-            background: #fff8f8;
-        }
-
-        .noUi-connect {
-            background: linear-gradient(90deg, #c92327, #a01a1e) !important;
-        }
-
+        .price-range-wrapper:hover { border-color: #c92327; background: #fff8f8; }
+        .noUi-connect { background: linear-gradient(90deg, #c92327, #a01a1e) !important; }
         .noUi-handle {
             width: 16px !important;
             height: 16px !important;
@@ -438,15 +273,8 @@
             box-shadow: 0 2px 6px rgba(201, 35, 39, 0.3) !important;
             cursor: pointer;
         }
-
-        .noUi-handle:hover {
-            transform: scale(1.15);
-        }
-
-        .noUi-handle:after, .noUi-handle:before {
-            display: none !important;
-        }
-
+        .noUi-handle:hover { transform: scale(1.15); }
+        .noUi-handle:after, .noUi-handle:before { display: none !important; }
         .filter-section .form-select {
             border-radius: 10px !important;
             border: 1px solid #e0e0e0 !important;
@@ -455,18 +283,12 @@
             padding: 8px 12px;
             background-color: #fafbfc;
         }
-
-        .filter-section .form-select:hover {
-            border-color: #c92327 !important;
-            background-color: #fff;
-        }
-
+        .filter-section .form-select:hover { border-color: #c92327 !important; background-color: #fff; }
         .filter-section .form-select:focus {
             border-color: #c92327 !important;
             box-shadow: 0 0 0 0.2rem rgba(201, 35, 39, 0.12) !important;
             background-color: #fff;
         }
-
         .filter-section .form-label {
             display: block;
             margin-bottom: 4px !important;
@@ -474,15 +296,9 @@
             font-weight: 600;
             color: #2d3748;
         }
-
-        /* Responsive */
         @media (max-width: 768px) {
-            .filter-section .row {
-                gap: 12px;
-            }
-            .price-range-wrapper {
-                padding: 10px 12px;
-            }
+            .filter-section .row { gap: 12px; }
+            .price-range-wrapper { padding: 10px 12px; }
         }
     </style>
     <meta name="_csrf" th:content="${_csrf.token}"/>
@@ -503,14 +319,12 @@
 
     <div class="content-wrapper">
 
-        <!-- Toast Container -->
         <div class="toast-container-custom" id="toastContainer"></div>
 
         <div th:replace="~{fragments/header :: header('Quản lý sản phẩm chi tiết', 'Sản phẩm chi tiết')}"></div>
 
         <div class="content-body px-3 py-3">
 
-            <!-- Alerts -->
             <div th:if="${mess}" class="alert alert-danger alert-dismissible fade show mt-2" role="alert" style="display: none;">
                 <i class="bi bi-exclamation-triangle-fill me-2"></i> <span th:text="${mess}"></span>
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
@@ -533,7 +347,6 @@
                 <div class="card-body bg-white p-4">
                     <div class="row g-3 align-items-end">
 
-                        <!-- Reset Button -->
                         <div class="col-auto">
                             <a th:href="@{/sanphamct/index}" class="btn btn-outline-secondary d-flex align-items-center justify-content-center"
                                title="Reset bộ lọc" style="height:42px; width:42px; border-radius:10px;">
@@ -541,7 +354,6 @@
                             </a>
                         </div>
 
-                        <!-- Kích thước -->
                         <div class="col-md-2 col-sm-6">
                             <label class="form-label fw-semibold text-dark small mb-1">Kích thước</label>
                             <form th:action="@{/sanphamct/index}" method="get">
@@ -552,7 +364,6 @@
                             </form>
                         </div>
 
-                        <!-- Màu sắc -->
                         <div class="col-md-2 col-sm-6">
                             <label class="form-label fw-semibold text-dark small mb-1">Màu sắc</label>
                             <form th:action="@{/sanphamct/index}" method="get">
@@ -563,7 +374,6 @@
                             </form>
                         </div>
 
-                        <!-- Trạng thái -->
                         <div class="col-md-2 col-sm-6">
                             <label class="form-label fw-semibold text-dark small mb-1">Trạng thái</label>
                             <form th:action="@{/sanphamct/index}" method="get">
@@ -577,7 +387,6 @@
                             </form>
                         </div>
 
-                        <!-- Tồn kho -->
                         <div class="col-md-2 col-sm-6">
                             <label class="form-label fw-semibold text-dark small mb-1">Tồn kho</label>
                             <form th:action="@{/sanphamct/index}" method="get">
@@ -594,7 +403,6 @@
                             </form>
                         </div>
 
-                        <!-- Khoảng giá -->
                         <div class="col-md-3 col-sm-12">
                             <label class="form-label fw-semibold text-dark small mb-1">Khoảng giá (VNĐ)</label>
                             <div class="price-range-wrapper" style="background: #fafbfc; padding: 8px 14px; border-radius:10px; border:1px solid #e9ecef;">
@@ -682,7 +490,7 @@
                             </tr>
                             </thead>
                             <tbody>
-                            <tr th:each="c,row : ${listspct}">
+                            <tr th:each="c,row : ${listspct}" th:id="'row-' + ${c.maSanPhamChiTiet}">
                                 <td>
                                     <input type="checkbox" class="variant-checkbox variant-select"
                                            th:data-id="${c.maSanPhamChiTiet}"
@@ -763,7 +571,6 @@
                                 </td>
                                 <td>
                                     <div class="d-flex align-items-center justify-content-center gap-1">
-                                        <!-- Thêm data-tenSanPham vào button -->
                                         <button class="btn-action btn-action-edit"
                                                 type="button"
                                                 th:data-id="${c.maSanPhamChiTiet}"
@@ -772,7 +579,8 @@
                                                 th:data-giaban="${c.giaBan}"
                                                 th:data-soluong="${c.soLuongTon}"
                                                 th:data-anh="${c.duongDanAnh}"
-                                                th:data-tensanpham="${c.sanPham != null ? c.sanPham.maSanPham + ' - ' + c.sanPham.tenSanPham : ''}"
+                                                th:data-tensanpham="${c.sanPham != null ? c.sanPham.tenSanPham : ''}"
+                                                th:data-masanpham="${c.sanPham != null ? c.sanPham.maSanPham : ''}"
                                                 onclick="openEditModalFromButton(this)"
                                                 title="Chỉnh sửa"
                                                 style="border: none; background: none;">
@@ -812,7 +620,6 @@
                     </div>
                 </div>
 
-                <!-- Table Footer with Pagination -->
                 <div class="table-footer" th:if="${totalPages > 0}">
                     <div class="info-text">
                         <i class="bi bi-database me-1"></i>
@@ -826,72 +633,29 @@
                     <nav aria-label="Page navigation">
                         <ul class="pagination-custom">
                             <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
-                                <a class="page-link"
-                                   th:href="@{/sanphamct/index(page=0,
-                                       size=${selectedSize},
-                                       msac=${selectedMauSac},
-                                       tt=${selectedStatus},
-                                       gia=${selectedGia},
-                                       gia2=${selectedGia2},
-                                       tonKho=${selectedTonKho})}">
+                                <a class="page-link" th:href="@{/sanphamct/index(page=0, size=${selectedSize}, msac=${selectedMauSac}, tt=${selectedStatus}, gia=${selectedGia}, gia2=${selectedGia2}, tonKho=${selectedTonKho})}">
                                     <i class="bi bi-chevron-double-left"></i>
                                 </a>
                             </li>
                             <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
-                                <a class="page-link"
-                                   th:href="@{/sanphamct/index(page=${currentPage - 1},
-                                       size=${selectedSize},
-                                       msac=${selectedMauSac},
-                                       tt=${selectedStatus},
-                                       gia=${selectedGia},
-                                       gia2=${selectedGia2},
-                                       tonKho=${selectedTonKho})}">
+                                <a class="page-link" th:href="@{/sanphamct/index(page=${currentPage - 1}, size=${selectedSize}, msac=${selectedMauSac}, tt=${selectedStatus}, gia=${selectedGia}, gia2=${selectedGia2}, tonKho=${selectedTonKho})}">
                                     <i class="bi bi-chevron-left"></i>
                                 </a>
                             </li>
                             <li class="page-item" th:each="i : ${#numbers.sequence(0, totalPages - 1)}"
-                                th:if="${i >= 0 && i < totalPages && (
-                                    (i >= currentPage - 2 && i <= currentPage + 2) ||
-                                    i == 0 ||
-                                    i == totalPages - 1
-                                )}"
+                                th:if="${i >= 0 && i < totalPages && ((i >= currentPage - 2 && i <= currentPage + 2) || i == 0 || i == totalPages - 1)}"
                                 th:classappend="${currentPage == i} ? 'active' : ''">
-                                <span class="page-link" th:if="${i == 2 && currentPage > 3}"
-                                      style="border: none; background: transparent; cursor: default;">...</span>
-                                <a class="page-link" th:unless="${i == 2 && currentPage > 3}"
-                                   th:href="@{/sanphamct/index(page=${i},
-                                       size=${selectedSize},
-                                       msac=${selectedMauSac},
-                                       tt=${selectedStatus},
-                                       gia=${selectedGia},
-                                       gia2=${selectedGia2},
-                                       tonKho=${selectedTonKho})}"
-                                   th:text="${i + 1}">
-                                </a>
-                                <span class="page-link" th:if="${i == totalPages - 3 && currentPage < totalPages - 4}"
-                                      style="border: none; background: transparent; cursor: default;">...</span>
+                                <span class="page-link" th:if="${i == 2 && currentPage > 3}" style="border: none; background: transparent; cursor: default;">...</span>
+                                <a class="page-link" th:unless="${i == 2 && currentPage > 3}" th:href="@{/sanphamct/index(page=${i}, size=${selectedSize}, msac=${selectedMauSac}, tt=${selectedStatus}, gia=${selectedGia}, gia2=${selectedGia2}, tonKho=${selectedTonKho})}" th:text="${i + 1}"></a>
+                                <span class="page-link" th:if="${i == totalPages - 3 && currentPage < totalPages - 4}" style="border: none; background: transparent; cursor: default;">...</span>
                             </li>
                             <li class="page-item" th:classappend="${currentPage + 1 >= totalPages} ? 'disabled'">
-                                <a class="page-link"
-                                   th:href="@{/sanphamct/index(page=${currentPage + 1},
-                                       size=${selectedSize},
-                                       msac=${selectedMauSac},
-                                       tt=${selectedStatus},
-                                       gia=${selectedGia},
-                                       gia2=${selectedGia2},
-                                       tonKho=${selectedTonKho})}">
+                                <a class="page-link" th:href="@{/sanphamct/index(page=${currentPage + 1}, size=${selectedSize}, msac=${selectedMauSac}, tt=${selectedStatus}, gia=${selectedGia}, gia2=${selectedGia2}, tonKho=${selectedTonKho})}">
                                     <i class="bi bi-chevron-right"></i>
                                 </a>
                             </li>
                             <li class="page-item" th:classappend="${currentPage + 1 >= totalPages} ? 'disabled'">
-                                <a class="page-link"
-                                   th:href="@{/sanphamct/index(page=${totalPages - 1},
-                                       size=${selectedSize},
-                                       msac=${selectedMauSac},
-                                       tt=${selectedStatus},
-                                       gia=${selectedGia},
-                                       gia2=${selectedGia2},
-                                       tonKho=${selectedTonKho})}">
+                                <a class="page-link" th:href="@{/sanphamct/index(page=${totalPages - 1}, size=${selectedSize}, msac=${selectedMauSac}, tt=${selectedStatus}, gia=${selectedGia}, gia2=${selectedGia2}, tonKho=${selectedTonKho})}">
                                     <i class="bi bi-chevron-double-right"></i>
                                 </a>
                             </li>
@@ -913,8 +677,8 @@
                         </div>
 
                         <div class="modal-body p-4 bg-light-subtle">
-                            <form th:action="@{/sanphamct/update}" method="post" th:object="${sanphamct}" enctype="multipart/form-data" id="updateForm" onsubmit="return saveUpdateMessage()">
-                                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                            <form id="updateForm" enctype="multipart/form-data">
+                                <input type="hidden" id="csrfToken" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
                                 <input type="hidden" name="page" th:value="${currentPage}">
                                 <input type="hidden" name="source" value="index">
                                 <input type="hidden" name="size" th:value="${selectedSize}">
@@ -927,29 +691,24 @@
                                 <div class="row g-3">
                                     <div class="col-md-6">
                                         <label class="form-label fw-semibold small text-dark">Mã biến thể</label>
-                                        <input type="text" class="form-control bg-light border-secondary-subtle" th:field="*{maSanPhamChiTiet}" readonly>
+                                        <input type="text" class="form-control bg-light border-secondary-subtle" id="maSanPhamChiTiet" name="maSanPhamChiTiet" readonly>
                                     </div>
                                     <div class="col-md-6">
                                         <label class="form-label fw-semibold small text-dark">Sản phẩm chính <span class="text-danger">*</span></label>
-                                        <input type="text" class="form-control bg-light border-secondary-subtle"
-                                               id="tenSanPham"
-                                               th:value="${sanphamct != null && sanphamct.sanPham != null ? sanphamct.sanPham.maSanPham + ' - ' + sanphamct.sanPham.tenSanPham : ''}"
-                                               readonly>
-                                        <!-- QUAN TRỌNG: Hidden field để submit mã sản phẩm -->
-                                        <input type="hidden" name="sanPham.maSanPham"
-                                               th:value="${sanphamct != null && sanphamct.sanPham != null ? sanphamct.sanPham.maSanPham : ''}">
+                                        <input type="text" class="form-control bg-light border-secondary-subtle" id="tenSanPham" readonly>
+                                        <input type="hidden" name="sanPham.maSanPham" id="maSanPhamHidden">
                                     </div>
 
                                     <div class="col-md-6">
                                         <label class="form-label fw-semibold small text-dark">Kích cỡ <span class="text-danger">*</span></label>
-                                        <select class="form-select select2-search" th:field="*{kichThuoc.maKichThuoc}">
+                                        <select class="form-select select2-search" id="kichThuoc" name="kichThuoc.maKichThuoc">
                                             <option th:each="c : ${lists}" th:value="${c.maKichThuoc}" th:text="${c.tenKichThuoc}"></option>
                                         </select>
                                     </div>
 
                                     <div class="col-md-6">
                                         <label class="form-label fw-semibold small text-dark">Màu sắc <span class="text-danger">*</span></label>
-                                        <select class="form-select select2-search" th:field="*{mauSac.maMauSac}">
+                                        <select class="form-select select2-search" id="mauSac" name="mauSac.maMauSac">
                                             <option th:each="c : ${listms}" th:value="${c.maMauSac}" th:text="${c.tenMauSac}"></option>
                                         </select>
                                     </div>
@@ -970,18 +729,15 @@
 
                                     <div class="col-md-6">
                                         <label class="form-label fw-semibold small text-dark">Số lượng <span class="text-danger">*</span></label>
-                                        <input type="number" class="form-control border-secondary-subtle" th:field="*{soLuongTon}" min="0">
+                                        <input type="number" class="form-control border-secondary-subtle" id="soLuongTon" name="soLuongTon" min="0">
                                     </div>
 
                                     <div class="col-md-6">
                                         <label class="form-label fw-semibold small text-dark">Hình ảnh sản phẩm</label>
                                         <div class="preview-box mb-2" id="previewWrapper">
-                                            <img id="imgPreview"
-                                                 th:src="${sanphamct.duongDanAnh != null ? '/images/' + sanphamct.duongDanAnh : '/images/default-product.png'}"
-                                                 alt="Preview" style="max-width: 100%; height: 100%; object-fit: contain;">
+                                            <img id="imgPreview" src="/images/default-product.png" alt="Preview" style="max-width: 100%; height: 100%; object-fit: contain;">
                                         </div>
-                                        <input type="file" name="fileAnh" class="form-control border-secondary-subtle"
-                                               accept="image/*" onchange="previewImage(this)">
+                                        <input type="file" name="fileAnh" class="form-control border-secondary-subtle" accept="image/*" onchange="previewImage(this)">
                                     </div>
                                 </div>
 
@@ -989,7 +745,7 @@
                                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
                                         <i class="bi bi-x-circle me-1"></i>Hủy
                                     </button>
-                                    <button type="submit" class="btn" style="background: #c92327; color: white;">
+                                    <button type="button" class="btn" style="background: #c92327; color: white;" onclick="submitUpdateForm()">
                                         <i class="bi bi-save me-1"></i>Cập nhật
                                     </button>
                                 </div>
@@ -1010,7 +766,9 @@
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 
 <script th:inline="javascript">
-    // ===== SLIDER =====
+    // =============================================
+    // 1. SLIDER
+    // =============================================
     var slider = document.getElementById('price-slider');
     var maxGiaBan = /*[[${maxGiaBan != null ? maxGiaBan : 1000000000}]]*/ 1000000000;
     var currentMin = /*[[${selectedGia != null ? selectedGia : 0}]]*/ 0;
@@ -1036,6 +794,9 @@
         });
     }
 
+    // =============================================
+    // 2. SELECT2
+    // =============================================
     $(document).ready(function() {
         $('.select2-search').select2({
             placeholder: "Chọn...",
@@ -1067,6 +828,9 @@
         });
     });
 
+    // =============================================
+    // 3. TOAST
+    // =============================================
     function showToast(message, type, title) {
         var container = document.getElementById('toastContainer');
         if (!container) {
@@ -1091,9 +855,7 @@
         var toast = document.createElement('div');
         toast.className = 'toast-custom ' + type;
         toast.innerHTML = `
-        <div class="toast-icon">
-            <i class="${icons[type] || icons.info}"></i>
-        </div>
+        <div class="toast-icon"><i class="${icons[type] || icons.info}"></i></div>
         <div class="toast-content">
             <div class="toast-title">${title || titles[type] || 'Thông báo'}</div>
             <div class="toast-message" style="white-space: pre-line;">${message}</div>
@@ -1105,7 +867,6 @@
 
         container.appendChild(toast);
 
-        // Tự động ẩn sau 5 giây
         setTimeout(function() {
             if (toast.parentNode) {
                 toast.style.animation = 'slideOutRight 0.3s ease forwards';
@@ -1116,21 +877,9 @@
         }, 5000);
     }
 
-    // ===== KIỂM TRA TOAST CONTAINER =====
-    function ensureToastContainer() {
-        var container = document.getElementById('toastContainer');
-        if (!container) {
-            container = document.createElement('div');
-            container.id = 'toastContainer';
-            container.className = 'toast-container-custom';
-            document.body.appendChild(container);
-        }
-        return container;
-    }
-
-
-
-    // ===== PREVIEW IMAGE =====
+    // =============================================
+    // 4. PREVIEW IMAGE
+    // =============================================
     function previewImage(input) {
         var preview = document.getElementById('imgPreview');
         if (input.files && input.files[0]) {
@@ -1140,7 +889,9 @@
         }
     }
 
-    // ===== SELECT ALL =====
+    // =============================================
+    // 5. CHECKBOX
+    // =============================================
     function toggleAllCheckboxes(selectAll) {
         document.querySelectorAll('.variant-select').forEach(function(cb) {
             cb.checked = selectAll.checked;
@@ -1168,10 +919,10 @@
 
     function updateSelectedCount() {
         var count = document.querySelectorAll('.variant-select:checked').length;
-        document.getElementById('selectedCount').textContent = count;
+        var el = document.getElementById('selectedCount');
+        if (el) el.textContent = count;
     }
 
-    // ===== GET SELECTED VARIANT CODES =====
     function getSelectedVariantCodes() {
         var codes = [];
         document.querySelectorAll('.variant-select:checked').forEach(function(cb) {
@@ -1181,7 +932,9 @@
         return codes;
     }
 
-    // ===== DOWNLOAD QR =====
+    // =============================================
+    // 6. QR
+    // =============================================
     function downloadSingleQR(btn) {
         var maBienThe = btn.getAttribute('data-id');
         if (!maBienThe) {
@@ -1277,9 +1030,8 @@
     }
 
     // =============================================
-    // FORMAT TIỀN TỆ
+    // 7. MONEY FORMAT
     // =============================================
-
     function formatMoneyInput(input) {
         let value = input.value.replace(/[^0-9]/g, '');
         if (value === '') {
@@ -1309,21 +1061,12 @@
 
     function getRawMoneyValue(input) {
         if (!input) return 0;
-        // Loại bỏ tất cả ký tự không phải số, dấu chấm, dấu phẩy
         const value = input.value.replace(/[^0-9]/g, '');
-        // Chuyển đổi thành số và KHÔNG NHÂN VỚI 100
         return parseFloat(value) || 0;
-    }
-    function formatNumber(amount) {
-        if (!amount && amount !== 0) return '0';
-        // Đảm bảo amount là số, KHÔNG NHÂN VỚI 100
-        var num = parseFloat(amount) || 0;
-        return new Intl.NumberFormat('vi-VN').format(num);
     }
 
     function formatCurrency(amount) {
         if (!amount && amount !== 0) return '0 ₫';
-        // Đảm bảo amount là số, KHÔNG NHÂN VỚI 100
         var num = parseFloat(amount) || 0;
         return new Intl.NumberFormat('vi-VN', {
             style: 'currency',
@@ -1334,9 +1077,8 @@
     }
 
     // =============================================
-    // TOGGLE STATUS
+    // 8. TOGGLE STATUS
     // =============================================
-
     function toggleStatus(checkbox) {
         var form = checkbox.closest('form');
         var isActive = checkbox.checked;
@@ -1347,69 +1089,127 @@
         form.submit();
     }
 
-    function openEditModal(id, kichThuoc, mauSac, giaBan, soLuong, anh) {
-        console.log('Open edit modal:', {id, kichThuoc, mauSac, giaBan, soLuong, anh});
+    // =============================================
+    // 9. OPEN EDIT MODAL - CÓ LOG ĐẦY ĐỦ
+    // =============================================
+    function openEditModal(id, kichThuoc, mauSac, giaBan, soLuong, anh, tenSanPham, maSanPham) {
+        console.log('========== OPEN EDIT MODAL ==========');
+        console.log('📌 id:', id);
+        console.log('📌 kichThuoc (ma):', kichThuoc);
+        console.log('📌 mauSac (ma):', mauSac);
+        console.log('📌 giaBan (raw):', giaBan);
+        console.log('📌 soLuong:', soLuong);
+        console.log('📌 anh:', anh);
+        console.log('📌 tenSanPham:', tenSanPham);
+        console.log('📌 maSanPham:', maSanPham);
 
         try {
-            // Set các giá trị
-            var maSanPhamChiTiet = document.getElementById('maSanPhamChiTiet');
-            if (maSanPhamChiTiet) maSanPhamChiTiet.value = id || '';
-
+            // Kiểm tra các element tồn tại
+            var maSPCTInput = document.getElementById('maSanPhamChiTiet');
+            var tenSPInput = document.getElementById('tenSanPham');
+            var maSPHidden = document.getElementById('maSanPhamHidden');
             var kichThuocSelect = document.getElementById('kichThuoc');
-            if (kichThuocSelect) kichThuocSelect.value = kichThuoc || '';
-
             var mauSacSelect = document.getElementById('mauSac');
-            if (mauSacSelect) mauSacSelect.value = mauSac || '';
-
-            // Gán giá trị số lượng
             var soLuongInput = document.getElementById('soLuongTon');
-            if (soLuongInput) soLuongInput.value = soLuong || 0;
+            var giaBanDisplay = document.getElementById('giaBanDisplay');
+            var giaBanHidden = document.getElementById('giaBanHidden');
+            var imgPreview = document.getElementById('imgPreview');
+            var modalEl = document.getElementById('spctModal');
 
-            // XỬ LÝ GIÁ BÁN
-            var giaBanInput = document.getElementById('giaBan');
-            if (giaBanInput) {
-                var giaTri = parseFloat(giaBan) || 0;
-                var formatted = giaTri.toLocaleString('vi-VN');
-                giaBanInput.value = formatted + ' VNĐ';
-                giaBanInput.setAttribute('data-raw-value', giaTri);
+            console.log('🔍 Kiểm tra element:');
+            console.log('  - maSanPhamChiTiet:', maSPCTInput ? '✅' : '❌');
+            console.log('  - tenSanPham:', tenSPInput ? '✅' : '❌');
+            console.log('  - maSanPhamHidden:', maSPHidden ? '✅' : '❌');
+            console.log('  - kichThuoc:', kichThuocSelect ? '✅' : '❌');
+            console.log('  - mauSac:', mauSacSelect ? '✅' : '❌');
+            console.log('  - soLuongTon:', soLuongInput ? '✅' : '❌');
+            console.log('  - giaBanDisplay:', giaBanDisplay ? '✅' : '❌');
+            console.log('  - giaBanHidden:', giaBanHidden ? '✅' : '❌');
+            console.log('  - imgPreview:', imgPreview ? '✅' : '❌');
+            console.log('  - modalEl:', modalEl ? '✅' : '❌');
+
+            // Set giá trị
+            if (maSPCTInput) maSPCTInput.value = id || '';
+
+            if (tenSPInput && tenSanPham) {
+                tenSPInput.value = tenSanPham;
+                console.log('✅ Đã set tên sản phẩm:', tenSanPham);
             }
 
-            // Cập nhật preview ảnh
-            var imgPreview = document.getElementById('imgPreview');
-            if (imgPreview) {
-                if (anh && anh !== '' && anh !== 'null' && anh !== 'undefined') {
-                    imgPreview.src = '/images/' + anh;
-                } else {
-                    imgPreview.src = '/images/default-product.png';
+            if (maSPHidden && maSanPham) {
+                maSPHidden.value = maSanPham;
+                console.log('✅ Đã set mã sản phẩm hidden:', maSanPham);
+            }
+
+            if (kichThuocSelect) {
+                kichThuocSelect.value = kichThuoc || '';
+                console.log('✅ Đã set kích thước:', kichThuoc || '(rỗng)');
+                if (typeof $ !== 'undefined') {
+                    $(kichThuocSelect).trigger('change');
                 }
             }
 
-            // Trigger change cho Select2
-            if (typeof $ !== 'undefined') {
-                try {
-                    $('#kichThuoc').trigger('change');
-                    $('#mauSac').trigger('change');
-                } catch(e) {
-                    console.warn('Select2 trigger error:', e);
+            if (mauSacSelect) {
+                mauSacSelect.value = mauSac || '';
+                console.log('✅ Đã set màu sắc:', mauSac || '(rỗng)');
+                if (typeof $ !== 'undefined') {
+                    $(mauSacSelect).trigger('change');
+                }
+            }
+
+            if (soLuongInput) {
+                soLuongInput.value = soLuong || 0;
+                console.log('✅ Đã set số lượng:', soLuong || 0);
+            }
+
+            // Xử lý giá bán
+            if (giaBanDisplay) {
+                var giaTri = parseFloat(giaBan) || 0;
+                if (giaTri > 0) {
+                    giaBanDisplay.value = giaTri.toLocaleString('vi-VN') + ' VNĐ';
+                } else {
+                    giaBanDisplay.value = '';
+                }
+                if (giaBanHidden) {
+                    giaBanHidden.value = giaTri;
+                }
+                giaBanDisplay.setAttribute('data-raw-value', giaTri);
+                console.log('✅ Đã set giá bán:', giaTri, '-> hiển thị:', giaBanDisplay.value);
+            }
+
+            // Cập nhật preview ảnh
+            if (imgPreview) {
+                if (anh && anh !== '' && anh !== 'null' && anh !== 'undefined') {
+                    imgPreview.src = '/images/' + anh;
+                    console.log('✅ Đã set ảnh preview:', '/images/' + anh);
+                } else {
+                    imgPreview.src = '/images/default-product.png';
+                    console.log('✅ Đã set ảnh mặc định');
                 }
             }
 
             // Hiển thị modal
-            var modalEl = document.getElementById('spctModal');
             if (modalEl) {
                 var modal = new bootstrap.Modal(modalEl);
                 modal.show();
+                console.log('✅ Đã hiển thị modal');
             } else {
-                console.error('Modal element not found!');
                 showToast('Không tìm thấy modal!', 'error');
+                console.error('❌ Modal element not found!');
             }
+
+            console.log('========== END OPEN EDIT MODAL ==========');
         } catch (error) {
-            console.error('Error opening modal:', error);
+            console.error('❌ Error opening modal:', error);
             showToast('Lỗi khi mở modal: ' + error.message, 'error');
         }
     }
 
+    // =============================================
+    // 10. OPEN EDIT MODAL FROM BUTTON
+    // =============================================
     function openEditModalFromButton(btn) {
+        console.log('========== OPEN EDIT MODAL FROM BUTTON ==========');
         try {
             var id = btn.getAttribute('data-id');
             var kichThuoc = btn.getAttribute('data-kichthuoc');
@@ -1418,18 +1218,21 @@
             var soLuong = btn.getAttribute('data-soluong');
             var anh = btn.getAttribute('data-anh');
             var tenSanPham = btn.getAttribute('data-tensanpham');
+            var maSanPham = btn.getAttribute('data-masanpham');
 
-            console.log('=== OPEN EDIT MODAL FROM BUTTON ===');
-            console.log('id:', id);
-            console.log('kichThuoc:', kichThuoc);
-            console.log('mauSac:', mauSac);
-            console.log('giaBan:', giaBan);
-            console.log('soLuong:', soLuong);
-            console.log('anh:', anh);
-            console.log('tenSanPham:', tenSanPham);
+            console.log('📋 Data từ button:');
+            console.log('  - data-id:', id);
+            console.log('  - data-kichthuoc:', kichThuoc);
+            console.log('  - data-mausac:', mauSac);
+            console.log('  - data-giaban:', giaBan);
+            console.log('  - data-soluong:', soLuong);
+            console.log('  - data-anh:', anh);
+            console.log('  - data-tensanpham:', tenSanPham);
+            console.log('  - data-masanpham:', maSanPham);
 
             if (!id) {
                 showToast('Không tìm thấy mã biến thể!', 'error');
+                console.error('❌ Missing data-id');
                 return;
             }
 
@@ -1442,202 +1245,309 @@
             }
             giaBan = parseFloat(giaBan) || 0;
 
-            // Set tên sản phẩm vào input
-            var tenSanPhamInput = document.getElementById('tenSanPham');
-            if (tenSanPhamInput && tenSanPham) {
-                tenSanPhamInput.value = tenSanPham;
-            }
+            console.log('✅ Đã parse giaBan:', giaBan);
 
-            openEditModal(id, kichThuoc, mauSac, giaBan, soLuong, anh);
+            openEditModal(id, kichThuoc, mauSac, giaBan, soLuong, anh, tenSanPham, maSanPham);
 
         } catch (error) {
-            console.error('Error in openEditModalFromButton:', error);
+            console.error('❌ Error in openEditModalFromButton:', error);
             showToast('Lỗi: ' + error.message, 'error');
         }
+        console.log('========== END OPEN EDIT MODAL FROM BUTTON ==========');
     }
 
+    // ===== SUBMIT UPDATE FORM - KHÔNG RELOAD =====
     function submitUpdateForm() {
+        console.log('========== SUBMIT UPDATE FORM ==========');
+
         var form = document.getElementById('updateForm');
-        var formData = new FormData(form);
-        var csrfToken = document.querySelector("input[name='_csrf']")?.value || '';
+        if (!form) {
+            console.error('❌ Form not found!');
+            showToast('Không tìm thấy form!', 'error');
+            return;
+        }
 
-        var giaBanInput = document.getElementById('giaBan');
-        var giaBanValue = getRawMoneyValue(giaBanInput);
+        // Lấy dữ liệu từ các input
+        var maSanPhamChiTiet = document.getElementById('maSanPhamChiTiet').value;
+        var maSanPham = document.getElementById('maSanPhamHidden').value;
+        var maKichThuoc = document.getElementById('kichThuoc').value;
+        var maMauSac = document.getElementById('mauSac').value;
+        var soLuongTon = document.getElementById('soLuongTon').value;
 
-        if (giaBanValue === 0) {
-            var rawValue = giaBanInput.getAttribute('data-raw-value');
-            if (rawValue) {
-                giaBanValue = parseFloat(rawValue) || 0;
+        // Lấy giá bán
+        var giaBanDisplay = document.getElementById('giaBanDisplay');
+        var giaBanValue = 0;
+        if (giaBanDisplay) {
+            giaBanValue = getRawMoneyValue(giaBanDisplay);
+            if (giaBanValue === 0) {
+                var rawValue = giaBanDisplay.getAttribute('data-raw-value');
+                if (rawValue) {
+                    giaBanValue = parseFloat(rawValue) || 0;
+                }
             }
         }
 
-        // Cập nhật giá trị trong FormData
-        formData.set('giaBan', giaBanValue.toString());
+        console.log('📋 Dữ liệu:');
+        console.log('  - maSanPhamChiTiet:', maSanPhamChiTiet);
+        console.log('  - maSanPham:', maSanPham);
+        console.log('  - maKichThuoc:', maKichThuoc);
+        console.log('  - maMauSac:', maMauSac);
+        console.log('  - giaBan:', giaBanValue);
+        console.log('  - soLuongTon:', soLuongTon);
 
-        // ĐẢM BẢO source = index để không redirect sang detail
-        formData.set('source', 'index');
-
-        console.log('=== SUBMIT UPDATE ===');
-        console.log('GiaBan raw:', giaBanValue);
-        for (var pair of formData.entries()) {
-            console.log(pair[0] + ': ' + pair[1]);
+        if (!maSanPhamChiTiet) {
+            showToast('⚠️ Không tìm thấy mã biến thể!', 'warning');
+            return;
         }
 
-        // Hiển thị thông báo đang xử lý
-        showToast('Đang cập nhật biến thể...', 'warning');
+        if (giaBanValue <= 0) {
+            showToast('⚠️ Vui lòng nhập giá bán hợp lệ!', 'warning');
+            if (giaBanDisplay) giaBanDisplay.focus();
+            return;
+        }
 
-        // GỬI REQUEST BẰNG AJAX - KHÔNG SUBMIT FORM THÔNG THƯỜNG
+        // Tạo FormData để gửi file
+        var formData = new FormData();
+        formData.append('maSanPhamChiTiet', maSanPhamChiTiet);
+        formData.append('sanPham.maSanPham', maSanPham);
+        formData.append('kichThuoc.maKichThuoc', maKichThuoc);
+        formData.append('mauSac.maMauSac', maMauSac);
+        formData.append('giaBan', giaBanValue);
+        formData.append('soLuongTon', soLuongTon);
+        formData.append('source', 'index');
+
+        // Thêm file nếu có
+        var fileInput = document.querySelector('input[name="fileAnh"]');
+        if (fileInput && fileInput.files && fileInput.files.length > 0) {
+            formData.append('fileAnh', fileInput.files[0]);
+        }
+
+        // Lấy CSRF token
+        var csrfToken = document.querySelector('meta[name="_csrf"]')?.getAttribute('content');
+        var csrfHeader = document.querySelector('meta[name="_csrf_header"]')?.getAttribute('content');
+
+        var headers = {};
+        if (csrfToken && csrfHeader) {
+            headers[csrfHeader] = csrfToken;
+        }
+
+        console.log('📡 Gửi request tới: /sanphamct/update-ajax');
+
+        // Disable button và hiển thị loading
+        var submitBtn = document.querySelector('#spctModal .btn[style*="background: #c92327"]');
+        var originalText = submitBtn ? submitBtn.innerHTML : '';
+        if (submitBtn) {
+            submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Đang lưu...';
+            submitBtn.disabled = true;
+        }
+
+        showToast('⏳ Đang cập nhật biến thể...', 'warning');
+
         fetch('/sanphamct/update-ajax', {
             method: 'POST',
-            headers: {
-                'X-CSRF-TOKEN': csrfToken
-            },
+            headers: headers,
             body: formData
         })
             .then(function(response) {
+                console.log('📡 Response status:', response.status);
                 var contentType = response.headers.get('content-type');
                 if (contentType && contentType.indexOf('application/json') !== -1) {
                     return response.json();
                 } else {
                     return response.text().then(function(text) {
+                        console.error('❌ Response không phải JSON:', text);
                         throw new Error(text.substring(0, 200) || 'Lỗi server!');
                     });
                 }
             })
             .then(function(data) {
-                console.log('Update response:', data);
+                console.log('📡 Response data:', data);
 
                 // Đóng modal
                 var modal = bootstrap.Modal.getInstance(document.getElementById('spctModal'));
                 if (modal) modal.hide();
 
                 if (data.success) {
-                    // HIỂN THỊ THÔNG BÁO THÀNH CÔNG
                     showToast('✅ ' + (data.message || 'Cập nhật biến thể thành công!'), 'success');
-                    // Cập nhật dòng dữ liệu trên bảng
+
+                    // CẬP NHẬT DỮ LIỆU TRÊN BẢNG - KHÔNG RELOAD
                     updateRowData(data);
                 } else {
-                    // HIỂN THỊ THÔNG BÁO LỖI
                     showToast('❌ ' + (data.message || 'Cập nhật thất bại!'), 'error');
                 }
             })
             .catch(function(error) {
-                console.error('Update error:', error);
-                // HIỂN THỊ THÔNG BÁO LỖI
+                console.error('❌ Fetch error:', error);
                 showToast('❌ Lỗi: ' + error.message, 'error');
+            })
+            .finally(function() {
+                // Restore button
+                if (submitBtn) {
+                    submitBtn.innerHTML = originalText;
+                    submitBtn.disabled = false;
+                }
+                console.log('========== END SUBMIT UPDATE FORM ==========');
             });
     }
 
-    function saveUpdateMessage() {
-        var displayInput = document.getElementById('giaBanDisplay');
-        var hiddenInput = document.getElementById('giaBanHidden');
-
-        if (displayInput && hiddenInput) {
-            var rawValue = getRawMoneyValue(displayInput);
-            hiddenInput.value = rawValue;
-            console.log('GiaBan hidden value:', rawValue);
-        }
-
-        sessionStorage.setItem('toastMessage', '✅ Cập nhật biến thể thành công!');
-        sessionStorage.setItem('toastType', 'success');
-        return true;
-    }
-
+    // ===== CẬP NHẬT DÒNG DỮ LIỆU TRÊN BẢNG =====
     function updateRowData(data) {
+        console.log('🔄 Cập nhật dòng dữ liệu:', data);
+
         var maBienThe = data.maBienThe;
-        var row = document.getElementById('row-' + maBienThe);
-        if (!row) {
-            location.reload();
+        if (!maBienThe) {
+            console.warn('⚠️ Không có mã biến thể để cập nhật!');
             return;
         }
 
+        // Tìm dòng trong bảng
+        var row = document.getElementById('row-' + maBienThe);
+        if (!row) {
+            console.warn('⚠️ Không tìm thấy dòng với id: row-' + maBienThe);
+            // Nếu không tìm thấy, có thể thêm mới hoặc reload
+            return;
+        }
+
+        // Lấy tất cả các cell trong dòng
         var cells = row.querySelectorAll('td');
-        if (cells.length >= 9) {
-            // Size
-            var sizeCell = cells[2];
-            if (sizeCell && data.tenKichThuoc) {
-                sizeCell.innerHTML = '<span class="badge bg-light text-dark border">' + data.tenKichThuoc + '</span>';
-            }
+        if (cells.length < 13) {
+            console.warn('⚠️ Số lượng cell không đủ:', cells.length);
+            return;
+        }
 
-            // Màu sắc
-            var colorCell = cells[3];
-            if (colorCell && data.tenMauSac) {
-                colorCell.innerHTML = '<span class="badge" style="background: #e9ecef; color: #2d3748;">' + data.tenMauSac + '</span>';
-            }
+        // Cập nhật từng cell
+        // Cell 0: checkbox (không cần cập nhật)
+        // Cell 1: STT (không cần cập nhật)
+        // Cell 2: Mã SPCT (không cần cập nhật)
+        // Cell 3: Sản phẩm (không cần cập nhật)
 
-            // Giá bán
-            var giaBanCell = cells[4];
-            if (giaBanCell && data.giaBan) {
-                giaBanCell.innerHTML = '<span class="fw-bold text-danger">' + formatCurrency(data.giaBan) + '</span>';
-            }
+        // Cell 4: Size
+        if (data.tenKichThuoc) {
+            cells[4].textContent = data.tenKichThuoc;
+        }
 
-            // Số lượng
-            var soLuongCell = cells[5];
-            if (soLuongCell && data.soLuongTon !== undefined) {
-                soLuongCell.textContent = data.soLuongTon;
-            }
+        // Cell 5: Màu sắc
+        if (data.tenMauSac) {
+            cells[5].textContent = data.tenMauSac;
+        }
 
-            // Trạng thái
-            var statusSpan = document.getElementById('status-' + maBienThe);
-            if (statusSpan && data.trangThai) {
-                statusSpan.textContent = data.trangThai;
-                if (data.trangThai === 'Còn hàng') {
-                    statusSpan.className = 'badge-success';
-                } else if (data.trangThai === 'Sắp hết') {
-                    statusSpan.className = 'badge-warning';
-                } else {
-                    statusSpan.className = 'badge-danger';
-                }
-            }
+        // Cell 6: Giá bán
+        if (data.giaBan) {
+            // Giữ nguyên định dạng tiền tệ
+            cells[6].innerHTML = '<span class="fw-bold">' + formatCurrency(data.giaBan) + '</span>';
+        }
 
-            // Hình ảnh
-            var imgCell = cells[7];
-            if (imgCell) {
-                if (data.duongDanAnh && data.duongDanAnh !== '') {
-                    imgCell.innerHTML = '<img src="/images/' + data.duongDanAnh + '" width="50" height="50" class="shadow-sm rounded border img-zoom" style="object-fit:cover;" alt="Ảnh sản phẩm" onerror="this.src=\'/images/default-product.png\'">';
-                } else {
-                    imgCell.innerHTML = '<span class="text-muted small">Chưa có ảnh</span>';
-                }
-            }
+        // Cell 7: Giảm giá (giữ nguyên hoặc cập nhật nếu có)
+        // Nếu không có dữ liệu giảm giá mới, giữ nguyên
 
-            // Edit button
-            var editButton = row.querySelector('.btn-action-edit');
-            if (editButton) {
-                editButton.setAttribute('data-kichthuoc', data.maKichThuoc || '');
-                editButton.setAttribute('data-mausac', data.maMauSac || '');
-                editButton.setAttribute('data-giaban', data.giaBan || 0);
-                editButton.setAttribute('data-soluong', data.soLuongTon || 0);
-                editButton.setAttribute('data-anh', data.duongDanAnh || '');
-            }
+        // Cell 8: Tồn kho
+        if (data.soLuongTon !== undefined && data.soLuongTon !== null) {
+            cells[8].textContent = data.soLuongTon;
+            cells[8].className = 'fw-bold';
+        }
 
-            // Switch
-            var switchInput = row.querySelector('.custom-switch');
-            if (switchInput && data.trangThai) {
-                switchInput.checked = (data.trangThai === 'Còn hàng');
-                switchInput.setAttribute('data-id', data.maBienThe);
-                switchInput.disabled = false;
+        // Cell 9: Trạng thái
+        if (data.trangThai) {
+            var statusHtml = getStatusBadge(data.trangThai);
+            cells[9].innerHTML = statusHtml;
+        }
+
+        // Cell 10: Hình ảnh
+        if (data.duongDanAnh !== undefined) {
+            if (data.duongDanAnh && data.duongDanAnh !== '') {
+                cells[10].innerHTML = '<img src="/images/' + data.duongDanAnh + '" width="50" height="50" class="shadow-sm rounded border img-zoom" style="object-fit:cover;" alt="Ảnh sản phẩm" onerror="this.src=\'/images/default-product.png\'">';
+            } else {
+                cells[10].innerHTML = '<img src="/images/default-product.png" width="50" height="50" class="shadow-sm rounded border" style="object-fit:cover;" alt="Ảnh mặc định">';
             }
         }
+
+        // Cell 11: QR (không cần cập nhật)
+        // Cell 12: Hành động - Cập nhật data attributes cho button edit
+        var editBtn = row.querySelector('.btn-action-edit');
+        if (editBtn) {
+            if (data.maKichThuoc) editBtn.setAttribute('data-kichthuoc', data.maKichThuoc);
+            if (data.maMauSac) editBtn.setAttribute('data-mausac', data.maMauSac);
+            if (data.giaBan) editBtn.setAttribute('data-giaban', data.giaBan);
+            if (data.soLuongTon !== undefined) editBtn.setAttribute('data-soluong', data.soLuongTon);
+            if (data.duongDanAnh) editBtn.setAttribute('data-anh', data.duongDanAnh);
+            if (data.trangThai) editBtn.setAttribute('data-trangthai', data.trangThai);
+        }
+
+        // Cập nhật switch (toggle status)
+        var switchInput = row.querySelector('.custom-switch');
+        if (switchInput && data.trangThai) {
+            switchInput.checked = (data.trangThai !== 'Ngừng bán' && data.trangThai !== 'Ngừng kinh doanh');
+            // Cập nhật data-message
+            switchInput.setAttribute('data-message', switchInput.checked ? 'Đã bật sản phẩm!' : 'Đã tắt sản phẩm!');
+        }
+
+        // Highlight dòng vừa cập nhật
+        row.style.transition = 'background-color 0.5s';
+        row.style.backgroundColor = '#d4edda';
+        setTimeout(function() {
+            row.style.backgroundColor = '';
+        }, 2000);
+
+        console.log('✅ Đã cập nhật dòng:', maBienThe);
     }
 
+    // ===== LẤY BADGE TRẠNG THÁI =====
+    function getStatusBadge(trangThai) {
+        var icon = '';
+        var badgeClass = '';
+        var text = trangThai || '';
+
+        switch(trangThai) {
+            case 'Còn hàng':
+                icon = '<i class="bi bi-check-circle-fill"></i>';
+                badgeClass = 'badge-success';
+                break;
+            case 'Sắp hết':
+                icon = '<i class="bi bi-exclamation-triangle-fill"></i>';
+                badgeClass = 'badge-warning';
+                break;
+            case 'Hết hàng':
+                icon = '<i class="bi bi-x-circle-fill"></i>';
+                badgeClass = 'badge-danger';
+                break;
+            case 'Ngừng bán':
+            case 'Ngừng kinh doanh':
+                icon = '<i class="bi bi-slash-circle-fill"></i>';
+                badgeClass = 'badge-secondary';
+                break;
+            default:
+                icon = '<i class="bi bi-question-circle-fill"></i>';
+                badgeClass = 'badge-secondary';
+        }
+
+        return '<span class="badge-status ' + badgeClass + '">' + icon + text + '</span>';
+    }
+
+    // =============================================
+    // 12. DOMContentLoaded
+    // =============================================
     document.addEventListener("DOMContentLoaded", function() {
-        // KIỂM TRA SESSIONSTORAGE TRƯỚC
+        console.log('========== DOMContentLoaded ==========');
+
+        // Kiểm tra sessionStorage
         var sessionMessage = sessionStorage.getItem('toastMessage');
         var sessionType = sessionStorage.getItem('toastType');
 
         if (sessionMessage && sessionMessage !== '' && sessionMessage !== 'null') {
+            console.log('📋 Session message:', sessionMessage);
             showToast(sessionMessage, sessionType || 'success');
             sessionStorage.removeItem('toastMessage');
             sessionStorage.removeItem('toastType');
         } else {
-            // Nếu không có sessionStorage, kiểm tra từ server
             var successMsg = /*[[${successMess}]]*/ null;
             var errorMsg = /*[[${errorMess}]]*/ null;
 
             if (successMsg && successMsg !== '' && successMsg !== 'null') {
+                console.log('📋 Success message from server:', successMsg);
                 showToast(successMsg, 'success');
             }
             if (errorMsg && errorMsg !== '' && errorMsg !== 'null') {
+                console.log('📋 Error message from server:', errorMsg);
                 showToast(errorMsg, 'error');
             }
         }
@@ -1645,6 +1555,7 @@
         // Modal
         var showModal = /*[[${showModal}]]*/ false;
         if (showModal) {
+            console.log('📋 Show modal from server');
             var myModal = new bootstrap.Modal(document.getElementById('spctModal'));
             myModal.show();
         }
@@ -1661,7 +1572,9 @@
         var modalElement = document.getElementById('spctModal');
         if (modalElement) {
             modalElement.addEventListener('hidden.bs.modal', function() {
-                document.getElementById('giaBan').value = '';
+                console.log('📋 Modal hidden - resetting fields');
+                document.getElementById('giaBanDisplay').value = '';
+                document.getElementById('giaBanHidden').value = '';
                 document.getElementById('soLuongTon').value = '';
                 document.getElementById('imgPreview').src = '/images/default-product.png';
                 document.getElementById('kichThuoc').value = '';
@@ -1673,15 +1586,11 @@
             });
 
             modalElement.addEventListener('shown.bs.modal', function() {
-                var giaBanInput = document.getElementById('giaBan');
-                if (giaBanInput && giaBanInput.value) {
-                    var rawValue = getRawMoneyValue(giaBanInput);
-                    if (rawValue > 0) {
-                        giaBanInput.value = formatNumber(rawValue) + ' VNĐ';
-                    }
-                }
+                console.log('📋 Modal shown');
             });
         }
+
+        console.log('========== DOMContentLoaded END ==========');
     });
 </script>
 

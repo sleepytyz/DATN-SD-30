@@ -66,8 +66,8 @@
 </head>
 <body>
 <div class="wrapper">
-  <div th:replace="~{fragments/sidebaradmin :: sidebar-admin}"></div>
-  <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+  <div sec:authorize="hasRole('STAFF')" th:replace="~{fragments/sidebarstaff :: sidebar-staff}"></div>
+  <div sec:authorize="hasRole('ADMIN')" th:replace="~{fragments/sidebaradmin :: sidebar-admin}"></div>
   <div class="content-body">
     <div th:replace="~{fragments/header :: header('Tạo lịch làm việc', 'Ca làm việc')}"></div>
 

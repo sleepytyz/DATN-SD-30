@@ -114,4 +114,64 @@ public class DanhMucSanPhamService {
     public boolean ktratenIgnoreCase(String ten) {
         return existsByTenDanhMuc(ten);
     }
+
+    // ===== THÊM CÁC METHOD MỚI =====
+
+    /**
+     * Tìm kiếm và lọc kết hợp từ khóa và trạng thái
+     */
+    public Page<DanhMucSanPham> searchAndFilter(String keyword, Boolean trangThai, Pageable pageable) {
+        if (keyword != null && !keyword.isEmpty() && trangThai != null) {
+            return danhMucSanPhamRepository.findByMaDanhMucContainingOrTenDanhMucContainingAndTrangThai(
+                    keyword, keyword, trangThai, pageable
+            );
+        } else if (keyword != null && !keyword.isEmpty()) {
+            return danhMucSanPhamRepository.findByMaDanhMucContainingOrTenDanhMucContaining(
+                    keyword, keyword, pageable
+            );
+        } else if (trangThai != null) {
+            return danhMucSanPhamRepository.findByTrangThai(trangThai, pageable);
+        } else {
+            return danhMucSanPhamRepository.findAllByOrderByNgayTaoDesc(pageable);
+        }
+    }
+
+    /**
+     * Gợi ý tìm kiếm - lấy tối đa 20 kết quả
+     */
+    public List<DanhMucSanPham> searchSuggestions(String keyword) {
+        if (keyword == null || keyword.trim().isEmpty()) {
+            return List.of();
+        }
+        String searchTerm = keyword.trim();
+        return danhMucSanPhamRepository.findTop20ByMaDanhMucContainingOrTenDanhMucContainingOrderByTenDanhMucAsc(
+                searchTerm, searchTerm
+        );
+    }
+
+    /**
+     * Đếm số lượng theo trạng thái
+     */
+    public long countByTrangThai(boolean trangThai) {
+        return danhMucSanPhamRepository.countByTrangThai(trangThai);
+    }
+
+    /**
+     * Tìm tất cả theo từ khóa và trạng thái (không phân trang) - Dùng cho export Excel
+     */
+    public List<DanhMucSanPham> searchAll(String keyword, Boolean trangThai) {
+        if (keyword != null && !keyword.isEmpty() && trangThai != null) {
+            return danhMucSanPhamRepository.findByMaDanhMucContainingOrTenDanhMucContainingAndTrangThai(
+                    keyword, keyword, trangThai
+            );
+        } else if (keyword != null && !keyword.isEmpty()) {
+            return danhMucSanPhamRepository.findByMaDanhMucContainingOrTenDanhMucContaining(
+                    keyword, keyword
+            );
+        } else if (trangThai != null) {
+            return danhMucSanPhamRepository.findByTrangThai(trangThai);
+        } else {
+            return danhMucSanPhamRepository.findAll();
+        }
+    }
 }

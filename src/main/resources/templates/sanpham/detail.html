@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org"  xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
     <title>Chi tiết sản phẩm - FS Shop</title>
@@ -54,30 +54,12 @@
             gap: 12px;
             margin-bottom: 12px;
         }
-        .toast-custom.success {
-            border-left-color: #28a745;
-        }
-        .toast-custom.warning {
-            border-left-color: #ffc107;
-        }
-        .toast-custom .toast-icon {
-            font-size: 1.5rem;
-            flex-shrink: 0;
-            margin-top: 2px;
-        }
-        .toast-custom .toast-content {
-            flex: 1;
-        }
-        .toast-custom .toast-title {
-            font-weight: 700;
-            font-size: 0.95rem;
-            color: #2d3748;
-        }
-        .toast-custom .toast-message {
-            font-size: 0.85rem;
-            color: #6c757d;
-            margin-top: 2px;
-        }
+        .toast-custom.success { border-left-color: #28a745; }
+        .toast-custom.warning { border-left-color: #ffc107; }
+        .toast-custom .toast-icon { font-size: 1.5rem; flex-shrink: 0; margin-top: 2px; }
+        .toast-custom .toast-content { flex: 1; }
+        .toast-custom .toast-title { font-weight: 700; font-size: 0.95rem; color: #2d3748; }
+        .toast-custom .toast-message { font-size: 0.85rem; color: #6c757d; margin-top: 2px; }
         .toast-custom .toast-close {
             background: none;
             border: none;
@@ -87,9 +69,7 @@
             padding: 0 4px;
             transition: color 0.2s;
         }
-        .toast-custom .toast-close:hover {
-            color: #dc3545;
-        }
+        .toast-custom .toast-close:hover { color: #dc3545; }
         @keyframes slideInRight {
             from { transform: translateX(100%); opacity: 0; }
             to { transform: translateX(0); opacity: 1; }
@@ -387,6 +367,62 @@
             object-fit: contain;
         }
 
+        /* ===== MODAL CONFIRM ===== */
+        #confirmActionModal .modal-content {
+            animation: modalSlideIn 0.4s ease;
+        }
+        @keyframes modalSlideIn {
+            from {
+                transform: scale(0.9) translateY(20px);
+                opacity: 0;
+            }
+            to {
+                transform: scale(1) translateY(0);
+                opacity: 1;
+            }
+        }
+        #confirmActionModal .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+        #confirmActionModal .btn-outline-secondary:hover {
+            background: #f8f9fa;
+            border-color: #dee2e6;
+        }
+        #confirmActionModal .modal-body .border-bottom {
+            border-color: #f1f3f5 !important;
+        }
+        .confirm-icon-wrapper {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 12px;
+        }
+        .confirm-icon-wrapper.warning {
+            background: #fff3cd;
+        }
+        .confirm-icon-wrapper.danger {
+            background: #f8d7da;
+        }
+        .confirm-icon-wrapper.success {
+            background: #d4edda;
+        }
+        .confirm-icon-wrapper i {
+            font-size: 2rem;
+        }
+        .confirm-icon-wrapper.warning i {
+            color: #856404;
+        }
+        .confirm-icon-wrapper.danger i {
+            color: #721c24;
+        }
+        .confirm-icon-wrapper.success i {
+            color: #155724;
+        }
+
         /* ===== RESPONSIVE ===== */
         @media (max-width: 992px) {
             .table-custom {
@@ -578,11 +614,11 @@
                             <td class="fw-bold text-danger giaBanDisplay" th:text="${#numbers.formatDecimal(bt.giaBan, 0, 'COMMA', 0, 'POINT')} + ' ₫'"></td>
                             <td class="fw-bold soLuongDisplay" th:text="${bt.soLuongTon}"></td>
                             <td>
-            <span th:id="'status-' + ${bt.maSanPhamChiTiet}"
-                  th:classappend="${bt.trangThai == 'Còn hàng'} ? 'badge-active' :
+                            <span th:id="'status-' + ${bt.maSanPhamChiTiet}"
+                                  th:classappend="${bt.trangThai == 'Còn hàng'} ? 'badge-active' :
                                   (${bt.trangThai == 'Sắp hết'} ? 'badge-out-of-stock' : 'badge-locked')"
-                  th:text="${bt.trangThai}">
-            </span>
+                                  th:text="${bt.trangThai}">
+                            </span>
                             </td>
                             <td>
                                 <img th:if="${bt.duongDanAnh != null && !bt.duongDanAnh.isEmpty()}"
@@ -706,11 +742,51 @@
                         <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
                             <i class="bi bi-x-circle me-1"></i>Hủy
                         </button>
-                        <button type="button" class="btn btn-warning" onclick="submitUpdateForm()">
+                        <button type="button" class="btn" style="background: #c92327; color: white;" onclick="submitUpdateForm()">
                             <i class="bi bi-save me-1"></i>Cập nhật
                         </button>
                     </div>
                 </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ===== MODAL CONFIRM CHUNG ===== -->
+<div class="modal fade" id="confirmActionModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 20px; overflow: hidden;">
+            <div class="modal-header" style="background: linear-gradient(135deg, #c92327 0%, #a01a1e 100%); border: none; padding: 16px 24px;">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="rounded-circle bg-white bg-opacity-25 p-2" style="width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;">
+                        <i class="bi bi-exclamation-triangle-fill" style="font-size: 1.2rem; color: white;"></i>
+                    </div>
+                    <div>
+                        <h5 class="modal-title fw-bold text-white" id="confirmActionTitle" style="font-size: 1rem;">Xác nhận</h5>
+                        <small class="text-white-50" id="confirmActionSubtitle">Vui lòng xác nhận hành động</small>
+                    </div>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body p-4" style="background: #f8f9fa;">
+                <div class="text-center">
+                    <div class="confirm-icon-wrapper warning" id="confirmActionIcon">
+                        <i class="bi bi-exclamation-triangle-fill"></i>
+                    </div>
+                    <h5 class="fw-bold text-dark" id="confirmActionMessage">Bạn có chắc chắn muốn thực hiện hành động này?</h5>
+                    <p class="text-muted small" id="confirmActionDescription">Hành động này có thể không thể hoàn tác.</p>
+                    <div class="mt-2" id="confirmActionExtra" style="display: none;"></div>
+                </div>
+            </div>
+
+            <div class="modal-footer border-0" style="background: white; padding: 12px 24px;">
+                <button type="button" class="btn btn-outline-secondary px-4 py-2 fw-semibold" data-bs-dismiss="modal" style="border-radius: 10px; font-size: 0.9rem;">
+                    <i class="bi bi-x-circle me-1"></i>Hủy bỏ
+                </button>
+                <button type="button" class="btn px-4 py-2 fw-semibold" id="confirmActionBtn" style="background: #c92327; color: white; border-radius: 10px; transition: all 0.3s; font-size: 0.9rem;">
+                    <i class="bi bi-check-circle-fill me-1"></i>Xác nhận
+                </button>
             </div>
         </div>
     </div>
@@ -829,6 +905,69 @@
     }
 
     // =============================================
+    // SHOW CONFIRM MODAL
+    // =============================================
+    function showConfirmModal(options) {
+        return new Promise((resolve) => {
+            var icon = document.getElementById('confirmActionIcon');
+            var title = document.getElementById('confirmActionTitle');
+            var subtitle = document.getElementById('confirmActionSubtitle');
+            var message = document.getElementById('confirmActionMessage');
+            var description = document.getElementById('confirmActionDescription');
+            var extra = document.getElementById('confirmActionExtra');
+            var btn = document.getElementById('confirmActionBtn');
+
+            // Set icon
+            var iconType = options.icon || 'warning';
+            var iconClass = options.iconClass || 'bi-exclamation-triangle-fill';
+            icon.className = 'confirm-icon-wrapper ' + iconType;
+            icon.innerHTML = '<i class="bi ' + iconClass + '"></i>';
+
+            // Set text
+            title.textContent = options.title || 'Xác nhận';
+            subtitle.textContent = options.subtitle || 'Vui lòng xác nhận hành động';
+            message.textContent = options.message || 'Bạn có chắc chắn muốn thực hiện hành động này?';
+            description.textContent = options.description || 'Hành động này có thể không thể hoàn tác.';
+
+            // Extra content
+            if (options.extra) {
+                extra.style.display = 'block';
+                extra.innerHTML = options.extra;
+            } else {
+                extra.style.display = 'none';
+            }
+
+            // Button
+            btn.innerHTML = options.btnText || '<i class="bi bi-check-circle-fill me-1"></i>Xác nhận';
+            btn.className = 'btn px-4 py-2 fw-semibold ' + (options.btnClass || 'btn-danger');
+            btn.style.borderRadius = '10px';
+            btn.style.transition = 'all 0.3s';
+
+            // Xử lý nút xác nhận
+            var newBtn = btn.cloneNode(true);
+            btn.parentNode.replaceChild(newBtn, btn);
+
+            newBtn.addEventListener('click', function() {
+                var modal = bootstrap.Modal.getInstance(document.getElementById('confirmActionModal'));
+                modal.hide();
+                resolve(true);
+            });
+
+            // Xử lý đóng modal
+            var modalElement = document.getElementById('confirmActionModal');
+            var handleHidden = function() {
+                resolve(false);
+                modalElement.removeEventListener('hidden.bs.modal', handleHidden);
+            };
+            modalElement.addEventListener('hidden.bs.modal', handleHidden);
+
+            // Hiển thị modal
+            var modal = new bootstrap.Modal(modalElement);
+            modal.show();
+        });
+    }
+
+    // =============================================
     // FORMAT TIỀN TỆ
     // =============================================
 
@@ -836,13 +975,11 @@
      * Format khi người dùng nhập - chỉ hiển thị số với dấu phân cách
      */
     function formatMoneyInput(input) {
-        // Lấy giá trị, loại bỏ tất cả ký tự không phải số
         let value = input.value.replace(/[^0-9]/g, '');
         if (value === '') {
             input.value = '';
             return;
         }
-        // Format với dấu phân cách hàng nghìn
         input.value = parseInt(value).toLocaleString('vi-VN');
     }
 
@@ -1045,7 +1182,7 @@
                 colorCell.innerHTML = '<span class="badge" style="background: #e9ecef; color: #2d3748;">' + data.tenMauSac + '</span>';
             }
 
-            // Cập nhật Giá bán (cột 4 - index 4) - FORMAT ĐẸP
+            // Cập nhật Giá bán (cột 4 - index 4)
             var giaBanCell = cells[4];
             if (giaBanCell && data.giaBan) {
                 giaBanCell.innerHTML = '<span class="fw-bold text-danger">' + formatCurrency(data.giaBan) + '</span>';
@@ -1103,13 +1240,12 @@
     }
 
     // =============================================
-    // TOGGLE STATUS - SỬA LẠI HOÀN CHỈNH
+    // TOGGLE STATUS - CÓ CONFIRM
     // =============================================
 
-    function toggleStatus(el) {
+    async function toggleStatus(el) {
         var id = el.getAttribute('data-id');
         console.log('=== TOGGLE STATUS ===');
-        console.log('Element:', el);
         console.log('ID:', id);
         console.log('Checked:', el.checked);
 
@@ -1120,12 +1256,30 @@
         }
 
         var active = el.checked;
-        var token = document.querySelector("input[name='_csrf']")?.value || '';
+        var actionText = active ? 'bật' : 'tắt';
+        var statusText = active ? 'Còn hàng' : 'Ngừng bán';
 
-        // Hiển thị loading
+        // Hiển thị confirm
+        var confirmed = await showConfirmModal({
+            icon: active ? 'success' : 'warning',
+            iconClass: active ? 'bi-check-circle-fill' : 'bi-slash-circle-fill',
+            title: active ? 'Xác nhận bật sản phẩm' : 'Xác nhận tắt sản phẩm',
+            subtitle: 'Biến thể sản phẩm sẽ được ' + actionText,
+            message: 'Bạn có chắc chắn muốn ' + actionText + ' biến thể này?',
+            description: 'Trạng thái sẽ chuyển thành "' + statusText + '"',
+            btnText: active ? '<i class="bi bi-check-circle-fill me-1"></i>Xác nhận bật' : '<i class="bi bi-slash-circle-fill me-1"></i>Xác nhận tắt',
+            btnClass: active ? 'btn-success' : 'btn-danger',
+            extra: '<div class="alert alert-info mb-0 text-start"><i class="bi bi-info-circle me-1"></i>Biến thể: <strong>' + id + '</strong></div>'
+        });
+
+        if (!confirmed) {
+            el.checked = !el.checked;
+            return;
+        }
+
+        var token = document.querySelector("input[name='_csrf']")?.value || '';
         el.disabled = true;
 
-        // Gọi API
         fetch('/sanphamct/api/toggle-status/' + id + '?active=' + active, {
             method: "POST",
             headers: {
@@ -1134,14 +1288,7 @@
             }
         })
             .then(function(response) {
-                console.log('Response status:', response.status);
-                console.log('Response headers:', response.headers);
-
-                // Đọc response dưới dạng text trước để debug
                 return response.text().then(function(text) {
-                    console.log('Response text:', text);
-
-                    // Nếu response không ok, throw error
                     if (!response.ok) {
                         try {
                             var errorData = JSON.parse(text);
@@ -1150,12 +1297,10 @@
                             throw new Error(text || 'Lỗi server: ' + response.status);
                         }
                     }
-
-                    // Parse JSON
                     try {
                         return JSON.parse(text);
                     } catch (e) {
-                        throw new Error('Invalid JSON response: ' + text);
+                        throw new Error('Invalid JSON response');
                     }
                 });
             })
@@ -1168,7 +1313,6 @@
                     var statusSpan = document.getElementById('status-' + id);
                     if (statusSpan) {
                         statusSpan.textContent = data.trangThai;
-                        // Cập nhật class
                         if (data.trangThai === 'Còn hàng') {
                             statusSpan.className = 'badge-active';
                         } else if (data.trangThai === 'Sắp hết') {
@@ -1178,7 +1322,6 @@
                         }
                     }
 
-                    // Cập nhật số lượng nếu có
                     if (data.soLuongTon !== undefined) {
                         var row = document.getElementById('row-' + id);
                         if (row) {
@@ -1203,6 +1346,10 @@
             });
     }
 
+    // =============================================
+    // PREVIEW IMAGE
+    // =============================================
+
     function previewImage(input) {
         if (input.files && input.files[0]) {
             var reader = new FileReader();
@@ -1220,7 +1367,6 @@
     document.addEventListener('DOMContentLoaded', function() {
         var giaBanInput = document.getElementById('giaBan');
         if (giaBanInput) {
-            // Chỉ cho phép nhập số
             giaBanInput.addEventListener('keypress', function(event) {
                 var key = event.key;
                 if (!/^[0-9]$/.test(key) && key !== 'Backspace' && key !== 'Delete' &&
@@ -1229,7 +1375,6 @@
                 }
             });
 
-            // Xử lý Enter để submit
             giaBanInput.addEventListener('keypress', function(event) {
                 if (event.key === 'Enter') {
                     event.preventDefault();

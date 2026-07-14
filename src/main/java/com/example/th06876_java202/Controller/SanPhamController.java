@@ -32,6 +32,9 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.time.format.DateTimeFormatter;
 
 @Controller
 @RequestMapping("/sanpham")
@@ -199,25 +202,57 @@ public class SanPhamController {
             @RequestParam(required = false) String t) {
 
         try {
-            // Lấy tất cả sản phẩm theo bộ lọc (không phân trang)
+            // Clean parameters
+            maDanhMuc = (maDanhMuc != null && !maDanhMuc.trim().isEmpty()) ? maDanhMuc : null;
+            maTH = (maTH != null && !maTH.trim().isEmpty()) ? maTH : null;
+            maKG = (maKG != null && !maKG.trim().isEmpty()) ? maKG : null;
+            t = (t != null && !t.trim().isEmpty()) ? t : null;
+
+            System.out.println("=== EXPORT EXCEL ===");
+            System.out.println("maDanhMuc: " + maDanhMuc);
+            System.out.println("tt: " + tt);
+            System.out.println("maTH: " + maTH);
+            System.out.println("maKG: " + maKG);
+            System.out.println("t: " + t);
+
+            // Lấy dữ liệu
             List<SanPham> sanPhamList = sanPhamService.findAllWithFilters(maDanhMuc, tt, maTH, maKG, t);
+
+            if (sanPhamList == null || sanPhamList.isEmpty()) {
+                System.out.println("⚠️ Không có dữ liệu để xuất!");
+                return ResponseEntity.badRequest().build();
+            }
 
             // Chuyển đổi sang DTO
             List<SanPhamDTO> sanPhamDTOList = convertToDTO(sanPhamList);
+
+            if (sanPhamDTOList == null || sanPhamDTOList.isEmpty()) {
+                System.out.println("⚠️ Không có DTO nào sau chuyển đổi!");
+                return ResponseEntity.badRequest().build();
+            }
 
             // Xuất Excel
             ByteArrayInputStream in = excelExportService.exportSanPhamToExcel(sanPhamDTOList);
 
             if (in == null) {
+                System.err.println("❌ Lỗi: exportSanPhamToExcel trả về null");
                 return ResponseEntity.badRequest().build();
             }
 
             // Tạo tên file
-            String fileName = "Danh_sach_san_pham_" +
-                    LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")) + ".xlsx";
+            String timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
+            String fileName = "Danh_sach_san_pham_" + timestamp + ".xlsx";
+
+            // Encoding tên file cho tiếng Việt
+            String encodedFileName = URLEncoder.encode(fileName, StandardCharsets.UTF_8)
+                    .replaceAll("\\+", "%20");
 
             HttpHeaders headers = new HttpHeaders();
-            headers.add("Content-Disposition", "attachment; filename=" + fileName);
+            headers.add("Content-Disposition", "attachment; filename*=UTF-8''" + encodedFileName);
+            headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+
+            System.out.println("✅ Xuất Excel thành công! File: " + fileName);
+            System.out.println("📊 Dung lượng: " + in.available() + " bytes");
 
             return ResponseEntity.ok()
                     .headers(headers)
@@ -226,52 +261,135 @@ public class SanPhamController {
 
         } catch (Exception e) {
             e.printStackTrace();
+            System.err.println("❌ Lỗi xuất Excel: " + e.getMessage());
             return ResponseEntity.badRequest().build();
         }
     }
 
-    // ===== PHƯƠNG THỨC CHUYỂN ĐỔI SANG DTO =====
+
     private List<SanPhamDTO> convertToDTO(List<SanPham> sanPhamList) {
         List<SanPhamDTO> dtoList = new ArrayList<>();
         NumberFormat formatter = NumberFormat.getInstance(new Locale("vi", "VN"));
+        DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
-        for (SanPham sp : sanPhamList) {
-            SanPhamDTO dto = new SanPhamDTO();
-            dto.setMaSanPham(sp.getMaSanPham());
-            dto.setTenSanPham(sp.getTenSanPham());
-            dto.setMoTa(sp.getMoTa());
-            dto.setTrangThai(sp.getTrangThai());
-            dto.setMaDanhMuc(sp.getDanhMucSanPham() != null ? sp.getDanhMucSanPham().getMaDanhMuc() : null);
-            dto.setMaThuongHieu(sp.getThuongHieu() != null ? sp.getThuongHieu().getMaThuongHieu() : null);
-            dto.setMaKieuGiay(sp.getKieuGiay() != null ? sp.getKieuGiay().getMaKieuGiay() : null);
-            dto.setMaChatLieu(sp.getChatLieu() != null ? sp.getChatLieu().getMaChatLieu() : null);
+        System.out.println("=== convertToDTO ===");
+        System.out.println("Số lượng sản phẩm đầu vào: " + (sanPhamList != null ? sanPhamList.size() : 0));
 
-            // Lấy tên thương hiệu
-            if (sp.getThuongHieu() != null) {
-                dto.setTenThuongHieu(sp.getThuongHieu().getTenThuongHieu());
-            }
-
-            // Lấy tổng tồn kho
-            dto.setTongTon(sp.getTongTon());
-
-            // Lấy khoảng giá
-            String maSanPham = sp.getMaSanPham();
-            BigDecimal minPrice = sanPhamChiTietService.getGiaMin(maSanPham);
-            BigDecimal maxPrice = sanPhamChiTietService.getGiaMax(maSanPham);
-
-            dto.setGiaMin(minPrice);
-            dto.setGiaMax(maxPrice);
-
-            // Format hiển thị giá
-            if (minPrice.compareTo(maxPrice) == 0) {
-                dto.setGiaBanDisplay(formatter.format(minPrice) + "₫");
-            } else {
-                dto.setGiaBanDisplay(formatter.format(minPrice) + "₫ - " + formatter.format(maxPrice) + "₫");
-            }
-
-            dtoList.add(dto);
+        if (sanPhamList == null || sanPhamList.isEmpty()) {
+            System.out.println("⚠️ Danh sách sản phẩm rỗng!");
+            return dtoList;
         }
 
+        int count = 0;
+        for (SanPham sp : sanPhamList) {
+            try {
+                count++;
+                SanPhamDTO dto = new SanPhamDTO();
+
+                // ===== 1. THÔNG TIN CƠ BẢN =====
+                dto.setMaSanPham(sp.getMaSanPham() != null ? sp.getMaSanPham() : "");
+                dto.setTenSanPham(sp.getTenSanPham() != null ? sp.getTenSanPham() : "");
+                dto.setMoTa(sp.getMoTa() != null ? sp.getMoTa() : "");
+                dto.setTrangThai(sp.getTrangThai() != null ? sp.getTrangThai() : false);
+
+                // Trạng thái hiển thị
+                dto.setTrangThaiDisplay(sp.getTrangThai() != null && sp.getTrangThai() ? "Còn bán" : "Ngừng bán");
+
+                // Ngày tạo
+                if (sp.getNgayTao() != null) {
+                    dto.setNgayTao(sp.getNgayTao());
+                    dto.setNgayTaoDisplay(sp.getNgayTao().format(dateFormatter));
+                } else {
+                    dto.setNgayTaoDisplay("");
+                }
+
+                // ===== 2. THÔNG TIN DANH MỤC =====
+                if (sp.getDanhMucSanPham() != null) {
+                    dto.setMaDanhMuc(sp.getDanhMucSanPham().getMaDanhMuc());
+                    dto.setTenDanhMuc(sp.getDanhMucSanPham().getTenDanhMuc() != null ?
+                            sp.getDanhMucSanPham().getTenDanhMuc() : "");
+                } else {
+                    dto.setTenDanhMuc("");
+                }
+
+                // ===== 3. THÔNG TIN THƯƠNG HIỆU =====
+                if (sp.getThuongHieu() != null) {
+                    dto.setMaThuongHieu(sp.getThuongHieu().getMaThuongHieu());
+                    dto.setTenThuongHieu(sp.getThuongHieu().getTenThuongHieu() != null ?
+                            sp.getThuongHieu().getTenThuongHieu() : "");
+                } else {
+                    dto.setTenThuongHieu("");
+                }
+
+                // ===== 4. THÔNG TIN KIỂU GIÀY =====
+                if (sp.getKieuGiay() != null) {
+                    dto.setMaKieuGiay(sp.getKieuGiay().getMaKieuGiay());
+                    dto.setTenKieuGiay(sp.getKieuGiay().getTenKieuGiay() != null ?
+                            sp.getKieuGiay().getTenKieuGiay() : "");
+                } else {
+                    dto.setTenKieuGiay("");
+                }
+
+                // ===== 5. THÔNG TIN CHẤT LIỆU =====
+                if (sp.getChatLieu() != null) {
+                    dto.setMaChatLieu(sp.getChatLieu().getMaChatLieu());
+                    dto.setTenChatLieu(sp.getChatLieu().getTenChatLieu() != null ?
+                            sp.getChatLieu().getTenChatLieu() : "");
+                } else {
+                    dto.setTenChatLieu("");
+                }
+
+                // ===== 6. THÔNG TIN GIÁ VÀ TỒN KHO =====
+                // Lấy tổng tồn kho
+                dto.setTongTon(sp.getTongTon());
+
+                // Lấy giá trung bình
+                dto.setGiaBanTrungBinh(sp.getGiaBanTrungBinh());
+
+                // Lấy khoảng giá từ chi tiết sản phẩm
+                String maSanPham = sp.getMaSanPham();
+                try {
+                    BigDecimal minPrice = sanPhamChiTietService.getGiaMin(maSanPham);
+                    BigDecimal maxPrice = sanPhamChiTietService.getGiaMax(maSanPham);
+
+                    // Đếm số lượng biến thể
+                    List<SanPhamChiTiet> variants = sanPhamChiTietService.getallsp(maSanPham);
+                    dto.setSoLuongBienThe(variants != null ? variants.size() : 0);
+
+                    dto.setGiaMin(minPrice != null ? minPrice : BigDecimal.ZERO);
+                    dto.setGiaMax(maxPrice != null ? maxPrice : BigDecimal.ZERO);
+
+                    // Format hiển thị giá
+                    if (minPrice != null && maxPrice != null) {
+                        if (minPrice.compareTo(maxPrice) == 0) {
+                            dto.setGiaBanDisplay(formatter.format(minPrice) + "₫");
+                        } else {
+                            dto.setGiaBanDisplay(formatter.format(minPrice) + "₫ - " + formatter.format(maxPrice) + "₫");
+                        }
+                    } else {
+                        dto.setGiaBanDisplay("0₫");
+                    }
+                } catch (Exception e) {
+                    System.err.println("⚠️ Lỗi khi lấy giá cho sản phẩm " + maSanPham + ": " + e.getMessage());
+                    dto.setGiaBanDisplay("0₫");
+                    dto.setGiaMin(BigDecimal.ZERO);
+                    dto.setGiaMax(BigDecimal.ZERO);
+                    dto.setSoLuongBienThe(0);
+                }
+
+                dtoList.add(dto);
+
+                if (count % 10 == 0) {
+                    System.out.println("  ✅ Đã chuyển đổi " + count + " sản phẩm...");
+                }
+
+            } catch (Exception e) {
+                System.err.println("❌ Lỗi khi chuyển đổi sản phẩm " + sp.getMaSanPham() + ": " + e.getMessage());
+                e.printStackTrace();
+            }
+        }
+
+        System.out.println("✅ Đã chuyển đổi thành công " + dtoList.size() + " sản phẩm");
         return dtoList;
     }
 
@@ -290,7 +408,7 @@ public class SanPhamController {
         model.addAttribute("listth", thuongHieuService.findAll());
         model.addAttribute("listkg", kieuGiayService.findAll());
         model.addAttribute("listmausac", mauSacService.findAll());
-        model.addAttribute("listkichthuoc", kichThuocService.getAllKichThuoc());
+        model.addAttribute("listkichthuoc", kichThuocService.getall());
 
         return "sanpham/add";
     }
@@ -824,6 +942,43 @@ public class SanPhamController {
             result.put("success", false);
             result.put("message", "Lỗi: " + e.getMessage());
             return ResponseEntity.badRequest().body(result);
+        }
+    }
+
+    // Trong SanPhamController
+    @GetMapping("/api/search-suggestions")
+    @ResponseBody
+    public ResponseEntity<List<Map<String, String>>> getSearchSuggestions(
+            @RequestParam("q") String keyword) {
+
+        try {
+            if (keyword == null || keyword.trim().isEmpty()) {
+                return ResponseEntity.ok(new ArrayList<>());
+            }
+
+            String cleanKeyword = keyword.trim();
+            System.out.println("🔍 Search suggestions for: " + cleanKeyword);
+
+            // Lấy danh sách sản phẩm gợi ý (tối đa 10)
+            List<SanPham> suggestions = sanPhamService.findTop10ByTenSanPhamContainingOrMaSanPhamContaining(cleanKeyword);
+
+            List<Map<String, String>> result = new ArrayList<>();
+            for (SanPham sp : suggestions) {
+                Map<String, String> item = new HashMap<>();
+                item.put("maSanPham", sp.getMaSanPham() != null ? sp.getMaSanPham() : "");
+                item.put("tenSanPham", sp.getTenSanPham() != null ? sp.getTenSanPham() : "");
+                item.put("tenThuongHieu", sp.getThuongHieu() != null && sp.getThuongHieu().getTenThuongHieu() != null ?
+                        sp.getThuongHieu().getTenThuongHieu() : "");
+                result.add(item);
+            }
+
+            System.out.println("✅ Found " + result.size() + " suggestions");
+            return ResponseEntity.ok(result);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            System.err.println("❌ Lỗi search suggestions: " + e.getMessage());
+            return ResponseEntity.badRequest().build();
         }
     }
 

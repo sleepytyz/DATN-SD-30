@@ -40,7 +40,7 @@ public class KichThuocService {
         String code;
         boolean exists;
         do {
-            int randomNumber = 1000 + random.nextInt(9000); // Tạo số từ 1000-9999
+            int randomNumber = 1000 + random.nextInt(9000);
             code = "KT" + randomNumber;
             exists = kichThuocRepository.existsById(code);
         } while (exists);
@@ -49,18 +49,14 @@ public class KichThuocService {
 
     public String normalizeTenKichThuoc(String ten) {
         if (ten == null) return "";
-        // 1. Xóa khoảng trắng đầu và cuối
         ten = ten.trim();
-        // 2. Giữa các từ chỉ 1 khoảng trắng
         ten = ten.replaceAll("\\s+", " ");
         return ten;
     }
 
     private String normalizeForCompare(String ten) {
         if (ten == null) return "";
-        // 1. Xóa khoảng trắng đầu và cuối
         ten = ten.trim();
-        // 2. Xóa tất cả khoảng trắng
         ten = ten.replaceAll("\\s+", "");
         return ten;
     }
@@ -74,7 +70,6 @@ public class KichThuocService {
         for (KichThuoc kt : all) {
             String existingName = normalizeForCompare(kt.getTenKichThuoc());
             if (existingName.equalsIgnoreCase(normalizedInput)) {
-                System.out.println("🔍 Tìm thấy trùng: '" + kt.getTenKichThuoc() + "' với '" + tenKichThuoc + "'");
                 return true;
             }
         }
@@ -88,10 +83,70 @@ public class KichThuocService {
     public KichThuoc doiTrangThai(String id) {
         Optional<KichThuoc> optional = kichThuocRepository.findById(id);
         if (optional.isPresent()) {
-            KichThuoc dm = optional.get();
-            dm.setTrangThai(!dm.isTrangThai());
-            return kichThuocRepository.save(dm);
+            KichThuoc kt = optional.get();
+            kt.setTrangThai(!kt.isTrangThai());
+            return kichThuocRepository.save(kt);
         }
         return null;
+    }
+
+    // ===== THÊM CÁC METHOD MỚI =====
+
+    /**
+     * Tìm kiếm và lọc kết hợp từ khóa và trạng thái
+     */
+    public Page<KichThuoc> searchAndFilter(String keyword, Boolean trangThai, Pageable pageable) {
+        if (keyword != null && !keyword.isEmpty() && trangThai != null) {
+            return kichThuocRepository.findByMaKichThuocContainingOrTenKichThuocContainingAndTrangThai(
+                    keyword, keyword, trangThai, pageable
+            );
+        } else if (keyword != null && !keyword.isEmpty()) {
+            return kichThuocRepository.findByMaKichThuocContainingOrTenKichThuocContaining(
+                    keyword, keyword, pageable
+            );
+        } else if (trangThai != null) {
+            return kichThuocRepository.findByTrangThai(trangThai, pageable);
+        } else {
+            return kichThuocRepository.findAllByOrderByNgayTaoDesc(pageable);
+        }
+    }
+
+    /**
+     * Gợi ý tìm kiếm - lấy tối đa 20 kết quả
+     */
+    public List<KichThuoc> searchSuggestions(String keyword) {
+        if (keyword == null || keyword.trim().isEmpty()) {
+            return List.of();
+        }
+        String searchTerm = keyword.trim();
+        return kichThuocRepository.findTop20ByMaKichThuocContainingOrTenKichThuocContainingOrderByTenKichThuocAsc(
+                searchTerm, searchTerm
+        );
+    }
+
+    /**
+     * Đếm số lượng theo trạng thái
+     */
+    public long countByTrangThai(boolean trangThai) {
+        return kichThuocRepository.countByTrangThai(trangThai);
+    }
+
+    /**
+     * Tìm tất cả theo từ khóa và trạng thái (không phân trang) - Dùng cho export Excel
+     */
+    public List<KichThuoc> searchAll(String keyword, Boolean trangThai) {
+        if (keyword != null && !keyword.isEmpty() && trangThai != null) {
+            return kichThuocRepository.findByMaKichThuocContainingOrTenKichThuocContainingAndTrangThai(
+                    keyword, keyword, trangThai
+            );
+        } else if (keyword != null && !keyword.isEmpty()) {
+            return kichThuocRepository.findByMaKichThuocContainingOrTenKichThuocContaining(
+                    keyword, keyword
+            );
+        } else if (trangThai != null) {
+            return kichThuocRepository.findByTrangThai(trangThai);
+        } else {
+            return kichThuocRepository.findAll();
+        }
     }
 }

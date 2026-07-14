@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org"  xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
     <title>Quản lý sản phẩm - FS Shop</title>
@@ -8,6 +8,26 @@
     <link rel="stylesheet" th:href="@{/css/style.css}">
     <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
     <style>
+        /* Đảm bảo dropdown không bị che */
+        .content-body {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Đảm bảo card filter không bị overflow hidden */
+        .card-body.bg-white.p-4 {
+            overflow: visible !important;
+        }
+
+        /* Đảm bảo form không bị overflow hidden */
+        .filter-form {
+            overflow: visible !important;
+        }
+
+        /* Đảm bảo row không bị overflow hidden */
+        .filter-form .row {
+            overflow: visible !important;
+        }
         /* ===== TOAST ===== */
         .toast-container-custom {
             position: fixed;
@@ -29,30 +49,12 @@
             gap: 12px;
             margin-bottom: 12px;
         }
-        .toast-custom.success {
-            border-left-color: #28a745;
-        }
-        .toast-custom.warning {
-            border-left-color: #ffc107;
-        }
-        .toast-custom .toast-icon {
-            font-size: 1.5rem;
-            flex-shrink: 0;
-            margin-top: 2px;
-        }
-        .toast-custom .toast-content {
-            flex: 1;
-        }
-        .toast-custom .toast-title {
-            font-weight: 700;
-            font-size: 0.95rem;
-            color: #2d3748;
-        }
-        .toast-custom .toast-message {
-            font-size: 0.85rem;
-            color: #6c757d;
-            margin-top: 2px;
-        }
+        .toast-custom.success { border-left-color: #28a745; }
+        .toast-custom.warning { border-left-color: #ffc107; }
+        .toast-custom .toast-icon { font-size: 1.5rem; flex-shrink: 0; margin-top: 2px; }
+        .toast-custom .toast-content { flex: 1; }
+        .toast-custom .toast-title { font-weight: 700; font-size: 0.95rem; color: #2d3748; }
+        .toast-custom .toast-message { font-size: 0.85rem; color: #6c757d; margin-top: 2px; }
         .toast-custom .toast-close {
             background: none;
             border: none;
@@ -62,9 +64,7 @@
             padding: 0 4px;
             transition: color 0.2s;
         }
-        .toast-custom .toast-close:hover {
-            color: #dc3545;
-        }
+        .toast-custom .toast-close:hover { color: #dc3545; }
         @keyframes slideInRight {
             from { transform: translateX(100%); opacity: 0; }
             to { transform: translateX(0); opacity: 1; }
@@ -74,12 +74,61 @@
             to { transform: translateX(100%); opacity: 0; }
         }
 
+        /* ===== LOẠI BỎ GẠCH DƯỚI CHO CÁC NÚT ===== */
+        .btn-toolbar,
+        .btn-action,
+        .btn-back,
+        .btn-add,
+        .btn-export,
+        .btn-reset-toolbar,
+        .btn-action-view,
+        .btn-action-edit,
+        a.btn,
+        a.btn-toolbar,
+        a.btn-action,
+        a.btn-back,
+        a.btn-add,
+        a.btn-export,
+        a.btn-reset-toolbar,
+        a.btn-action-view,
+        a.btn-action-edit,
+        .toolbar a,
+        .toolbar a:hover {
+            text-decoration: none !important;
+        }
+
+        .btn-toolbar:hover,
+        .btn-action:hover,
+        .btn-back:hover,
+        .btn-add:hover,
+        .btn-export:hover,
+        .btn-reset-toolbar:hover,
+        .btn-action-view:hover,
+        .btn-action-edit:hover,
+        a.btn:hover,
+        a.btn-toolbar:hover,
+        a.btn-action:hover,
+        a.btn-back:hover,
+        a.btn-add:hover,
+        a.btn-export:hover,
+        a.btn-reset-toolbar:hover,
+        a.btn-action-view:hover,
+        a.btn-action-edit:hover {
+            text-decoration: none !important;
+        }
+
+        .btn {
+            text-decoration: none !important;
+        }
+        .btn:hover {
+            text-decoration: none !important;
+        }
+
         /* ===== CUSTOM CSS ===== */
         .content-wrapper {
             width: calc(100% - 250px);
         }
 
-        /* Card styling */
         .card-custom {
             border-radius: 16px;
             overflow: hidden;
@@ -104,7 +153,6 @@
             font-size: 1.2rem;
         }
 
-        /* Filter form */
         .filter-form {
             background: #f8f9fa;
             border-radius: 12px;
@@ -131,7 +179,6 @@
             box-shadow: 0 0 0 0.2rem rgba(201, 35, 39, 0.12) !important;
         }
 
-        /* ===== TOOLBAR ===== */
         .toolbar {
             display: flex;
             align-items: center;
@@ -165,41 +212,47 @@
             display: inline-flex;
             align-items: center;
             gap: 6px;
+            text-decoration: none !important;
         }
         .toolbar .btn-add {
             background: #c92327;
             color: white;
             border: none;
+            text-decoration: none !important;
         }
         .toolbar .btn-add:hover {
             background: #a01a1e;
             color: white;
             transform: translateY(-1px);
             box-shadow: 0 4px 12px rgba(201, 35, 39, 0.3);
+            text-decoration: none !important;
         }
         .toolbar .btn-export {
             background: #28a745;
             color: white;
             border: none;
+            text-decoration: none !important;
         }
         .toolbar .btn-export:hover {
             background: #1e7e34;
             color: white;
             transform: translateY(-1px);
             box-shadow: 0 4px 12px rgba(40, 167, 69, 0.3);
+            text-decoration: none !important;
         }
         .toolbar .btn-reset-toolbar {
             background: #6c757d;
             color: white;
             border: none;
+            text-decoration: none !important;
         }
         .toolbar .btn-reset-toolbar:hover {
             background: #5a6268;
             color: white;
             transform: translateY(-1px);
+            text-decoration: none !important;
         }
 
-        /* Table */
         .table-card {
             background: #fff;
             border-radius: 16px;
@@ -243,68 +296,24 @@
             word-break: break-word;
         }
 
-        /* ===== ĐỘ RỘNG CÁC CỘT ===== */
-        .table-custom .col-stt {
-            width: 35px;
-            min-width: 35px;
-            max-width: 35px;
-        }
-        .table-custom .col-ma {
-            width: 80px;
-            min-width: 80px;
-            max-width: 80px;
-        }
-        .table-custom .col-ten {
-            width: 150px;
-            min-width: 150px;
-            max-width: 150px;
-        }
-        .table-custom .col-thuonghieu {
-            width: 110px;
-            min-width: 110px;
-            max-width: 110px;
-        }
-        .table-custom .col-mota {
-            width: 150px;
-            min-width: 150px;
-            max-width: 150px;
-        }
-        .table-custom .col-gia {
-            width: 130px;
-            min-width: 130px;
-            max-width: 130px;
-        }
-        .table-custom .col-ton {
-            width: 60px;
-            min-width: 60px;
-            max-width: 60px;
-        }
-        .table-custom .col-trangthai {
-            width: 100px;
-            min-width: 100px;
-            max-width: 100px;
-        }
-        .table-custom .col-hanhdong {
-            width: 145px;
-            min-width: 145px;
-            max-width: 145px;
-        }
+        .table-custom .col-stt { width: 35px; min-width: 35px; max-width: 35px; }
+        .table-custom .col-ma { width: 80px; min-width: 80px; max-width: 80px; }
+        .table-custom .col-ten { width: 150px; min-width: 150px; max-width: 150px; }
+        .table-custom .col-thuonghieu { width: 110px; min-width: 110px; max-width: 110px; }
+        .table-custom .col-mota { width: 150px; min-width: 150px; max-width: 150px; }
+        .table-custom .col-gia { width: 130px; min-width: 130px; max-width: 130px; }
+        .table-custom .col-ton { width: 60px; min-width: 60px; max-width: 60px; }
+        .table-custom .col-trangthai { width: 100px; min-width: 100px; max-width: 100px; }
+        .table-custom .col-hanhdong { width: 145px; min-width: 145px; max-width: 145px; }
 
-        /* Căn trái cho các cột văn bản */
-        .table-custom .text-left {
-            text-align: left;
-        }
-        .table-custom .text-center {
-            text-align: center;
-        }
+        .table-custom .text-left { text-align: left; }
+        .table-custom .text-center { text-align: center; }
 
-        /* Price range */
         .price-range {
             font-weight: 600;
             color: #c92327;
         }
 
-        /* Badge */
         .badge-active {
             background: #d4edda;
             color: #155724;
@@ -330,7 +339,6 @@
             white-space: nowrap;
         }
 
-        /* Buttons */
         .btn-action {
             width: 32px;
             height: 32px;
@@ -341,32 +349,35 @@
             transition: all 0.3s ease;
             border: 1px solid transparent;
             font-size: 0.85rem;
-            text-decoration: none;
+            text-decoration: none !important;
         }
         .btn-action-view {
             border-color: #c92327;
             color: #c92327;
             background: transparent;
+            text-decoration: none !important;
         }
         .btn-action-view:hover {
             background: #c92327;
             color: white;
             transform: translateY(-2px);
             box-shadow: 0 4px 12px rgba(201, 35, 39, 0.25);
+            text-decoration: none !important;
         }
         .btn-action-edit {
             border-color: #0d6efd;
             color: #0d6efd;
             background: transparent;
+            text-decoration: none !important;
         }
         .btn-action-edit:hover {
             background: #0d6efd;
             color: white;
             transform: translateY(-2px);
             box-shadow: 0 4px 12px rgba(13, 110, 253, 0.25);
+            text-decoration: none !important;
         }
 
-        /* Custom Switch */
         .custom-switch {
             width: 2.5em !important;
             height: 1.2em !important;
@@ -380,7 +391,6 @@
             box-shadow: 0 0 0 0.2rem rgba(201, 35, 39, 0.2) !important;
         }
 
-        /* ===== PAGINATION ===== */
         .pagination-custom {
             display: flex;
             align-items: center;
@@ -404,12 +414,13 @@
             background: transparent;
             min-width: 36px;
             text-align: center;
-            text-decoration: none;
+            text-decoration: none !important;
             display: block;
         }
         .pagination-custom .page-item .page-link:hover {
             background: #fff5f5;
             color: #c92327;
+            text-decoration: none !important;
         }
         .pagination-custom .page-item.active .page-link {
             background: linear-gradient(135deg, #c92327, #a01a1e);
@@ -425,7 +436,6 @@
             font-size: 0.8rem;
         }
 
-        /* Stats */
         .stats-bar {
             display: flex;
             gap: 20px;
@@ -448,7 +458,6 @@
             font-size: 1rem;
         }
 
-        /* Footer table */
         .table-footer {
             background: #f8f9fa;
             padding: 12px 20px;
@@ -467,46 +476,71 @@
             color: #2d3748;
         }
 
-        /* Responsive */
+        /* ===== MODAL CONFIRM ===== */
+        #confirmActionModal .modal-content {
+            animation: modalSlideIn 0.4s ease;
+        }
+        @keyframes modalSlideIn {
+            from {
+                transform: scale(0.9) translateY(20px);
+                opacity: 0;
+            }
+            to {
+                transform: scale(1) translateY(0);
+                opacity: 1;
+            }
+        }
+        #confirmActionModal .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+        #confirmActionModal .btn-outline-secondary:hover {
+            background: #f8f9fa;
+            border-color: #dee2e6;
+        }
+        .confirm-icon-wrapper {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 12px;
+        }
+        .confirm-icon-wrapper.warning {
+            background: #fff3cd;
+        }
+        .confirm-icon-wrapper.danger {
+            background: #f8d7da;
+        }
+        .confirm-icon-wrapper.success {
+            background: #d4edda;
+        }
+        .confirm-icon-wrapper i {
+            font-size: 2rem;
+        }
+        .confirm-icon-wrapper.warning i {
+            color: #856404;
+        }
+        .confirm-icon-wrapper.danger i {
+            color: #721c24;
+        }
+        .confirm-icon-wrapper.success i {
+            color: #155724;
+        }
+
+        /* ===== RESPONSIVE ===== */
         @media (max-width: 1200px) {
-            .table-custom .col-ten {
-                width: 130px;
-                min-width: 130px;
-                max-width: 130px;
-            }
-            .table-custom .col-mota {
-                width: 130px;
-                min-width: 130px;
-                max-width: 130px;
-            }
-            .table-custom .col-thuonghieu {
-                width: 100px;
-                min-width: 100px;
-                max-width: 100px;
-            }
+            .table-custom .col-ten { width: 130px; min-width: 130px; max-width: 130px; }
+            .table-custom .col-mota { width: 130px; min-width: 130px; max-width: 130px; }
+            .table-custom .col-thuonghieu { width: 100px; min-width: 100px; max-width: 100px; }
         }
 
         @media (max-width: 992px) {
-            .table-custom .col-ten {
-                width: 110px;
-                min-width: 110px;
-                max-width: 110px;
-            }
-            .table-custom .col-mota {
-                width: 110px;
-                min-width: 110px;
-                max-width: 110px;
-            }
-            .table-custom .col-thuonghieu {
-                width: 90px;
-                min-width: 90px;
-                max-width: 90px;
-            }
-            .table-custom .col-gia {
-                width: 110px;
-                min-width: 110px;
-                max-width: 110px;
-            }
+            .table-custom .col-ten { width: 110px; min-width: 110px; max-width: 110px; }
+            .table-custom .col-mota { width: 110px; min-width: 110px; max-width: 110px; }
+            .table-custom .col-thuonghieu { width: 90px; min-width: 90px; max-width: 90px; }
+            .table-custom .col-gia { width: 110px; min-width: 110px; max-width: 110px; }
             .toolbar {
                 flex-direction: column;
                 align-items: stretch;
@@ -518,163 +552,47 @@
         }
 
         @media (max-width: 768px) {
-            .content-wrapper {
-                width: 100%;
-            }
-            .table-custom {
-                font-size: 0.75rem;
-                table-layout: auto;
-            }
+            .content-wrapper { width: 100%; }
+            .table-custom { font-size: 0.75rem; table-layout: auto; }
             .table-custom thead th,
-            .table-custom tbody td {
-                padding: 6px 6px;
-            }
-            .table-custom .col-stt {
-                width: 30px;
-                min-width: 30px;
-                max-width: 30px;
-            }
-            .table-custom .col-ma {
-                width: 70px;
-                min-width: 70px;
-                max-width: 70px;
-            }
-            .table-custom .col-ten {
-                width: 100px;
-                min-width: 100px;
-                max-width: 100px;
-            }
-            .table-custom .col-thuonghieu {
-                width: 80px;
-                min-width: 80px;
-                max-width: 80px;
-            }
-            .table-custom .col-mota {
-                width: 90px;
-                min-width: 90px;
-                max-width: 90px;
-            }
-            .table-custom .col-gia {
-                width: 100px;
-                min-width: 100px;
-                max-width: 100px;
-            }
-            .table-custom .col-ton {
-                width: 50px;
-                min-width: 50px;
-                max-width: 50px;
-            }
-            .table-custom .col-trangthai {
-                width: 90px;
-                min-width: 90px;
-                max-width: 90px;
-            }
-            .table-custom .col-hanhdong {
-                width: 120px;
-                min-width: 120px;
-                max-width: 120px;
-            }
-            .btn-action {
-                width: 26px;
-                height: 26px;
-                font-size: 0.7rem;
-            }
-            .stats-bar {
-                gap: 10px;
-            }
-            .stats-item {
-                font-size: 0.75rem;
-                padding: 4px 12px;
-            }
-            .pagination-custom .page-item .page-link {
-                padding: 4px 10px;
-                font-size: 0.75rem;
-                min-width: 30px;
-            }
-            .table-footer {
-                flex-direction: column;
-                align-items: flex-start;
-                gap: 8px;
-            }
+            .table-custom tbody td { padding: 6px 6px; }
+            .table-custom .col-stt { width: 30px; min-width: 30px; max-width: 30px; }
+            .table-custom .col-ma { width: 70px; min-width: 70px; max-width: 70px; }
+            .table-custom .col-ten { width: 100px; min-width: 100px; max-width: 100px; }
+            .table-custom .col-thuonghieu { width: 80px; min-width: 80px; max-width: 80px; }
+            .table-custom .col-mota { width: 90px; min-width: 90px; max-width: 90px; }
+            .table-custom .col-gia { width: 100px; min-width: 100px; max-width: 100px; }
+            .table-custom .col-ton { width: 50px; min-width: 50px; max-width: 50px; }
+            .table-custom .col-trangthai { width: 90px; min-width: 90px; max-width: 90px; }
+            .table-custom .col-hanhdong { width: 120px; min-width: 120px; max-width: 120px; }
+            .btn-action { width: 26px; height: 26px; font-size: 0.7rem; }
+            .stats-bar { gap: 10px; }
+            .stats-item { font-size: 0.75rem; padding: 4px 12px; }
+            .pagination-custom .page-item .page-link { padding: 4px 10px; font-size: 0.75rem; min-width: 30px; }
+            .table-footer { flex-direction: column; align-items: flex-start; gap: 8px; }
             .toolbar .toolbar-left,
-            .toolbar .toolbar-right {
-                flex-wrap: wrap;
-                justify-content: center;
-            }
+            .toolbar .toolbar-right { flex-wrap: wrap; justify-content: center; }
         }
 
         @media (max-width: 576px) {
-            .filter-form {
-                padding: 12px;
-            }
-            .table-custom {
-                font-size: 0.65rem;
-            }
+            .filter-form { padding: 12px; }
+            .table-custom { font-size: 0.65rem; }
             .table-custom thead th,
-            .table-custom tbody td {
-                padding: 4px 4px;
-            }
-            .table-custom .col-stt {
-                width: 25px;
-                min-width: 25px;
-                max-width: 25px;
-            }
-            .table-custom .col-ma {
-                width: 55px;
-                min-width: 55px;
-                max-width: 55px;
-            }
-            .table-custom .col-ten {
-                width: 80px;
-                min-width: 80px;
-                max-width: 80px;
-            }
-            .table-custom .col-thuonghieu {
-                width: 70px;
-                min-width: 70px;
-                max-width: 70px;
-            }
-            .table-custom .col-mota {
-                width: 70px;
-                min-width: 70px;
-                max-width: 70px;
-            }
-            .table-custom .col-gia {
-                width: 80px;
-                min-width: 80px;
-                max-width: 80px;
-            }
-            .table-custom .col-ton {
-                width: 35px;
-                min-width: 35px;
-                max-width: 35px;
-            }
-            .table-custom .col-trangthai {
-                width: 75px;
-                min-width: 75px;
-                max-width: 75px;
-            }
-            .table-custom .col-hanhdong {
-                width: 95px;
-                min-width: 95px;
-                max-width: 95px;
-            }
-            .btn-action {
-                width: 22px;
-                height: 22px;
-                font-size: 0.6rem;
-            }
-            .badge-active, .badge-locked {
-                font-size: 0.6rem;
-                padding: 2px 8px;
-            }
-            .custom-switch {
-                width: 2em !important;
-                height: 1em !important;
-            }
+            .table-custom tbody td { padding: 4px 4px; }
+            .table-custom .col-stt { width: 25px; min-width: 25px; max-width: 25px; }
+            .table-custom .col-ma { width: 55px; min-width: 55px; max-width: 55px; }
+            .table-custom .col-ten { width: 80px; min-width: 80px; max-width: 80px; }
+            .table-custom .col-thuonghieu { width: 70px; min-width: 70px; max-width: 70px; }
+            .table-custom .col-mota { width: 70px; min-width: 70px; max-width: 70px; }
+            .table-custom .col-gia { width: 80px; min-width: 80px; max-width: 80px; }
+            .table-custom .col-ton { width: 35px; min-width: 35px; max-width: 35px; }
+            .table-custom .col-trangthai { width: 75px; min-width: 75px; max-width: 75px; }
+            .table-custom .col-hanhdong { width: 95px; min-width: 95px; max-width: 95px; }
+            .btn-action { width: 22px; height: 22px; font-size: 0.6rem; }
+            .badge-active, .badge-locked { font-size: 0.6rem; padding: 2px 8px; }
+            .custom-switch { width: 2em !important; height: 1em !important; }
         }
 
-        /* Select2 override */
         .select2-container .select2-selection--single {
             height: 38px !important;
             border-radius: 8px !important;
@@ -700,9 +618,269 @@
         .select2-container--default .select2-results__option--highlighted.select2-results__option--selectable {
             background-color: #c92327 !important;
         }
+
+        /* ===== MODAL CUSTOM ===== */
+        .modal-content-custom {
+            border-radius: 16px !important;
+            border: none !important;
+            overflow: hidden;
+        }
+        .modal-header-custom {
+            background: linear-gradient(135deg, #c92327 0%, #a01a1e 100%);
+            border: none;
+            padding: 16px 24px;
+        }
+        .modal-header-custom .modal-title {
+            color: white;
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+        .modal-header-custom .btn-close {
+            filter: brightness(0) invert(1);
+        }
+        .modal-body-custom {
+            padding: 24px;
+            background: #f8f9fa;
+        }
+        .modal-body-custom .form-label {
+            font-weight: 600;
+            font-size: 0.8rem;
+            color: #2d3748;
+        }
+        .modal-body-custom .form-control,
+        .modal-body-custom .form-select {
+            border-radius: 8px;
+            border: 1px solid #e0e0e0;
+            font-size: 0.85rem;
+            padding: 8px 12px;
+            transition: all 0.3s ease;
+        }
+        .modal-body-custom .form-control:focus,
+        .modal-body-custom .form-select:focus {
+            border-color: #c92327 !important;
+            box-shadow: 0 0 0 0.2rem rgba(201, 35, 39, 0.12) !important;
+        }
+        .modal-footer-custom {
+            padding: 16px 24px;
+            background: white;
+            border-top: 1px solid #e9ecef;
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        /* ===== SEARCH SUGGESTIONS - FIXED POSITION ===== */
+        .search-wrapper {
+            position: relative;
+            width: 100%;
+            z-index: 99999 !important;
+        }
+
+        .search-wrapper .input-group {
+            position: relative;
+            z-index: 1;
+        }
+
+        .suggestions-dropdown {
+            position: fixed !important;
+            background: #ffffff;
+            border: 1px solid #d1d5db;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+            max-height: 460px !important;
+            min-height: 60px;
+            overflow-y: auto !important;
+            z-index: 999999 !important;
+            display: none !important;
+            min-width: 380px;
+            max-width: 550px;
+            width: auto;
+            padding: 6px 0;
+            transition: opacity 0.15s ease;
+        }
+
+        .suggestions-dropdown.show {
+            display: block !important;
+            opacity: 1;
+        }
+
+        /* Style cho các item */
+        .suggestions-dropdown .suggestion-item {
+            padding: 10px 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-bottom: 1px solid #f3f4f6;
+            transition: all 0.15s ease;
+            min-height: 44px;
+        }
+
+        .suggestions-dropdown .suggestion-item:last-child {
+            border-bottom: none;
+            border-radius: 0 0 12px 12px;
+        }
+
+        .suggestions-dropdown .suggestion-item:hover {
+            background: #fef2f2;
+        }
+
+        .suggestions-dropdown .suggestion-item .suggestion-code {
+            font-weight: 700;
+            color: #dc2626;
+            font-size: 0.82rem;
+            min-width: 80px;
+            flex-shrink: 0;
+            background: #fef2f2;
+            padding: 2px 10px;
+            border-radius: 6px;
+            text-align: center;
+        }
+
+        .suggestions-dropdown .suggestion-item .suggestion-name {
+            flex: 1;
+            font-size: 0.9rem;
+            color: #1f2937;
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 250px;
+        }
+
+        .suggestions-dropdown .suggestion-item .suggestion-brand {
+            font-size: 0.75rem;
+            color: #6b7280;
+            background: #f3f4f6;
+            padding: 2px 12px;
+            border-radius: 20px;
+            white-space: nowrap;
+            flex-shrink: 0;
+            font-weight: 500;
+        }
+
+        .suggestions-dropdown .suggestion-item .highlight {
+            color: #dc2626;
+            font-weight: 700;
+            background: #fef2f2;
+            padding: 0 4px;
+            border-radius: 3px;
+        }
+
+        /* Loading và empty state */
+        .suggestions-dropdown .suggestion-empty {
+            padding: 20px;
+            text-align: center;
+            color: #6b7280;
+            font-size: 0.9rem;
+        }
+
+        .suggestions-dropdown .suggestion-loading {
+            padding: 18px;
+            text-align: center;
+            color: #6b7280;
+            font-size: 0.85rem;
+        }
+
+        .suggestions-dropdown .suggestion-loading .spinner-border {
+            width: 1.2rem;
+            height: 1.2rem;
+            margin-right: 10px;
+        }
+
+        /* Scrollbar đẹp hơn */
+        .suggestions-dropdown::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .suggestions-dropdown::-webkit-scrollbar-track {
+            background: #f3f4f6;
+            border-radius: 10px;
+        }
+
+        .suggestions-dropdown::-webkit-scrollbar-thumb {
+            background: #dc2626;
+            border-radius: 10px;
+        }
+
+        .suggestions-dropdown::-webkit-scrollbar-thumb:hover {
+            background: #b91c1c;
+        }
+
+        /* Active item */
+        .suggestion-item.active {
+            background: #fef2f2 !important;
+            border-left: 3px solid #dc2626;
+        }
+
+        .suggestion-item.active .suggestion-name {
+            color: #dc2626;
+        }
+
+        /* Responsive cho dropdown */
+        @media (max-width: 768px) {
+            .suggestions-dropdown {
+                max-height: 360px !important;
+                min-width: 320px !important;
+                max-width: 90vw !important;
+                border-radius: 0 0 10px 10px;
+            }
+
+            .suggestions-dropdown .suggestion-item {
+                padding: 8px 12px;
+                min-height: 40px;
+                gap: 10px;
+            }
+
+            .suggestions-dropdown .suggestion-item .suggestion-code {
+                font-size: 0.75rem;
+                min-width: 65px;
+                padding: 2px 8px;
+            }
+
+            .suggestions-dropdown .suggestion-item .suggestion-name {
+                font-size: 0.85rem;
+                max-width: 150px;
+            }
+
+            .suggestions-dropdown .suggestion-item .suggestion-brand {
+                font-size: 0.68rem;
+                padding: 2px 8px;
+            }
+        }
+
+        @media (max-width: 576px) {
+            .suggestions-dropdown {
+                max-height: 280px !important;
+                min-width: 280px !important;
+                max-width: 95vw !important;
+                border-radius: 0 0 8px 8px;
+            }
+
+            .suggestions-dropdown .suggestion-item {
+                padding: 6px 10px;
+                min-height: 36px;
+                gap: 8px;
+            }
+
+            .suggestions-dropdown .suggestion-item .suggestion-code {
+                font-size: 0.68rem;
+                min-width: 55px;
+                padding: 2px 6px;
+            }
+
+            .suggestions-dropdown .suggestion-item .suggestion-name {
+                font-size: 0.78rem;
+                max-width: 100px;
+            }
+
+            .suggestions-dropdown .suggestion-item .suggestion-brand {
+                font-size: 0.6rem;
+                padding: 2px 6px;
+            }
+        }
     </style>
 </head>
-
 <body>
 <div class="wrapper">
 
@@ -722,17 +900,6 @@
 
             <!-- Toast Container -->
             <div class="toast-container-custom" id="toastContainer"></div>
-
-            <!-- Alerts cũ - chuyển sang toast -->
-            <div th:if="${mess}" class="alert alert-danger alert-dismissible fade show mt-2" role="alert" style="display: none;">
-                <i class="bi bi-exclamation-triangle-fill me-2"></i> <span th:text="${mess}"></span>
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-            </div>
-
-            <div th:if="${successMess}" class="alert alert-success alert-dismissible fade show mt-2" role="alert" style="display: none;">
-                <i class="bi bi-check-circle-fill me-2"></i> <span th:text="${successMess}"></span>
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-            </div>
 
             <!-- Filter Card -->
             <div class="card card-custom mb-4 shadow-sm border-0">
@@ -798,16 +965,33 @@
                                     <option value="false" th:selected="${param.tt != null && param.tt == 'false'}">Ngừng bán</option>
                                 </select>
                             </div>
-
                             <div class="col-lg-3 col-md-6 col-sm-12">
                                 <label class="form-label">
                                     <i class="bi bi-search text-danger me-1"></i>Từ khóa
                                 </label>
-                                <div class="input-group">
-                                    <input type="text" class="form-control" placeholder="Mã hoặc tên sản phẩm..." name="t" th:value="${param.t}">
-                                    <button class="btn btn-danger" type="submit">
-                                        <i class="bi bi-search me-1"></i>Tìm
-                                    </button>
+                                <div class="search-wrapper">
+                                    <div class="input-group">
+                                        <input type="text"
+                                               class="form-control"
+                                               id="searchInput"
+                                               placeholder="Mã hoặc tên sản phẩm..."
+                                               name="t"
+                                               th:value="${param.t}"
+                                               autocomplete="off">
+                                        <button class="btn btn-danger" type="submit" id="searchButton">
+                                            <i class="bi bi-search me-1"></i>Tìm
+                                        </button>
+                                    </div>
+                                    <!-- Dropdown gợi ý -->
+                                    <div class="suggestions-dropdown" id="suggestionsDropdown">
+                                        <div class="suggestion-loading" style="display: none;">
+                                            <div class="spinner-border text-danger spinner-border-sm" role="status">
+                                                <span class="visually-hidden">Loading...</span>
+                                            </div>
+                                            Đang tìm kiếm...
+                                        </div>
+                                        <div id="suggestionsList"></div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -838,12 +1022,12 @@
                         <i class="bi bi-plus-circle"></i>Thêm sản phẩm
                     </a>
                     <a th:href="@{/sanpham/export-excel(
-                        maDanhMuc=${param.maDanhMuc},
-                        tt=${param.tt},
-                        maTH=${param.maTH},
-                        maKG=${param.maKG},
-                        t=${param.t}
-                    )}"
+    maDanhMuc=${param.maDanhMuc != null && !param.maDanhMuc.isEmpty() ? param.maDanhMuc : ''},
+    tt=${param.tt != null && !param.tt.isEmpty() ? param.tt : ''},
+    maTH=${param.maTH != null && !param.maTH.isEmpty() ? param.maTH : ''},
+    maKG=${param.maKG != null && !param.maKG.isEmpty() ? param.maKG : ''},
+    t=${param.t != null && !param.t.isEmpty() ? param.t : ''}
+)}"
                        class="btn-toolbar btn-export"
                        title="Xuất Excel">
                         <i class="bi bi-file-earmark-excel"></i>Xuất Excel
@@ -889,12 +1073,12 @@
                                 <span class="fw-bold" th:text="${c.tongTon}">0</span>
                             </td>
                             <td class="col-trangthai text-center">
-                                    <span th:if="${c.trangThai}" class="badge-active">
-                                        <i class="bi bi-check-circle-fill"></i>Còn bán
-                                    </span>
+                                <span th:if="${c.trangThai}" class="badge-active">
+                                    <i class="bi bi-check-circle-fill"></i>Còn bán
+                                </span>
                                 <span th:if="${!c.trangThai}" class="badge-locked">
-                                        <i class="bi bi-x-circle-fill"></i>Ngừng bán
-                                    </span>
+                                    <i class="bi bi-x-circle-fill"></i>Ngừng bán
+                                </span>
                             </td>
                             <td class="col-hanhdong text-center">
                                 <div class="d-flex align-items-center justify-content-center gap-1">
@@ -913,7 +1097,10 @@
                                     </a>
                                     <!-- Toggle Status -->
                                     <form th:action="@{/sanpham/toggle-status/{id}(id=${c.maSanPham})}"
-                                          method="get" class="m-0 d-flex align-items-center">
+                                          method="get" class="m-0 d-flex align-items-center toggle-status-form"
+                                          data-id="${c.maSanPham}"
+                                          data-name="${c.tenSanPham}"
+                                          data-status="${c.trangThai}">
                                         <input type="hidden" name="status" th:value="${!c.trangThai}">
                                         <input type="hidden" name="page" th:value="${currentPage}">
                                         <input type="hidden" name="maDanhMuc" th:value="${param.maDanhMuc}">
@@ -922,11 +1109,13 @@
                                         <input type="hidden" name="maKG" th:value="${param.maKG}">
                                         <input type="hidden" name="t" th:value="${param.t}">
                                         <div class="form-check form-switch m-0">
-                                            <input class="form-check-input custom-switch"
+                                            <input class="form-check-input custom-switch toggle-switch"
                                                    type="checkbox"
                                                    role="switch"
                                                    th:checked="${c.trangThai}"
-                                                   onchange="this.closest('form').submit();"
+                                                   th:data-id="${c.maSanPham}"
+                                                   th:data-name="${c.tenSanPham}"
+                                                   th:data-status="${c.trangThai}"
                                                    title="Bật/Tắt trạng thái">
                                         </div>
                                     </form>
@@ -1101,11 +1290,11 @@
 
                 </div>
 
-                <div class="modal-footer-custom d-flex gap-2">
+                <div class="modal-footer-custom">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
                         <i class="bi bi-x-circle me-1"></i>Hủy
                     </button>
-                    <button type="submit" class="btn" style="background: #c92327; color: white;" onclick="showToast('Đang cập nhật sản phẩm...', 'warning')">
+                    <button type="submit" class="btn" style="background: #c92327; color: white;">
                         <i class="bi bi-save me-1"></i>Lưu thay đổi
                     </button>
                 </div>
@@ -1115,7 +1304,46 @@
     </div>
 </div>
 
-<!-- Scripts -->
+<!-- ===== MODAL CONFIRM CHUNG ===== -->
+<div class="modal fade" id="confirmActionModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 20px; overflow: hidden;">
+            <div class="modal-header" style="background: linear-gradient(135deg, #c92327 0%, #a01a1e 100%); border: none; padding: 16px 24px;">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="rounded-circle bg-white bg-opacity-25 p-2" style="width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;">
+                        <i class="bi bi-exclamation-triangle-fill" style="font-size: 1.2rem; color: white;"></i>
+                    </div>
+                    <div>
+                        <h5 class="modal-title fw-bold text-white" id="confirmActionTitle" style="font-size: 1rem;">Xác nhận</h5>
+                        <small class="text-white-50" id="confirmActionSubtitle">Vui lòng xác nhận hành động</small>
+                    </div>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body p-4" style="background: #f8f9fa;">
+                <div class="text-center">
+                    <div class="confirm-icon-wrapper warning" id="confirmActionIcon">
+                        <i class="bi bi-exclamation-triangle-fill"></i>
+                    </div>
+                    <h5 class="fw-bold text-dark" id="confirmActionMessage">Bạn có chắc chắn muốn thực hiện hành động này?</h5>
+                    <p class="text-muted small" id="confirmActionDescription">Hành động này có thể không thể hoàn tác.</p>
+                    <div class="mt-2" id="confirmActionExtra" style="display: none;"></div>
+                </div>
+            </div>
+
+            <div class="modal-footer border-0" style="background: white; padding: 12px 24px;">
+                <button type="button" class="btn btn-outline-secondary px-4 py-2 fw-semibold" data-bs-dismiss="modal" style="border-radius: 10px; font-size: 0.9rem;">
+                    <i class="bi bi-x-circle me-1"></i>Hủy bỏ
+                </button>
+                <button type="button" class="btn px-4 py-2 fw-semibold" id="confirmActionBtn" style="background: #c92327; color: white; border-radius: 10px; transition: all 0.3s; font-size: 0.9rem;">
+                    <i class="bi bi-check-circle-fill me-1"></i>Xác nhận
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Scripts -->
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
@@ -1172,17 +1400,121 @@
         }, 5000);
     }
 
+    // ===== SHOW CONFIRM MODAL =====
+    function showConfirmModal(options) {
+        return new Promise((resolve) => {
+            var icon = document.getElementById('confirmActionIcon');
+            var title = document.getElementById('confirmActionTitle');
+            var subtitle = document.getElementById('confirmActionSubtitle');
+            var message = document.getElementById('confirmActionMessage');
+            var description = document.getElementById('confirmActionDescription');
+            var extra = document.getElementById('confirmActionExtra');
+            var btn = document.getElementById('confirmActionBtn');
+
+            // Set icon
+            var iconType = options.icon || 'warning';
+            var iconClass = options.iconClass || 'bi-exclamation-triangle-fill';
+            icon.className = 'confirm-icon-wrapper ' + iconType;
+            icon.innerHTML = '<i class="bi ' + iconClass + '"></i>';
+
+            // Set text - dùng textContent cho an toàn
+            title.textContent = options.title || 'Xác nhận';
+            subtitle.textContent = options.subtitle || 'Vui lòng xác nhận hành động';
+
+            // Xử lý message với **text** để in đậm
+            message.innerHTML = '';
+            var msgText = options.message || 'Bạn có chắc chắn muốn thực hiện hành động này?';
+            var parts = msgText.split(/\*\*(.*?)\*\*/g);
+
+            for (var i = 0; i < parts.length; i++) {
+                if (i % 2 === 1) {
+                    var strong = document.createElement('strong');
+                    strong.textContent = parts[i];
+                    message.appendChild(strong);
+                } else {
+                    if (parts[i]) {
+                        var textNode = document.createTextNode(parts[i]);
+                        message.appendChild(textNode);
+                    }
+                }
+            }
+
+            description.textContent = options.description || 'Hành động này có thể không thể hoàn tác.';
+
+            // Extra content
+            if (options.extra) {
+                extra.style.display = 'block';
+                extra.innerHTML = options.extra;
+            } else {
+                extra.style.display = 'none';
+            }
+
+            // Button
+            btn.innerHTML = options.btnText || '<i class="bi bi-check-circle-fill me-1"></i>Xác nhận';
+            btn.className = 'btn px-4 py-2 fw-semibold ' + (options.btnClass || 'btn-danger');
+            btn.style.borderRadius = '10px';
+            btn.style.transition = 'all 0.3s';
+
+            // Xử lý nút xác nhận
+            var newBtn = btn.cloneNode(true);
+            btn.parentNode.replaceChild(newBtn, btn);
+
+            newBtn.addEventListener('click', function() {
+                var modal = bootstrap.Modal.getInstance(document.getElementById('confirmActionModal'));
+                modal.hide();
+                resolve(true);
+            });
+
+            // Xử lý đóng modal
+            var modalElement = document.getElementById('confirmActionModal');
+            var handleHidden = function() {
+                resolve(false);
+                modalElement.removeEventListener('hidden.bs.modal', handleHidden);
+            };
+            modalElement.addEventListener('hidden.bs.modal', handleHidden);
+
+            // Hiển thị modal
+            var modal = new bootstrap.Modal(modalElement);
+            modal.show();
+        });
+    }
+
+    // ===== TOGGLE STATUS - CÓ CONFIRM =====
     document.addEventListener('DOMContentLoaded', function() {
-        document.querySelectorAll('.custom-switch').forEach(function(switchEl) {
-            switchEl.addEventListener('change', function() {
+        // Xử lý toggle switch với confirm
+        document.querySelectorAll('.toggle-switch').forEach(function(switchEl) {
+            switchEl.addEventListener('change', function(e) {
+                e.preventDefault();
+
                 var isChecked = this.checked;
-                var message = isChecked ? 'Đã bật sản phẩm!' : 'Đã tắt sản phẩm!';
-                sessionStorage.setItem('toastMessage', message);
-                sessionStorage.setItem('toastType', 'success');
+                var id = this.getAttribute('data-id');
+                var name = this.getAttribute('data-name') || id;
+                var form = this.closest('.toggle-status-form');
+                var originalChecked = !isChecked;
+
+                showConfirmModal({
+                    icon: isChecked ? 'success' : 'warning',
+                    iconClass: isChecked ? 'bi-check-circle-fill' : 'bi-slash-circle-fill',
+                    title: isChecked ? 'Xác nhận bật sản phẩm' : 'Xác nhận tắt sản phẩm',
+                    subtitle: isChecked ? 'Sản phẩm sẽ được bật' : 'Sản phẩm sẽ được tắt',
+                    message: 'Bạn có chắc chắn muốn ' + (isChecked ? 'bật' : 'tắt') + ' sản phẩm **"' + name + '"**?',
+                    description: 'Trạng thái sẽ chuyển thành "' + (isChecked ? 'Còn bán' : 'Ngừng bán') + '"',
+                    btnText: isChecked ? '<i class="bi bi-check-circle-fill me-1"></i>Xác nhận bật' : '<i class="bi bi-slash-circle-fill me-1"></i>Xác nhận tắt',
+                    btnClass: isChecked ? 'btn-success' : 'btn-danger',
+                    extra: '<div class="alert alert-info mb-0 text-start"><i class="bi bi-info-circle me-1"></i>Mã sản phẩm: <strong>' + id + '</strong></div>'
+                }).then(function(confirmed) {
+                    if (confirmed) {
+                        form.submit();
+                    } else {
+                        switchEl.checked = originalChecked;
+                    }
+                });
             });
         });
+    });
 
-        // Hiển thị toast từ sessionStorage
+    // Xử lý message từ sessionStorage
+    document.addEventListener('DOMContentLoaded', function() {
         var message = sessionStorage.getItem('toastMessage');
         var type = sessionStorage.getItem('toastType');
         if (message) {
@@ -1190,6 +1522,217 @@
             sessionStorage.removeItem('toastMessage');
             sessionStorage.removeItem('toastType');
         }
+    });
+
+    // ===== SEARCH SUGGESTIONS - FIXED POSITION =====
+    document.addEventListener('DOMContentLoaded', function() {
+        const searchInput = document.getElementById('searchInput');
+        const suggestionsDropdown = document.getElementById('suggestionsDropdown');
+        const suggestionsList = document.getElementById('suggestionsList');
+        const loadingEl = document.querySelector('.suggestion-loading');
+        const filterForm = document.getElementById('filterForm');
+
+        if (!searchInput || !suggestionsDropdown || !suggestionsList) {
+            console.error('Không tìm thấy element cần thiết!');
+            return;
+        }
+
+        let debounceTimer = null;
+        let currentRequest = null;
+
+        // Hàm cập nhật vị trí dropdown
+        function updateDropdownPosition() {
+            const rect = searchInput.getBoundingClientRect();
+            const dropdownWidth = Math.min(rect.width, 550);
+
+            suggestionsDropdown.style.left = rect.left + 'px';
+            suggestionsDropdown.style.top = (rect.bottom + 4) + 'px';
+            suggestionsDropdown.style.width = dropdownWidth + 'px';
+            suggestionsDropdown.style.minWidth = Math.min(rect.width, 380) + 'px';
+            suggestionsDropdown.style.maxWidth = '550px';
+        }
+
+        // Hàm highlight text
+        function highlightText(text, keyword) {
+            if (!keyword || !text) return text;
+            const regex = new RegExp('(' + keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi');
+            return text.replace(regex, '<span class="highlight">$1</span>');
+        }
+
+        // Hàm hiển thị gợi ý
+        function showSuggestions(data, keyword) {
+            suggestionsList.innerHTML = '';
+
+            if (!data || data.length === 0) {
+                suggestionsList.innerHTML = `
+                <div class="suggestion-empty">
+                    <i class="bi bi-search me-1"></i>
+                    Không tìm thấy sản phẩm nào cho "<strong>${keyword}</strong>"
+                </div>
+            `;
+                suggestionsDropdown.classList.add('show');
+                updateDropdownPosition();
+                return;
+            }
+
+            const maxDisplay = 20;
+            const displayData = data.slice(0, maxDisplay);
+
+            displayData.forEach((item) => {
+                const div = document.createElement('div');
+                div.className = 'suggestion-item';
+
+                const highlightedName = highlightText(item.tenSanPham, keyword);
+                const highlightedCode = highlightText(item.maSanPham, keyword);
+
+                div.innerHTML = `
+                <span class="suggestion-code">${highlightedCode}</span>
+                <span class="suggestion-name" title="${item.tenSanPham}">${highlightedName}</span>
+                <span class="suggestion-brand">${item.tenThuongHieu || 'Chưa có thương hiệu'}</span>
+            `;
+
+                div.addEventListener('click', function() {
+                    searchInput.value = item.tenSanPham;
+                    suggestionsDropdown.classList.remove('show');
+                    filterForm.submit();
+                });
+
+                div.addEventListener('mousedown', function(e) {
+                    e.preventDefault();
+                });
+
+                suggestionsList.appendChild(div);
+            });
+
+            const totalItems = data.length;
+            const countDiv = document.createElement('div');
+            countDiv.className = 'suggestion-item';
+            countDiv.style.background = '#f8f9fa';
+            countDiv.style.justifyContent = 'center';
+            countDiv.style.color = '#6b7280';
+            countDiv.style.fontSize = '0.8rem';
+            countDiv.style.cursor = 'default';
+            countDiv.style.borderBottom = 'none';
+            countDiv.style.fontWeight = '500';
+            countDiv.style.padding = '8px 18px';
+
+            if (totalItems > maxDisplay) {
+                countDiv.innerHTML = `
+                <i class="bi bi-list-ul me-1"></i>
+                Hiển thị <strong>${maxDisplay}</strong> / <strong>${totalItems}</strong> sản phẩm
+            `;
+            } else {
+                countDiv.innerHTML = `
+                <i class="bi bi-list-ul me-1"></i>
+                Tìm thấy <strong>${totalItems}</strong> sản phẩm
+            `;
+            }
+            suggestionsList.appendChild(countDiv);
+
+            suggestionsDropdown.classList.add('show');
+            updateDropdownPosition();
+            suggestionsDropdown.scrollTop = 0;
+        }
+
+        // Hàm tìm kiếm gợi ý
+        function fetchSuggestions(keyword) {
+            if (!keyword || keyword.trim().length < 1) {
+                suggestionsDropdown.classList.remove('show');
+                return;
+            }
+
+            loadingEl.style.display = 'block';
+            suggestionsList.innerHTML = '';
+            suggestionsDropdown.classList.add('show');
+            updateDropdownPosition();
+
+            if (currentRequest) {
+                currentRequest.abort();
+            }
+
+            currentRequest = new XMLHttpRequest();
+            const url = `/sanpham/api/search-suggestions?q=${encodeURIComponent(keyword.trim())}`;
+
+            currentRequest.open('GET', url, true);
+            currentRequest.setRequestHeader('Content-Type', 'application/json');
+
+            currentRequest.onload = function() {
+                loadingEl.style.display = 'none';
+                if (currentRequest.status === 200) {
+                    try {
+                        const data = JSON.parse(currentRequest.responseText);
+                        showSuggestions(data, keyword.trim());
+                    } catch (e) {
+                        console.error('Parse error:', e);
+                    }
+                } else {
+                    suggestionsDropdown.classList.remove('show');
+                }
+                currentRequest = null;
+            };
+
+            currentRequest.onerror = function() {
+                loadingEl.style.display = 'none';
+                suggestionsDropdown.classList.remove('show');
+                currentRequest = null;
+            };
+
+            currentRequest.send();
+        }
+
+        // Xử lý input
+        searchInput.addEventListener('input', function() {
+            const keyword = this.value;
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(function() {
+                fetchSuggestions(keyword);
+            }, 300);
+        });
+
+        searchInput.addEventListener('focus', function() {
+            if (this.value && this.value.trim().length >= 1) {
+                fetchSuggestions(this.value);
+            }
+        });
+
+        searchInput.addEventListener('blur', function() {
+            setTimeout(function() {
+                suggestionsDropdown.classList.remove('show');
+            }, 300);
+        });
+
+        // Xử lý phím
+        searchInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                suggestionsDropdown.classList.remove('show');
+                filterForm.submit();
+            }
+
+            if (e.key === 'Escape') {
+                suggestionsDropdown.classList.remove('show');
+            }
+        });
+
+        // Đóng dropdown khi click ra ngoài
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('.search-wrapper')) {
+                suggestionsDropdown.classList.remove('show');
+            }
+        });
+
+        // Cập nhật vị trí khi resize hoặc scroll
+        window.addEventListener('resize', function() {
+            if (suggestionsDropdown.classList.contains('show')) {
+                updateDropdownPosition();
+            }
+        });
+
+        window.addEventListener('scroll', function() {
+            if (suggestionsDropdown.classList.contains('show')) {
+                updateDropdownPosition();
+            }
+        });
     });
 </script>
 </body>

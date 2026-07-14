@@ -61,6 +61,7 @@ public interface SanPhamRepository extends JpaRepository<SanPham, String> {
 
     long countByTrangThai(boolean trangThai);
 
+
     @Query("SELECT DISTINCT sp FROM SanPham sp " +
             "LEFT JOIN sp.danhMucSanPham dm " +
             "LEFT JOIN sp.thuongHieu th " +
@@ -78,4 +79,14 @@ public interface SanPhamRepository extends JpaRepository<SanPham, String> {
                                      @Param("maTH") String maTH,
                                      @Param("maKG") String maKG,
                                      @Param("t") String t);
+
+    // Trong SanPhamRepository
+    @Query("SELECT sp FROM SanPham sp " +
+            "LEFT JOIN FETCH sp.thuongHieu " +
+            "WHERE LOWER(sp.tenSanPham) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
+            "OR LOWER(sp.maSanPham) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
+            "ORDER BY sp.ngayTao DESC")
+    List<SanPham> findTop10ByTenSanPhamContainingOrMaSanPhamContaining(
+            @Param("keyword") String keyword
+    );
 }

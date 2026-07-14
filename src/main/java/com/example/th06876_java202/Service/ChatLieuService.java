@@ -39,7 +39,7 @@ public class ChatLieuService {
         String code;
         boolean exists;
         do {
-            int randomNumber = 1000 + random.nextInt(9000); // Tạo số từ 1000-9999
+            int randomNumber = 1000 + random.nextInt(9000);
             code = "CL" + randomNumber;
             exists = chatLieuRepository.existsById(code);
         } while (exists);
@@ -47,21 +47,14 @@ public class ChatLieuService {
     }
 
     /**
-     * Chuẩn hóa tên: loại bỏ khoảng trắng thừa
-     * - Xóa khoảng trắng đầu và cuối
-     * - Giữa các từ chỉ 1 khoảng trắng
-     * - Viết hoa chữ cái đầu mỗi từ
+     * Chuẩn hóa tên: loại bỏ khoảng trắng thừa, viết hoa chữ cái đầu mỗi từ
      */
     public String normalizeTenChatLieu(String ten) {
         if (ten == null) return "";
 
-        // 1. Xóa khoảng trắng đầu và cuối
         ten = ten.trim();
-
-        // 2. Giữa các từ chỉ 1 khoảng trắng
         ten = ten.replaceAll("\\s+", " ");
 
-        // 3. Viết hoa chữ cái đầu mỗi từ
         String[] words = ten.split(" ");
         StringBuilder result = new StringBuilder();
         for (String word : words) {
@@ -79,9 +72,7 @@ public class ChatLieuService {
      */
     private String normalizeForCompare(String ten) {
         if (ten == null) return "";
-        // 1. Xóa khoảng trắng đầu và cuối
         ten = ten.trim();
-        // 2. Giữa các từ chỉ 1 khoảng trắng
         ten = ten.replaceAll("\\s+", " ");
         return ten;
     }
@@ -90,8 +81,6 @@ public class ChatLieuService {
         if (tenChatLieu == null) return false;
 
         String normalizedInput = normalizeForCompare(tenChatLieu);
-
-        // Lấy tất cả chất liệu và kiểm tra từng cái
         List<ChatLieu> all = chatLieuRepository.findAll();
         for (ChatLieu cl : all) {
             String existingName = normalizeForCompare(cl.getTenChatLieu());
@@ -114,5 +103,65 @@ public class ChatLieuService {
 
     public Page<ChatLieu> getallpage(Pageable pageable) {
         return chatLieuRepository.findAllByOrderByNgayTaoDesc(pageable);
+    }
+
+    // ===== THÊM CÁC METHOD MỚI =====
+
+    /**
+     * Tìm kiếm và lọc kết hợp từ khóa và trạng thái
+     */
+    public Page<ChatLieu> searchAndFilter(String keyword, Boolean trangThai, Pageable pageable) {
+        if (keyword != null && !keyword.isEmpty() && trangThai != null) {
+            return chatLieuRepository.findByMaChatLieuContainingOrTenChatLieuContainingAndTrangThai(
+                    keyword, keyword, trangThai, pageable
+            );
+        } else if (keyword != null && !keyword.isEmpty()) {
+            return chatLieuRepository.findByMaChatLieuContainingOrTenChatLieuContaining(
+                    keyword, keyword, pageable
+            );
+        } else if (trangThai != null) {
+            return chatLieuRepository.findByTrangThai(trangThai, pageable);
+        } else {
+            return chatLieuRepository.findAllByOrderByNgayTaoDesc(pageable);
+        }
+    }
+
+    /**
+     * Gợi ý tìm kiếm - lấy tối đa 20 kết quả
+     */
+    public List<ChatLieu> searchSuggestions(String keyword) {
+        if (keyword == null || keyword.trim().isEmpty()) {
+            return List.of();
+        }
+        String searchTerm = keyword.trim();
+        return chatLieuRepository.findTop20ByMaChatLieuContainingOrTenChatLieuContainingOrderByTenChatLieuAsc(
+                searchTerm, searchTerm
+        );
+    }
+
+    /**
+     * Đếm số lượng theo trạng thái
+     */
+    public long countByTrangThai(boolean trangThai) {
+        return chatLieuRepository.countByTrangThai(trangThai);
+    }
+
+    /**
+     * Tìm tất cả theo từ khóa và trạng thái (không phân trang) - Dùng cho export Excel
+     */
+    public List<ChatLieu> searchAll(String keyword, Boolean trangThai) {
+        if (keyword != null && !keyword.isEmpty() && trangThai != null) {
+            return chatLieuRepository.findByMaChatLieuContainingOrTenChatLieuContainingAndTrangThai(
+                    keyword, keyword, trangThai
+            );
+        } else if (keyword != null && !keyword.isEmpty()) {
+            return chatLieuRepository.findByMaChatLieuContainingOrTenChatLieuContaining(
+                    keyword, keyword
+            );
+        } else if (trangThai != null) {
+            return chatLieuRepository.findByTrangThai(trangThai);
+        } else {
+            return chatLieuRepository.findAll();
+        }
     }
 }

@@ -54,12 +54,47 @@ public class SanPhamService {
         return sanPhamRepository.searchSanPham(maDanhMuc, tt, maTH, maKG, keyword, pageable);
     }
 
-    // ===== TÌM KIẾM SẢN PHẨM (KHÔNG PHÂN TRANG) =====
     public List<SanPham> findAllWithFilters(String maDanhMuc, Boolean tt, String maTH, String maKG, String t) {
-        String keyword = (t == null || t.trim().isEmpty()) ? null : t.trim();
-        return sanPhamRepository.findAllWithFilters(maDanhMuc, tt, maTH, maKG, keyword);
-    }
+        System.out.println("=== findAllWithFilters ===");
+        System.out.println("maDanhMuc: '" + maDanhMuc + "'");
+        System.out.println("tt: " + tt);
+        System.out.println("maTH: '" + maTH + "'");
+        System.out.println("maKG: '" + maKG + "'");
+        System.out.println("t: '" + t + "'");
 
+        String keyword = (t == null || t.trim().isEmpty()) ? null : t.trim();
+        System.out.println("keyword sau khi xử lý: " + keyword);
+
+        List<SanPham> result = sanPhamRepository.findAllWithFilters(
+                maDanhMuc,
+                tt,
+                maTH,
+                maKG,
+                keyword
+        );
+
+        System.out.println("Kết quả tìm thấy: " + (result != null ? result.size() : 0));
+
+        if (result != null && !result.isEmpty()) {
+            for (SanPham sp : result) {
+                System.out.println("  - " + sp.getMaSanPham() + ": " + sp.getTenSanPham());
+            }
+        } else {
+            System.out.println("⚠️ Không tìm thấy sản phẩm nào!");
+
+            // Thử lấy tất cả sản phẩm để kiểm tra
+            System.out.println("Thử lấy tất cả sản phẩm...");
+            List<SanPham> all = sanPhamRepository.findAll();
+            System.out.println("Tổng số sản phẩm trong DB: " + (all != null ? all.size() : 0));
+            if (all != null && !all.isEmpty()) {
+                for (SanPham sp : all) {
+                    System.out.println("  - " + sp.getMaSanPham() + ": " + sp.getTenSanPham());
+                }
+            }
+        }
+
+        return result;
+    }
     // ===== LƯU SẢN PHẨM =====
     public SanPham save(SanPham sanPham) {
         return sanPhamRepository.save(sanPham);
@@ -89,5 +124,9 @@ public class SanPhamService {
     // ===== ĐẾM SỐ LƯỢNG THEO TRẠNG THÁI =====
     public long countByTrangThai(boolean trangThai) {
         return sanPhamRepository.countByTrangThai(trangThai);
+    }
+
+    public List<SanPham> findTop10ByTenSanPhamContainingOrMaSanPhamContaining(String keyword) {
+        return sanPhamRepository.findTop10ByTenSanPhamContainingOrMaSanPhamContaining(keyword);
     }
 }

@@ -2,39 +2,71 @@ package com.example.th06876_java202.Controller;
 
 import com.example.th06876_java202.Entity.DanhMucSanPham;
 import com.example.th06876_java202.Service.DanhMucSanPhamService;
+import com.example.th06876_java202.Service.ExcelExportService;
 import jakarta.validation.Valid;
+import org.springframework.core.io.InputStreamResource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.Errors;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
 @Controller
 @RequestMapping("/danhmucsp")
 public class DanhMucSanPhamController {
 
     private final DanhMucSanPhamService danhMucSanPhamService;
+    private final ExcelExportService excelExportService;
 
-    public DanhMucSanPhamController(DanhMucSanPhamService danhMucSanPhamService) {
+    public DanhMucSanPhamController(DanhMucSanPhamService danhMucSanPhamService,
+                                    ExcelExportService excelExportService) {
         this.danhMucSanPhamService = danhMucSanPhamService;
+        this.excelExportService = excelExportService;
     }
 
     @GetMapping("/index")
     public String index(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "5") int size,
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String trangThai,
             Model model) {
 
-        Page<DanhMucSanPham> pageData = danhMucSanPhamService.getallpage(PageRequest.of(page, size));
+        Boolean status = null;
+        if (trangThai != null && !trangThai.isEmpty()) {
+            status = Boolean.parseBoolean(trangThai);
+        }
+
+        Page<DanhMucSanPham> pageData = danhMucSanPhamService.searchAndFilter(
+                keyword,
+                status,
+                PageRequest.of(page, size)
+        );
+
+        long totalActive = danhMucSanPhamService.countByTrangThai(true);
+        long totalInactive = danhMucSanPhamService.countByTrangThai(false);
 
         model.addAttribute("listdmsp", pageData.getContent());
         model.addAttribute("currentPage", page);
         model.addAttribute("totalPages", pageData.getTotalPages());
         model.addAttribute("totalItems", pageData.getTotalElements());
+        model.addAttribute("totalActive", totalActive);
+        model.addAttribute("totalInactive", totalInactive);
 
-        // Tạo mã tự động khi vào index
         String generatedCode = danhMucSanPhamService.generateMaDanhMuc();
 
         if (!model.containsAttribute("danhmuc")) {
@@ -51,33 +83,162 @@ public class DanhMucSanPhamController {
         return "danhmucsp/index";
     }
 
-    @GetMapping("/edit/{id}")
-    public String edit(@PathVariable("id") String id, Model model) {
-        DanhMucSanPham dmsp = danhMucSanPhamService.findById(id).orElse(null);
-        model.addAttribute("danhmuc", dmsp);
+    // ===== API TÌM KIẾM AJAX (KHÔNG RELOAD) =====
+    @GetMapping("/api/search")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> searchAjax(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String trangThai,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "5") int size) {
 
-        Page<DanhMucSanPham> pageData = danhMucSanPhamService.getallpage(PageRequest.of(0, 5));
-        model.addAttribute("listdmsp", pageData.getContent());
-        model.addAttribute("currentPage", 0);
-        model.addAttribute("totalPages", pageData.getTotalPages());
-        model.addAttribute("totalItems", pageData.getTotalElements());
+        Boolean status = null;
+        if (trangThai != null && !trangThai.isEmpty()) {
+            status = Boolean.parseBoolean(trangThai);
+        }
 
-        return "danhmucsp/index";
+        Page<DanhMucSanPham> pageData = danhMucSanPhamService.searchAndFilter(
+                keyword,
+                status,
+                PageRequest.of(page, size)
+        );
+
+        long totalActive = danhMucSanPhamService.countByTrangThai(true);
+        long totalInactive = danhMucSanPhamService.countByTrangThai(false);
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("success", true);
+        response.put("listdmsp", pageData.getContent());
+        response.put("currentPage", page);
+        response.put("totalPages", pageData.getTotalPages());
+        response.put("totalItems", pageData.getTotalElements());
+        response.put("totalActive", totalActive);
+        response.put("totalInactive", totalInactive);
+
+        return ResponseEntity.ok(response);
     }
 
+    // ===== API TẠO MÃ TỰ ĐỘNG =====
+    @GetMapping("/api/generate-code")
+    @ResponseBody
+    public ResponseEntity<Map<String, String>> generateCode() {
+        Map<String, String> response = new HashMap<>();
+        response.put("code", danhMucSanPhamService.generateMaDanhMuc());
+        return ResponseEntity.ok(response);
+    }
+
+    // ===== API TOGGLE STATUS BẰNG AJAX =====
+    @PostMapping("/api/toggle-status/{id}")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> toggleStatusAjax(@PathVariable("id") String id,
+                                                                CsrfToken csrfToken) {
+        Map<String, Object> response = new HashMap<>();
+
+        try {
+            DanhMucSanPham dm = danhMucSanPhamService.doiTrangThai(id);
+            if (dm != null) {
+                String message = dm.isTrangThai()
+                        ? "Đã kích hoạt danh mục '" + dm.getTenDanhMuc() + "' thành công!"
+                        : "Đã ngừng hoạt động danh mục '" + dm.getTenDanhMuc() + "' thành công!";
+                response.put("success", true);
+                response.put("message", message);
+                response.put("trangThai", dm.isTrangThai());
+                response.put("tenDanhMuc", dm.getTenDanhMuc());
+                response.put("maDanhMuc", dm.getMaDanhMuc());
+                return ResponseEntity.ok(response);
+            } else {
+                response.put("success", false);
+                response.put("message", "Không tìm thấy danh mục!");
+                return ResponseEntity.badRequest().body(response);
+            }
+        } catch (Exception e) {
+            response.put("success", false);
+            response.put("message", "Lỗi: " + e.getMessage());
+            return ResponseEntity.badRequest().body(response);
+        }
+    }
+
+    // ===== API THÊM DANH MỤC BẰNG AJAX =====
+    @PostMapping("/add-ajax")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> addAjax(@RequestBody DanhMucSanPham danhMuc) {
+        Map<String, Object> response = new HashMap<>();
+
+        try {
+            if (danhMuc.getTenDanhMuc() == null || danhMuc.getTenDanhMuc().trim().isEmpty()) {
+                response.put("success", false);
+                response.put("message", "Tên danh mục không được để trống!");
+                return ResponseEntity.badRequest().body(response);
+            }
+
+            String normalizedTen = danhMucSanPhamService.normalizeTenDanhMuc(danhMuc.getTenDanhMuc());
+            danhMuc.setTenDanhMuc(normalizedTen);
+
+            if (danhMucSanPhamService.existsByTenDanhMuc(danhMuc.getTenDanhMuc())) {
+                response.put("success", false);
+                response.put("message", "Danh mục '" + danhMuc.getTenDanhMuc() + "' đã tồn tại!");
+                return ResponseEntity.badRequest().body(response);
+            }
+
+            if (danhMuc.getMaDanhMuc() == null || danhMuc.getMaDanhMuc().isEmpty()) {
+                String newCode = danhMucSanPhamService.generateMaDanhMuc();
+                danhMuc.setMaDanhMuc(newCode);
+            }
+
+            danhMuc.setTrangThai(true);
+            DanhMucSanPham saved = danhMucSanPhamService.them(danhMuc);
+
+            response.put("success", true);
+            response.put("message", "Thêm danh mục '" + saved.getTenDanhMuc() + "' (mã: " + saved.getMaDanhMuc() + ") thành công!");
+            response.put("data", saved);
+            return ResponseEntity.ok(response);
+
+        } catch (Exception e) {
+            response.put("success", false);
+            response.put("message", "Lỗi: " + e.getMessage());
+            return ResponseEntity.badRequest().body(response);
+        }
+    }
+
+    // ===== EXPORT EXCEL =====
+    @GetMapping("/export-excel")
+    public ResponseEntity<InputStreamResource> exportExcel(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String trangThai) throws IOException {
+
+        Boolean status = null;
+        if (trangThai != null && !trangThai.isEmpty()) {
+            status = Boolean.parseBoolean(trangThai);
+        }
+
+        List<DanhMucSanPham> list = danhMucSanPhamService.searchAll(keyword, status);
+        ByteArrayInputStream excelStream = excelExportService.exportDanhMucToExcel(list);
+
+        if (excelStream == null) {
+            throw new IOException("Không thể tạo file Excel");
+        }
+
+        String fileName = "Danh_sach_danh_muc_" +
+                LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")) + ".xlsx";
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+        headers.setContentDispositionFormData("attachment", fileName);
+
+        return ResponseEntity.ok()
+                .headers(headers)
+                .body(new InputStreamResource(excelStream));
+    }
+
+    // ===== THÊM MỚI (FORM TRUYỀN THỐNG - GIỮ LẠI ĐỂ TƯƠNG THÍCH) =====
     @PostMapping("/add")
     public String add(@ModelAttribute("danhmuc") @Valid DanhMucSanPham dmsp,
                       Errors errors,
                       Model model,
                       RedirectAttributes redirectAttributes) {
 
-        // Chuẩn hóa tên
         String normalizedTen = danhMucSanPhamService.normalizeTenDanhMuc(dmsp.getTenDanhMuc());
         dmsp.setTenDanhMuc(normalizedTen);
-
-        System.out.println("=== ADD DANH MUC ===");
-        System.out.println("Ten: " + dmsp.getTenDanhMuc());
-        System.out.println("Errors: " + errors.hasErrors());
 
         if (errors.hasErrors()) {
             String newCode = danhMucSanPhamService.generateMaDanhMuc();
@@ -92,13 +253,11 @@ public class DanhMucSanPhamController {
             return "danhmucsp/index";
         }
 
-        // Kiểm tra tên đã tồn tại
         if (danhMucSanPhamService.existsByTenDanhMuc(dmsp.getTenDanhMuc())) {
             String newCode = danhMucSanPhamService.generateMaDanhMuc();
             dmsp.setMaDanhMuc(newCode);
 
-            System.out.println(" Tên đã tồn tại: " + dmsp.getTenDanhMuc());
-            redirectAttributes.addFlashAttribute("mess", " Danh mục '" + dmsp.getTenDanhMuc() + "' đã tồn tại!");
+            redirectAttributes.addFlashAttribute("mess", "Danh mục '" + dmsp.getTenDanhMuc() + "' đã tồn tại!");
             redirectAttributes.addFlashAttribute("danhmuc", dmsp);
             return "redirect:/danhmucsp/index";
         }
@@ -111,9 +270,8 @@ public class DanhMucSanPhamController {
         dmsp.setTrangThai(true);
         danhMucSanPhamService.them(dmsp);
 
-        System.out.println(" Thêm thành công: " + dmsp.getTenDanhMuc());
         redirectAttributes.addFlashAttribute("successMess",
-                " Thêm danh mục '" + dmsp.getTenDanhMuc() + "' (mã: " + dmsp.getMaDanhMuc() + ") thành công!");
+                "Thêm danh mục '" + dmsp.getTenDanhMuc() + "' (mã: " + dmsp.getMaDanhMuc() + ") thành công!");
         return "redirect:/danhmucsp/index";
     }
 
@@ -124,9 +282,9 @@ public class DanhMucSanPhamController {
 
             if (dmsp != null) {
                 if (dmsp.isTrangThai()) {
-                    redirectAttributes.addFlashAttribute("successMess", " Đã kích hoạt danh mục '" + dmsp.getTenDanhMuc() + "'!");
+                    redirectAttributes.addFlashAttribute("successMess", "Đã kích hoạt danh mục '" + dmsp.getTenDanhMuc() + "'!");
                 } else {
-                    redirectAttributes.addFlashAttribute("successMess", " Đã ngừng hoạt động danh mục '" + dmsp.getTenDanhMuc() + "'!");
+                    redirectAttributes.addFlashAttribute("successMess", "Đã ngừng hoạt động danh mục '" + dmsp.getTenDanhMuc() + "'!");
                 }
             } else {
                 redirectAttributes.addFlashAttribute("mess", "Không tìm thấy danh mục sản phẩm!");
@@ -135,5 +293,17 @@ public class DanhMucSanPhamController {
             redirectAttributes.addFlashAttribute("mess", "Cập nhật trạng thái thất bại: " + e.getMessage());
         }
         return "redirect:/danhmucsp/index";
+    }
+
+    // ===== API CHO GỢI Ý TÌM KIẾM =====
+    @GetMapping("/api/search-suggestions")
+    @ResponseBody
+    public ResponseEntity<List<DanhMucSanPham>> searchSuggestions(@RequestParam("q") String keyword) {
+        if (keyword == null || keyword.trim().isEmpty()) {
+            return ResponseEntity.ok(List.of());
+        }
+
+        List<DanhMucSanPham> suggestions = danhMucSanPhamService.searchSuggestions(keyword.trim());
+        return ResponseEntity.ok(suggestions);
     }
 }
