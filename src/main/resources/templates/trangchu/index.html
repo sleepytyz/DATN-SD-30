@@ -27,7 +27,14 @@
             </div>
         </div>
         <div class="fs-hero-art">
-            <div class="fs-hero-shoe"><i class="bi bi-lightning-charge-fill"></i></div>
+            <div class="fs-hero-carousel" id="fsHeroCarousel" aria-label="Ảnh quảng cáo sản phẩm">
+                <div class="fs-hc-track" id="fsHcTrack">
+                    <div class="fs-hc-slide"><img th:src="@{/storefront/img/hero/hero-1.png}" alt="FS Shoes — Bộ sưu tập 2026"></div>
+                    <div class="fs-hc-slide"><img th:src="@{/storefront/img/hero/hero-2.png}" alt="FS Shoes — Flash Sale giảm đến 50%"></div>
+                    <div class="fs-hc-slide"><img th:src="@{/storefront/img/hero/hero-3.png}" alt="FS Shoes — Freeship đơn từ 500K"></div>
+                </div>
+                <div class="fs-hc-dots" id="fsHcDots"></div>
+            </div>
             <div class="fs-hero-chip c1"><i class="bi bi-truck"></i> Freeship đơn từ 500K</div>
             <div class="fs-hero-chip c2"><i class="bi bi-qr-code-scan"></i> Thanh toán VietQR</div>
         </div>
@@ -74,18 +81,6 @@
                th:href="@{/cua-hang/san-pham(danhMuc=${dm.maDanhMuc})}"
                th:text="${dm.tenDanhMuc}">Giày chạy bộ</a>
         </div>
-    </div>
-</section>
-
-<!-- ============ THƯƠNG HIỆU (marquee chạy tự động) ============ -->
-<section class="fs-marquee" th:if="${thuongHieus != null && !thuongHieus.isEmpty()}">
-    <div class="fs-marquee-track">
-        <th:block th:each="lan : ${#numbers.sequence(1,2)}">
-            <a th:each="th : ${thuongHieus}" class="fs-marquee-item"
-               th:href="@{/cua-hang/san-pham(thuongHieu=${th.maThuongHieu})}">
-                <i class="bi bi-award-fill"></i> <span th:text="${th.tenThuongHieu}">NIKE</span>
-            </a>
-        </th:block>
     </div>
 </section>
 
@@ -322,6 +317,52 @@
                 .catch(function () { if (window.fsToast) fsToast('Mã: ' + ma, 'ok'); });
         });
     });
+
+    // Hero carousel: KÉO NGANG để đổi ảnh; tự chuyển sau vài giây; ĐÈ GIỮ để tạm dừng
+    (function () {
+        var track = document.getElementById('fsHcTrack');
+        var khungDots = document.getElementById('fsHcDots');
+        if (!track || !khungDots) return;
+        var soAnh = track.children.length, idx = 0, timer = null, DUNG_MS = 4500;
+        for (var i = 0; i < soAnh; i++) {
+            var d = document.createElement('button');
+            d.type = 'button';
+            d.className = 'fs-hc-dot' + (i === 0 ? ' active' : '');
+            d.dataset.i = i;
+            d.addEventListener('click', function () { toi(+this.dataset.i); henLai(); });
+            khungDots.appendChild(d);
+        }
+        function ve() {
+            track.style.transform = 'translateX(' + (-idx * 100) + '%)';
+            [].forEach.call(khungDots.children, function (d, i) {
+                d.classList.toggle('active', i === idx);
+            });
+        }
+        function toi(i) { idx = (i + soAnh) % soAnh; ve(); }
+        function henLai() { clearInterval(timer); timer = setInterval(function () { toi(idx + 1); }, DUNG_MS); }
+        var keo = false, x0 = 0, dx = 0;
+        track.addEventListener('pointerdown', function (e) {
+            keo = true; x0 = e.clientX; dx = 0;
+            clearInterval(timer);                       // đè giữ = tạm dừng tự chạy
+            track.style.transition = 'none';
+            track.setPointerCapture(e.pointerId);
+        });
+        track.addEventListener('pointermove', function (e) {
+            if (!keo) return;
+            dx = e.clientX - x0;
+            track.style.transform = 'translateX(calc(' + (-idx * 100) + '% + ' + dx + 'px))';
+        });
+        function tha() {
+            if (!keo) return;
+            keo = false; track.style.transition = '';
+            if (dx < -50) idx = (idx + 1) % soAnh;      // kéo sang trái -> ảnh kế
+            else if (dx > 50) idx = (idx - 1 + soAnh) % soAnh;
+            ve(); henLai();
+        }
+        track.addEventListener('pointerup', tha);
+        track.addEventListener('pointercancel', tha);
+        ve(); henLai();
+    })();
 
     // Tab BỘ SƯU TẬP: đổi bảng sản phẩm tức thì, không tải lại trang
     (function () {

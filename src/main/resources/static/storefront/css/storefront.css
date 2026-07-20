@@ -160,7 +160,6 @@ html { scroll-padding-top: calc(var(--fs-header-h, 138px) + 12px); }
     display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; border-bottom: 2.5px solid transparent;
 }
 .fs-nav-inner > a:hover, .fs-nav-drop > a:hover { color: var(--fs-primary); border-bottom-color: var(--fs-primary); }
-.fs-nav-hot { color: var(--fs-primary) !important; }
 .fs-nav-track { margin-left: auto; }
 .fs-nav-drop { position: relative; }
 .fs-nav-menu {
@@ -997,3 +996,51 @@ html { scroll-padding-top: calc(var(--fs-header-h, 138px) + 12px); }
 .fs-tag-sandbox { display: inline-block; margin-left: 7px; padding: 2px 8px; border-radius: 999px;
     background: #eef4ff; color: #175cd3; border: 1px solid #b2ccff;
     font-size: 10px; font-weight: 800; letter-spacing: 1px; vertical-align: 2px; }
+
+
+/* ===== Hero carousel: ảnh quảng cáo kéo ngang + tự chuyển ===== */
+.fs-hero-carousel { position: relative; width: min(440px, 100%); aspect-ratio: 1200 / 930;
+    border-radius: 22px; overflow: hidden; background: #101014; z-index: 2;
+    border: 1px solid rgba(255,255,255,.18); box-shadow: 0 26px 60px rgba(0,0,0,.45);
+    touch-action: pan-y; }
+.fs-hc-track { display: flex; height: 100%; cursor: grab; will-change: transform;
+    transition: transform .45s cubic-bezier(.22,.9,.26,1); }
+.fs-hc-track:active { cursor: grabbing; }
+.fs-hc-slide { flex: 0 0 100%; height: 100%; }
+.fs-hc-slide img { width: 100%; height: 100%; object-fit: cover; display: block;
+    user-select: none; -webkit-user-drag: none; pointer-events: none; }
+.fs-hc-dots { position: absolute; left: 0; right: 0; bottom: 10px;
+    display: flex; justify-content: center; gap: 7px; z-index: 3; }
+.fs-hc-dot { width: 8px; height: 8px; border-radius: 999px; border: 0; padding: 0; cursor: pointer;
+    background: rgba(255,255,255,.45); transition: width .2s, background .2s; }
+.fs-hc-dot.active { width: 22px; background: #fff; }
+@media (max-width: 900px) { .fs-hero-carousel { margin: 18px auto 0; } }
+
+
+/* ===== Màn đăng nhập/đăng ký: CỐ ĐỊNH khung theo màn hình (không trôi/cuộn cả trang) ===== */
+.fs-auth { height: 100vh; min-height: 100vh; overflow: hidden; }
+.fs-auth-brand { height: 100vh; overflow: hidden; position: sticky; top: 0; }
+.fs-auth-form { height: 100vh; overflow-y: auto; align-content: center; }
+@media (max-width: 900px) {
+    .fs-auth { grid-template-columns: 1fr; }
+    .fs-auth-brand { display: none; }   /* điện thoại: chỉ giữ khung form, chiếm trọn màn */
+}
+
+/* Khép khoảng trống nơi từng đặt dải thương hiệu (đã bỏ) */
+.fs-sale { margin-top: 10px; }
+
+/* Slide carousel dùng ảnh sản phẩm nền sáng */
+.fs-hero-carousel { background: #fff; }
+
+/* KHOÁ CỨNG trang đăng nhập/đăng ký: chặn cuộn ở cấp trang (html/body) */
+body.fs-auth-body { height: 100vh; overflow: hidden; margin: 0;
+    padding: 0 !important; }   /* bỏ padding-top 138px dành cho header dính — trang đăng nhập không có header */
+body.fs-auth-body .fs-auth { height: 100vh; }
+/* Khung carousel theo tỷ lệ ảnh sản phẩm người dùng cung cấp (~3:2) */
+.fs-hero-carousel { aspect-ratio: 3 / 2; }
+
+
+/* ===== Nav: highlight Ô ĐANG MỞ (JS gắn class .active theo địa chỉ trang) =====
+   Dùng đúng cơ chế gạch chân border-bottom sẵn có của nav để đồng nhất với hover. */
+.fs-nav-inner > a.active, .fs-nav-drop > a.active {
+    color: var(--fs-primary); font-weight: 800; border-bottom-color: var(--fs-primary); }

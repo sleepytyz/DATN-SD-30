@@ -392,3 +392,28 @@
         }
     });
 })();
+
+
+/* ===== Highlight ô nav của TRANG ĐANG MỞ ===== */
+(function fsNavActive() {
+    var nav = document.querySelector('.fs-nav');
+    if (!nav) return;
+    var duongDan = location.pathname;
+    var truyVan = location.search || '';
+    var links = nav.querySelectorAll('.fs-nav-inner > a, .fs-nav-drop > a');
+    var tot = null, diemTot = -1;
+    links.forEach(function (a) {
+        var href = a.getAttribute('href') || '';
+        if (!href || href.charAt(0) === '#') return;
+        var phan = href.split('?');
+        var path = phan[0], query = phan[1] || '';
+        var khopPath = (path === '/') ? (duongDan === '/')
+            : (duongDan === path || duongDan.indexOf(path + '/') === 0 || duongDan.indexOf(path) === 0);
+        if (!khopPath) return;
+        // Ưu tiên link khớp cả tham số (vd Bán chạy ?sapXep=ban-chay), sau đó tới path dài nhất
+        var diem = path.length + (query && truyVan.indexOf(query) >= 0 ? 1000 : 0);
+        if (query && truyVan.indexOf(query) < 0 && path !== '/') diem -= 1; // link có query không khớp thì lép vế
+        if (diem > diemTot) { diemTot = diem; tot = a; }
+    });
+    if (tot) tot.classList.add('active');
+})();

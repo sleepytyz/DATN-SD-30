@@ -232,13 +232,10 @@ public class ThanhToanController {
         try {
             donHangOnlineService.khachXacNhanChuyenKhoan(hoaDon, kh);
             redirectAttributes.addFlashAttribute("thongBaoThanhToan",
-                    "Cảm ơn bạn! FS Shoes đã ghi nhận chuyển khoản — đơn hàng được XÁC NHẬN và sẽ sớm được giao đi.");
+                    "Đã ghi nhận bạn chuyển khoản — đơn chuyển sang CHỜ XÁC NHẬN. "
+                    + "Cửa hàng sẽ đối soát giao dịch và duyệt đơn trong thời gian sớm nhất.");
         } catch (DatHangException ex) {
-            // Thiếu tồn kho tại thời điểm xác nhận -> ghi nhận thanh toán, chuyển quầy xử lý
-            donHangOnlineService.ghiNhanChuyenKhoanChoXuLy(hoaDon);
-            redirectAttributes.addFlashAttribute("canhBaoThanhToan",
-                    "Đã ghi nhận bạn chuyển khoản. Tuy nhiên: " + ex.getMessage()
-                    + " Đơn được chuyển cho cửa hàng xử lý — nhân viên sẽ liên hệ bạn sớm nhất.");
+            redirectAttributes.addFlashAttribute("canhBaoThanhToan", ex.getMessage());
         }
         return "redirect:/thanh-toan/thanh-cong/" + id;
     }
@@ -313,10 +310,12 @@ public class ThanhToanController {
                     "VNPay xác nhận thanh toán THÀNH CÔNG (GD " + p.getOrDefault("vnp_TransactionNo", "-")
                     + ") — đơn hàng đã chuyển sang ĐÃ XÁC NHẬN và sẽ sớm được giao.");
         } catch (DatHangException ex) {
-            donHangOnlineService.ghiNhanChuyenKhoanChoXuLy(hoaDon);
-            ra.addFlashAttribute("canhBaoThanhToan",
-                    "Đã nhận thanh toán VNPay. Tuy nhiên: " + ex.getMessage()
-                    + " Đơn được chuyển cho cửa hàng xử lý — nhân viên sẽ liên hệ bạn sớm nhất.");
+            // Hết hàng đúng lúc thanh toán (khách khác đã mua hết) -> HUỶ đơn + báo lỗi rõ ràng
+            donHangOnlineService.huyDonHetHangSauThanhToan(hoaDon);
+            ra.addFlashAttribute("loiThanhToan",
+                    "ĐẶT HÀNG KHÔNG THÀNH CÔNG: " + ex.getMessage()
+                    + " Sản phẩm đã được khách khác mua hết trong lúc bạn thanh toán nên đơn đã bị HUỶ. "
+                    + "(Môi trường sandbox không trừ tiền thật; ở môi trường thật, giao dịch VNPay này sẽ được hoàn tiền.)");
         }
         return ve;
     }
@@ -347,7 +346,7 @@ public class ThanhToanController {
         try {
             donHangOnlineService.thanhToanOnlineThanhCong(hoaDon);
         } catch (DatHangException ex) {
-            donHangOnlineService.ghiNhanChuyenKhoanChoXuLy(hoaDon);
+            donHangOnlineService.huyDonHetHangSauThanhToan(hoaDon);
         }
         return java.util.Map.of("RspCode", "00", "Message", "Confirm success");
     }

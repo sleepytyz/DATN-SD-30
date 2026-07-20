@@ -135,6 +135,10 @@ public class DonHangOnlineService {
         //  - Chuyển khoản: đơn ở "Chờ thanh toán" — CHƯA coi là chốt; chỉ khi khách bấm
         //    "Tôi đã chuyển khoản" (hoặc quầy đối soát) đơn mới chuyển "Đã xác nhận" + trừ kho.
         String ptThuong = phuongThucThanhToan != null ? phuongThucThanhToan.toLowerCase() : "";
+        // Đơn TRẢ TRƯỚC (VNPay hoặc chuyển khoản VietQR) khởi tạo ở "Chờ thanh toán":
+        //  - VNPay: cổng báo thành công -> tự "Đã xác nhận" + trừ kho.
+        //  - VietQR: khách bấm "Tôi đã chuyển khoản" -> "Chờ xác nhận" (CHƯA trừ kho)
+        //    để quầy ĐỐI SOÁT sao kê; quầy bấm Xác nhận -> "Đã xác nhận" + trừ kho.
         boolean thanhToanOnline = ptThuong.contains("chuyển khoản") || ptThuong.contains("vnpay");
         hoaDon.setTrangThai(thanhToanOnline ? "Chờ thanh toán" : "Chờ xác nhận");
         hoaDon.setGhiChu(ghiChu);
@@ -253,10 +257,9 @@ public class DonHangOnlineService {
     }
 
     /**
-     * KHÁCH XÁC NHẬN ĐÃ CHUYỂN KHOẢN (đơn thanh toán VietQR).
-     * Chờ thanh toán -> Đã xác nhận: ghi nhận thời điểm thanh toán, khoá biến thể,
-     * kiểm tra & TRỪ TỒN KHO. Thiếu hàng -> ném DatHangException (đơn giữ nguyên,
-     * tầng gọi sẽ chuyển sang ghiNhanChuyenKhoanChoXuLy để quầy xử lý).
+     * KHÁCH BÁO ĐÃ CHUYỂN KHOẢN (đơn VietQR): Chờ thanh toán -> Chờ xác nhận.
+     * CHƯA trừ kho, CHƯA coi là đã thanh toán chắc chắn — chỉ ghi thời điểm khách báo
+     * và đưa đơn vào hàng đợi để QUẦY ĐỐI SOÁT sao kê; quầy bấm Xác nhận mới trừ kho.
      */
     @Transactional
     public HoaDon khachXacNhanChuyenKhoan(HoaDon hoaDon, KhachHang khach) {
@@ -285,8 +288,8 @@ public class DonHangOnlineService {
         if (hoaDon == null || !"Chờ thanh toán".equals(hoaDon.getTrangThai())) {
             throw new DatHangException("Đơn không ở trạng thái chờ thanh toán.");
         }
-        hoaDon.setNgayThanhToan(java.time.LocalDateTime.now());
-        return xacNhanDonTruTonKho(hoaDon);
+        ghiNhanChuyenKhoanChoXuLy(hoaDon);   // lưu thời điểm báo + chuyển "Chờ xác nhận" + realtime
+        return hoaDon;
     }
 
     /**
@@ -301,6 +304,24 @@ public class DonHangOnlineService {
         hoaDon.setTrangThai("Chờ xác nhận");
         hoaDonRepo.save(hoaDon);
         thongBaoRealtimeService.trangThaiDonThayDoi(hoaDon, "Chờ thanh toán", "Khách hàng (đã chuyển khoản)");
+        trangThaiModuleService.phatNgay();
+    }
+
+    /**
+     * THANH TOÁN CỔNG THÀNH CÔNG NHƯNG HẾT HÀNG (2 khách cùng thanh toán lượng tồn cuối):
+     * người thanh toán SAU không thể được xác nhận — đơn bị HUỶ ngay, khách nhận thông
+     * báo lỗi rõ ràng (môi trường thật sẽ hoàn tiền giao dịch). Voucher được hoàn lượt;
+     * tồn kho KHÔNG hoàn vì đơn này chưa từng trừ.
+     */
+    @Transactional
+    public void huyDonHetHangSauThanhToan(HoaDon hoaDon) {
+        if (hoaDon == null || !"Chờ thanh toán".equals(hoaDon.getTrangThai())) return;
+        hoaDon.setNgayThanhToan(java.time.LocalDateTime.now());
+        hoanTonKhoVaVoucher(hoaDon);   // trạng thái đang "Chờ thanh toán" -> chỉ hoàn voucher
+        hoaDon.setTrangThai("Đã huỷ");
+        hoaDonRepo.save(hoaDon);
+        thongBaoRealtimeService.trangThaiDonThayDoi(hoaDon, "Chờ thanh toán",
+                "Hệ thống (hết hàng khi thanh toán)");
         trangThaiModuleService.phatNgay();
     }
 
