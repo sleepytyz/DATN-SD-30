@@ -47,6 +47,14 @@ import java.time.format.DateTimeFormatter;
 @Transactional
 public class BanHangController {
 
+    /** Khả dụng cho quầy = tồn thật - đang GIỮ CHỖ bởi đơn online chờ xử lý. */
+    private int khaDungQuay(com.example.th06876_java202.Entity.SanPhamChiTiet s) {
+        int ton = s.getSoLuongTon() != null ? s.getSoLuongTon() : 0;
+        int giu = s.getSoLuongDangGiu() != null ? s.getSoLuongDangGiu() : 0;
+        return Math.max(0, ton - giu);
+    }
+
+
     private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     @Autowired
@@ -702,6 +710,7 @@ public class BanHangController {
         return "HD" + LocalDateTime.now().format(formatter);
     }
 
+    @org.springframework.transaction.annotation.Transactional
     @PostMapping("/themsphd")
     public String themSanPhamVaoHoaDon(@RequestParam("mahd") String mahd,
                                        @RequestParam("mactsp") String mactsp,
@@ -741,13 +750,16 @@ public class BanHangController {
             return "redirect:/banhang/index?mahd=" + mahd;
         }
 
-        if (spct.getSoLuongTon() == null || spct.getSoLuongTon() <= 0) {
+        if (khaDungQuay(spct) <= 0) {
             redirectAttributes.addFlashAttribute("mess", "Sản phẩm đã hết hàng!");
             redirectAttributes.addFlashAttribute("messageType", "warning");
             return "redirect:/banhang/index?mahd=" + mahd;
         }
 
         try {
+            // KHOÁ dòng biến thể (PESSIMISTIC_WRITE) — chống quầy ↔ online giành hàng
+            // song song; trong cùng transaction, spct được làm tươi về số liệu mới nhất.
+            sanPhamChiTietRepository.khoaBienTheDeDatHang(spct.getMaSanPhamChiTiet());
             HoaDonChiTiet hdct = hoaDonChiTietService.findAll(mahd, mactsp);
 
             BigDecimal giaGoc = spct.getGiaBan() != null ? spct.getGiaBan() : BigDecimal.ZERO;
@@ -755,9 +767,11 @@ public class BanHangController {
             BigDecimal giaDonVi = giaGoc.subtract(giamDonVi).max(BigDecimal.ZERO);
 
             if (hdct == null) {
-                if (sluong > spct.getSoLuongTon()) {
+                if (sluong > khaDungQuay(spct)) {
                     redirectAttributes.addFlashAttribute("mess",
-                            "Số lượng vượt tồn kho! Còn: " + spct.getSoLuongTon());
+                            "Số lượng vượt tồn kho! Còn có thể bán: " + khaDungQuay(spct)
+                            + (spct.getSoLuongDangGiu() != null && spct.getSoLuongDangGiu() > 0
+                               ? " (một phần đang giữ chỗ cho đơn online)" : ""));
                     redirectAttributes.addFlashAttribute("messageType", "warning");
                     return "redirect:/banhang/index?mahd=" + mahd;
                 }
@@ -774,7 +788,7 @@ public class BanHangController {
 
             } else {
                 int slMoi = hdct.getSoLuong() + sluong;
-                int tonKhoThuc = spct.getSoLuongTon();
+                int tonKhoThuc = khaDungQuay(spct);
 
                 if (slMoi > tonKhoThuc + hdct.getSoLuong()) {
                     redirectAttributes.addFlashAttribute("mess",
@@ -825,6 +839,7 @@ public class BanHangController {
         return "redirect:/banhang/index?mahd=" + mahd;
     }
 
+    @org.springframework.transaction.annotation.Transactional
     @PostMapping("/themsphd-ajax")
     @ResponseBody
     public ResponseEntity<?> themSanPhamAjax(@RequestParam("mahd") String mahd,
@@ -869,13 +884,16 @@ public class BanHangController {
                 ));
             }
 
-            if (spct.getSoLuongTon() == null || spct.getSoLuongTon() <= 0) {
+            if (khaDungQuay(spct) <= 0) {
                 return ResponseEntity.badRequest().body(Map.of(
                         "success", false,
                         "message", "Sản phẩm đã hết hàng!"
                 ));
             }
 
+            // KHOÁ dòng biến thể (PESSIMISTIC_WRITE) — chống quầy ↔ online giành hàng
+            // song song; trong cùng transaction, spct được làm tươi về số liệu mới nhất.
+            sanPhamChiTietRepository.khoaBienTheDeDatHang(spct.getMaSanPhamChiTiet());
             HoaDonChiTiet hdct = hoaDonChiTietService.findAll(mahd, mactsp);
 
             BigDecimal giaGoc = spct.getGiaBan() != null ? spct.getGiaBan() : BigDecimal.ZERO;
@@ -883,10 +901,12 @@ public class BanHangController {
             BigDecimal giaDonVi = giaGoc.subtract(giamDonVi).max(BigDecimal.ZERO);
 
             if (hdct == null) {
-                if (sluong > spct.getSoLuongTon()) {
+                if (sluong > khaDungQuay(spct)) {
                     return ResponseEntity.badRequest().body(Map.of(
                             "success", false,
-                            "message", "Số lượng vượt tồn kho! Còn: " + spct.getSoLuongTon()
+                            "message", "Số lượng vượt tồn kho! Còn có thể bán: " + khaDungQuay(spct)
+                            + (spct.getSoLuongDangGiu() != null && spct.getSoLuongDangGiu() > 0
+                               ? " (một phần đang giữ chỗ cho đơn online)" : "")
                     ));
                 }
 
@@ -902,7 +922,7 @@ public class BanHangController {
 
             } else {
                 int slMoi = hdct.getSoLuong() + sluong;
-                int tonKhoThuc = spct.getSoLuongTon();
+                int tonKhoThuc = khaDungQuay(spct);
 
                 if (slMoi > tonKhoThuc + hdct.getSoLuong()) {
                     return ResponseEntity.badRequest().body(Map.of(
@@ -968,7 +988,7 @@ public class BanHangController {
             ));
         }
     }
-
+    @org.springframework.transaction.annotation.Transactional
     @PostMapping("/giamsp-ajax")
     @ResponseBody
     public ResponseEntity<?> giamSanPhamAjax(@RequestParam("mahd") String mahd,
@@ -1011,6 +1031,7 @@ public class BanHangController {
             if (soLuongMoi <= 0) {
                 // ⭐ XÓA SẢN PHẨM
                 SanPhamChiTiet spct = hdct.getSanPhamChiTiet();
+                sanPhamChiTietRepository.khoaBienTheDeDatHang(spct.getMaSanPhamChiTiet());
                 spct.setSoLuongTon(spct.getSoLuongTon() + soLuongHienTai);
                 sanPhamChiTietService.them(spct);
                 hoaDonChiTietService.xoa(hdct.getId());
@@ -1025,6 +1046,7 @@ public class BanHangController {
 
                 // Trả lại tồn kho
                 SanPhamChiTiet spct = hdct.getSanPhamChiTiet();
+                sanPhamChiTietRepository.khoaBienTheDeDatHang(spct.getMaSanPhamChiTiet());
                 spct.setSoLuongTon(spct.getSoLuongTon() + soLuongGiam);
                 sanPhamChiTietService.them(spct);
 
@@ -1076,7 +1098,7 @@ public class BanHangController {
             item.put("soLuong", ct.getSoLuong());
             item.put("donGia", ct.getDonGia());
             item.put("thanhTien", ct.getThanhTien());
-            item.put("tonKho", spct.getSoLuongTon() != null ? spct.getSoLuongTon() : 0);
+            item.put("tonKho", khaDungQuay(spct));   // hiển thị KHẢ DỤNG (đã trừ phần giữ chỗ online)
             danhSach.add(item);
             tongTienHang = tongTienHang.add(ct.getThanhTien());
         }
@@ -1113,7 +1135,7 @@ public class BanHangController {
         hoaDon.setTongTien(tongTienMoi);
         hoaDonService.save(hoaDon);
     }
-
+    @org.springframework.transaction.annotation.Transactional
     @PostMapping("/giamsp")
     public String giamSoLuongSanPham(@RequestParam("mahd") String mahd,
                                      @RequestParam("mactsp") String mactsp,
@@ -1130,6 +1152,7 @@ public class BanHangController {
         int slMoi = hdct.getSoLuong() - 1;
 
         if (slMoi <= 0) {
+            sanPhamChiTietRepository.khoaBienTheDeDatHang(spct.getMaSanPhamChiTiet());
             spct.setSoLuongTon(spct.getSoLuongTon() + hdct.getSoLuong());
             sanPhamChiTietService.capNhatTrangThaii(spct);
             sanPhamChiTietService.them(spct);
@@ -1138,6 +1161,7 @@ public class BanHangController {
                     "Đã xóa sản phẩm khỏi hóa đơn và hoàn lại kho!");
             redirectAttributes.addFlashAttribute("messageType", "success");
         } else {
+            sanPhamChiTietRepository.khoaBienTheDeDatHang(spct.getMaSanPhamChiTiet());
             spct.setSoLuongTon(spct.getSoLuongTon() + 1);
             sanPhamChiTietService.capNhatTrangThaii(spct);
             sanPhamChiTietService.them(spct);
@@ -1737,6 +1761,7 @@ public class BanHangController {
         return "redirect:/banhang/index";
     }
 
+    @org.springframework.transaction.annotation.Transactional
     @PostMapping("/huyhd")
     public String huyHoaDon(@RequestParam("mahd") String mahd,
                             RedirectAttributes redirectAttributes) {
@@ -1766,6 +1791,7 @@ public class BanHangController {
         if (listhdct != null && !listhdct.isEmpty()) {
             for (HoaDonChiTiet dc : listhdct) {
                 SanPhamChiTiet spct = dc.getSanPhamChiTiet();
+                sanPhamChiTietRepository.khoaBienTheDeDatHang(spct.getMaSanPhamChiTiet());
                 spct.setSoLuongTon(spct.getSoLuongTon() + dc.getSoLuong());
                 sanPhamChiTietService.capNhatTrangThaii(spct);
                 sanPhamChiTietService.them(spct);
@@ -4377,6 +4403,7 @@ public class BanHangController {
 
 
 
+    @org.springframework.transaction.annotation.Transactional
     @GetMapping("/kiem-tra-san-pham-ngung")
     @ResponseBody
     public ResponseEntity<?> kiemTraVaXoaSanPhamNgung(@RequestParam String mahd) {
@@ -4445,6 +4472,7 @@ public class BanHangController {
                     // Trả lại tồn kho
                     if (spct != null) {
                         int soLuongTraLai = chiTiet.getSoLuong();
+                        sanPhamChiTietRepository.khoaBienTheDeDatHang(spct.getMaSanPhamChiTiet());
                         int tonKhoHienTai = spct.getSoLuongTon() != null ? spct.getSoLuongTon() : 0;
                         spct.setSoLuongTon(tonKhoHienTai + soLuongTraLai);
                         sanPhamChiTietRepository.save(spct);
@@ -4560,7 +4588,7 @@ public class BanHangController {
                 item.put("soLuong", ct.getSoLuong());
                 item.put("donGia", ct.getDonGia());
                 item.put("thanhTien", ct.getThanhTien());
-                item.put("tonKho", spct.getSoLuongTon() != null ? spct.getSoLuongTon() : 0);
+                item.put("tonKho", khaDungQuay(spct));   // hiển thị KHẢ DỤNG (đã trừ phần giữ chỗ online)
 
                 danhSachSanPham.add(item);
                 tongTienHang = tongTienHang.add(ct.getThanhTien());

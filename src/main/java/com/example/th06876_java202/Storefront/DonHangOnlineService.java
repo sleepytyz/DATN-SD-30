@@ -42,7 +42,6 @@ public class DonHangOnlineService {
     private final ThongBaoRealtimeService thongBaoRealtimeService;
     private final TrangThaiModuleService trangThaiModuleService;
 
-    @Transactional
     /** Khả dụng để bán = tồn thật - đang giữ chỗ (không âm). */
     private static int khaDung(SanPhamChiTiet s) {
         int ton = s.getSoLuongTon() != null ? s.getSoLuongTon() : 0;
@@ -50,6 +49,7 @@ public class DonHangOnlineService {
         return Math.max(0, ton - giu);
     }
 
+    @Transactional
     public HoaDon datHang(KhachHang khachHang, GioHang gioHang, String diaChiGiaoHang,
                           String phuongThucThanhToan, String ghiChu) {
 

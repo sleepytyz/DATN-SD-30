@@ -176,11 +176,16 @@ public class SanPhamHienThiService {
             chonGiaCuoi = BigDecimal.ZERO;
         }
 
-        String anh = bienThe.stream()
-                .map(SanPhamChiTiet::getAnhDaiDien)
-                .filter(a -> a != null && !a.isBlank())
-                .findFirst()
-                .orElse(null);
+        // Ảnh card = ẢNH CỦA ĐÚNG BIẾN THỂ ĐANG TRƯNG ("chon"): bấm vào card, trang chi
+        // tiết tự chọn biến thể này nên ảnh bên ngoài không được lệch với bên trong.
+        // Biến thể ĐANG GIẢM GIÁ được ưu tiên chọn ở trên -> card tự hiển thị ảnh sale.
+        String anh = (chon.getAnhDaiDien() != null && !chon.getAnhDaiDien().isBlank())
+                ? chon.getAnhDaiDien()
+                : bienThe.stream()
+                        .map(SanPhamChiTiet::getAnhDaiDien)
+                        .filter(a -> a != null && !a.isBlank())
+                        .findFirst()
+                        .orElse(null);
 
         vm.setAnh(duongDanAnh(anh));
         vm.setGiaGoc(chon.getGiaBan() != null ? chon.getGiaBan() : BigDecimal.ZERO);

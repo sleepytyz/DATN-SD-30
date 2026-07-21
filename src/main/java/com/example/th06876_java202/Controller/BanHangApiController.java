@@ -25,6 +25,14 @@ import java.util.stream.Collectors;
 @RequestMapping("/banhang")
 public class BanHangApiController {
 
+    /** Khả dụng cho quầy = tồn thật - đang GIỮ CHỖ bởi đơn online chờ xử lý. */
+    private int khaDungQuay(com.example.th06876_java202.Entity.SanPhamChiTiet s) {
+        int ton = s.getSoLuongTon() != null ? s.getSoLuongTon() : 0;
+        int giu = s.getSoLuongDangGiu() != null ? s.getSoLuongDangGiu() : 0;
+        return Math.max(0, ton - giu);
+    }
+
+
     @Autowired
     private GiamGiaChiTietRepo giamGiaChiTietRepository;
 
@@ -121,7 +129,7 @@ public class BanHangApiController {
                 item.put("giaCu", giaCu != null ? giaCu : BigDecimal.ZERO);
 
                 // ===== TỒN KHO =====
-                item.put("tonKho", sp.getSoLuongTon());
+                item.put("tonKho", khaDungQuay(sp));   // KHẢ DỤNG (đã trừ giữ chỗ online)
 
                 // ===== THÔNG TIN SẢN PHẨM =====
                 String tenSanPham = sp.getSanPham() != null ? sp.getSanPham().getTenSanPham() : "Sản phẩm";
@@ -176,7 +184,7 @@ public class BanHangApiController {
 
                 // ===== KIỂM TRA TỒN KHO =====
                 int soLuongTrongHoaDon = hdct.getSoLuong();
-                int tonKhoHienTai = sp.getSoLuongTon();
+                int tonKhoHienTai = khaDungQuay(sp);   // khả dụng = tồn - giữ chỗ online
                 boolean khongDuTonKho = tonKhoHienTai < soLuongTrongHoaDon;
                 item.put("khongDuTonKho", khongDuTonKho);
                 item.put("soLuongTrongHoaDon", soLuongTrongHoaDon);
@@ -349,6 +357,7 @@ public class BanHangApiController {
     }
 
     // ===== CÁC METHOD KHÁC GIỮ NGUYÊN =====
+    @org.springframework.transaction.annotation.Transactional
     @PostMapping("/xoatatca")
     @ResponseBody
     public ResponseEntity<?> xoaNhieuSanPham(
@@ -374,6 +383,7 @@ public class BanHangApiController {
                 if (hdct != null) {
                     SanPhamChiTiet sp = sanPhamChiTietRepository.findById(maSPCT).orElse(null);
                     if (sp != null) {
+                        sanPhamChiTietRepository.khoaBienTheDeDatHang(sp.getMaSanPhamChiTiet());
                         sp.setSoLuongTon(sp.getSoLuongTon() + hdct.getSoLuong());
                         sanPhamChiTietRepository.save(sp);
                         tongHoanLai += hdct.getSoLuong();
@@ -444,6 +454,7 @@ public class BanHangApiController {
         }
     }
 
+    @org.springframework.transaction.annotation.Transactional
     @PostMapping("/capnhatsoluongmot")
     @ResponseBody
     public ResponseEntity<?> capNhatSoLuongMot(
@@ -478,9 +489,13 @@ public class BanHangApiController {
             System.out.println("Chenh lech: " + chenhLech);
             System.out.println("Ton kho hien tai: " + spct.getSoLuongTon());
 
+            // KHOÁ dòng biến thể — chống quầy ↔ online giành hàng song song
+            sanPhamChiTietRepository.khoaBienTheDeDatHang(spct.getMaSanPhamChiTiet());
             if (chenhLech > 0) {
-                if (spct.getSoLuongTon() < chenhLech) {
-                    throw new RuntimeException("Không đủ tồn kho! Còn " + spct.getSoLuongTon());
+                if (khaDungQuay(spct) < chenhLech) {
+                    throw new RuntimeException("Không đủ tồn kho! Còn có thể bán " + khaDungQuay(spct)
+                            + (spct.getSoLuongDangGiu() != null && spct.getSoLuongDangGiu() > 0
+                               ? " (một phần đang giữ chỗ cho đơn online)" : ""));
                 }
                 spct.setSoLuongTon(spct.getSoLuongTon() - chenhLech);
             } else if (chenhLech < 0) {
@@ -514,6 +529,7 @@ public class BanHangApiController {
         }
     }
 
+    @org.springframework.transaction.annotation.Transactional
     @PostMapping("/xoasp")
     @ResponseBody
     public ResponseEntity<?> xoaSanPham(
@@ -538,6 +554,7 @@ public class BanHangApiController {
             // Lấy số lượng để hoàn lại tồn kho
             int soLuongHoan = hdct.getSoLuong();
             SanPhamChiTiet spct = hdct.getSanPhamChiTiet();
+            sanPhamChiTietRepository.khoaBienTheDeDatHang(spct.getMaSanPhamChiTiet());
             spct.setSoLuongTon(spct.getSoLuongTon() + soLuongHoan);
             sanPhamChiTietRepository.save(spct);
 

@@ -34,7 +34,7 @@ public class DiaChi implements java.io.Serializable {
     private Boolean diaChiMacDinh;
 
     @ManyToOne
-    @JoinColumn(name = "MaKH")
+    @JoinColumn(name = "MaKhachHang")
     private KhachHang khachHang;
 
     @NotBlank(message = "Tên người nhận không được để trống")
