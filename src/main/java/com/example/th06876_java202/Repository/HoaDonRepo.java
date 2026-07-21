@@ -18,36 +18,26 @@ public interface HoaDonRepo extends JpaRepository<HoaDon, String> {
 
     // ===== PHƯƠNG THỨC MỚI =====
 
-    // Phân trang - Tìm theo danh sách trạng thái
     Page<HoaDon> findByTrangThaiIn(List<String> trangThaiList, Pageable pageable);
 
-    // Không phân trang - Tìm theo danh sách trạng thái
     List<HoaDon> findByTrangThaiIn(List<String> trangThaiList);
 
-    // Phân trang - Tìm theo khoảng ngày và danh sách trạng thái
     Page<HoaDon> findByNgayTaoBetweenAndTrangThaiIn(LocalDateTime tuNgay, LocalDateTime denNgay,
                                                     List<String> trangThaiList, Pageable pageable);
 
-    // Không phân trang - Tìm theo khoảng ngày và danh sách trạng thái
     List<HoaDon> findByNgayTaoBetweenAndTrangThaiIn(LocalDateTime tuNgay, LocalDateTime denNgay,
                                                     List<String> trangThaiList);
 
-    // Phân trang - Tìm theo ngày sau và danh sách trạng thái
     Page<HoaDon> findByNgayTaoAfterAndTrangThaiIn(LocalDateTime ngay, List<String> trangThaiList, Pageable pageable);
 
-    // Không phân trang - Tìm theo ngày sau và danh sách trạng thái
     List<HoaDon> findByNgayTaoAfterAndTrangThaiIn(LocalDateTime ngay, List<String> trangThaiList);
 
-    // Phân trang - Tìm theo ngày trước và danh sách trạng thái
     Page<HoaDon> findByNgayTaoBeforeAndTrangThaiIn(LocalDateTime ngay, List<String> trangThaiList, Pageable pageable);
 
-    // Không phân trang - Tìm theo ngày trước và danh sách trạng thái
     List<HoaDon> findByNgayTaoBeforeAndTrangThaiIn(LocalDateTime ngay, List<String> trangThaiList);
 
-    // Phân trang - Tìm theo mã và danh sách trạng thái
     Page<HoaDon> findByMaHoaDonAndTrangThaiIn(String maHoaDon, List<String> trangThaiList, Pageable pageable);
 
-    // ===== PHƯƠNG THỨC CŨ =====
 
     Page<HoaDon> findByNgayTaoBetween(LocalDateTime tuNgay, LocalDateTime denNgay, Pageable pageable);
 

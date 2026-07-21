@@ -472,29 +472,29 @@
             <!-- Toast Container -->
             <div class="toast-container-custom" id="toastContainer"></div>
 
-            <!-- Stats -->
-            <div class="stats-bar">
-                <div class="stats-item">
-                    <i class="bi bi-receipt text-danger"></i>
-                    Tổng hóa đơn: <span class="num" th:text="${totalItems}">0</span>
-                </div>
-                <div class="stats-item">
-                    <i class="bi bi-check-circle text-success"></i>
-                    Đã thanh toán: <span class="num" th:text="${totalDaThanhToan != null ? totalDaThanhToan : 0}">0</span>
-                </div>
-                <div class="stats-item">
-                    <i class="bi bi-truck text-primary"></i>
-                    Đã giao: <span class="num" th:text="${totalDaGiao != null ? totalDaGiao : 0}">0</span>
-                </div>
-                <div class="stats-item">
-                    <i class="bi bi-arrow-return-left text-warning"></i>
-                    Đã trả hàng: <span class="num" th:text="${totalDaTraHang != null ? totalDaTraHang : 0}">0</span>
-                </div>
-                <div class="stats-item">
-                    <i class="bi bi-x-circle text-danger"></i>
-                    Đã huỷ: <span class="num" th:text="${totalDaHuy != null ? totalDaHuy : 0}">0</span>
-                </div>
-            </div>
+<!--            &lt;!&ndash; Stats &ndash;&gt;-->
+<!--            <div class="stats-bar">-->
+<!--                <div class="stats-item">-->
+<!--                    <i class="bi bi-receipt text-danger"></i>-->
+<!--                    Tổng hóa đơn: <span class="num" th:text="${totalItems}">0</span>-->
+<!--                </div>-->
+<!--                <div class="stats-item">-->
+<!--                    <i class="bi bi-check-circle text-success"></i>-->
+<!--                    Đã thanh toán: <span class="num" th:text="${totalDaThanhToan != null ? totalDaThanhToan : 0}">0</span>-->
+<!--                </div>-->
+<!--                <div class="stats-item">-->
+<!--                    <i class="bi bi-truck text-primary"></i>-->
+<!--                    Đã giao: <span class="num" th:text="${totalDaGiao != null ? totalDaGiao : 0}">0</span>-->
+<!--                </div>-->
+<!--                <div class="stats-item">-->
+<!--                    <i class="bi bi-arrow-return-left text-warning"></i>-->
+<!--                    Đã trả hàng: <span class="num" th:text="${totalDaTraHang != null ? totalDaTraHang : 0}">0</span>-->
+<!--                </div>-->
+<!--                <div class="stats-item">-->
+<!--                    <i class="bi bi-x-circle text-danger"></i>-->
+<!--                    Đã huỷ: <span class="num" th:text="${totalDaHuy != null ? totalDaHuy : 0}">0</span>-->
+<!--                </div>-->
+<!--            </div>-->
 
             <!-- Filter Card -->
             <div class="card card-custom mb-4 shadow-sm border-0">
@@ -507,12 +507,8 @@
 
                 <div class="card-body bg-white p-4">
 
-                    <!-- ===== LỌC NHANH THEO NGÀY ===== -->
                     <div class="row mb-3">
                         <div class="col-12">
-                            <label class="form-label fw-semibold text-dark small mb-2">
-                                <i class="bi bi-clock-history text-danger me-1"></i>Lọc nhanh theo ngày
-                            </label>
                             <div class="d-flex flex-wrap gap-2">
                                 <a th:href="@{/hoa-don/index(filterType='today')}"
                                    class="btn btn-outline-danger btn-sm quick-filter-btn"
@@ -558,8 +554,6 @@
                     </div>
 
                     <hr class="my-3">
-
-                    <!-- ===== FILTER CHI TIẾT ===== -->
                     <form method="get" th:action="@{/hoa-don/index}" class="filter-form">
                         <div class="row g-3">
                             <div class="col-lg-3 col-md-6">
@@ -612,23 +606,23 @@
             </div>
 
             <div class="toolbar">
-                <div class="toolbar-left">
-                    <div class="status-tabs">
-                        <a th:href="@{/hoa-don/index}" class="tab-item" th:classappend="${param.tt == null && filterType == null} ? ' active' : ''">Tất cả</a>
-                        <a th:href="@{/hoa-don/index(tt='Đã thanh toán')}" class="tab-item" th:classappend="${param.tt == 'Đã thanh toán'} ? ' active' : ''">Đã thanh toán</a>
-                        <a th:href="@{/hoa-don/index(tt='Đã giao')}" class="tab-item" th:classappend="${param.tt == 'Đã giao'} ? ' active' : ''">Đã giao</a>
-                        <a th:href="@{/hoa-don/index(tt='Đã trả hàng')}" class="tab-item" th:classappend="${param.tt == 'Đã trả hàng'} ? ' active' : ''">Đã trả hàng</a>
-                        <a th:href="@{/hoa-don/index(tt='Đã huỷ')}" class="tab-item" th:classappend="${param.tt == 'Đã huỷ'} ? ' active' : ''">Đã huỷ</a>
-                    </div>
-                    <span th:if="${filterType != null}" class="badge bg-info ms-2">
-                        <i class="bi bi-clock me-1"></i>
-                        <span th:if="${filterType == 'today'}">Hôm nay</span>
-                        <span th:if="${filterType == 'yesterday'}">Hôm qua</span>
-                        <span th:if="${filterType == 'week'}">7 ngày</span>
-                        <span th:if="${filterType == 'month'}">30 ngày</span>
-                        <span th:if="${filterType == 'thisMonth'}">Tháng này</span>
-                    </span>
-                </div>
+<!--                <div class="toolbar-left">-->
+<!--                    <div class="status-tabs">-->
+<!--                        <a th:href="@{/hoa-don/index}" class="tab-item" th:classappend="${param.tt == null && filterType == null} ? ' active' : ''">Tất cả</a>-->
+<!--                        <a th:href="@{/hoa-don/index(tt='Đã thanh toán')}" class="tab-item" th:classappend="${param.tt == 'Đã thanh toán'} ? ' active' : ''">Đã thanh toán</a>-->
+<!--                        <a th:href="@{/hoa-don/index(tt='Đã giao')}" class="tab-item" th:classappend="${param.tt == 'Đã giao'} ? ' active' : ''">Đã giao</a>-->
+<!--                        <a th:href="@{/hoa-don/index(tt='Đã trả hàng')}" class="tab-item" th:classappend="${param.tt == 'Đã trả hàng'} ? ' active' : ''">Đã trả hàng</a>-->
+<!--                        <a th:href="@{/hoa-don/index(tt='Đã huỷ')}" class="tab-item" th:classappend="${param.tt == 'Đã huỷ'} ? ' active' : ''">Đã huỷ</a>-->
+<!--                    </div>-->
+<!--                    <span th:if="${filterType != null}" class="badge bg-info ms-2">-->
+<!--                        <i class="bi bi-clock me-1"></i>-->
+<!--                        <span th:if="${filterType == 'today'}">Hôm nay</span>-->
+<!--                        <span th:if="${filterType == 'yesterday'}">Hôm qua</span>-->
+<!--                        <span th:if="${filterType == 'week'}">7 ngày</span>-->
+<!--                        <span th:if="${filterType == 'month'}">30 ngày</span>-->
+<!--                        <span th:if="${filterType == 'thisMonth'}">Tháng này</span>-->
+<!--                    </span>-->
+<!--                </div>-->
                 <div class="toolbar-right">
                     <a th:href="@{/hoa-don/export-excel(
                         mahd=${param.mahd},

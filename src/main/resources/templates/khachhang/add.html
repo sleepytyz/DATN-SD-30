@@ -87,13 +87,17 @@
 <body>
 
 <div class="wrapper">
-  <div sec:authorize="hasRole('STAFF')" th:replace="~{fragments/sidebarstaff :: sidebar-staff}"></div>
-  <div sec:authorize="hasRole('ADMIN')" th:replace="~{fragments/sidebaradmin :: sidebar-admin}"></div>
+  <div sec:authorize="hasRole('ADMIN')">
+    <div th:replace="fragments/sidebaradmin :: sidebar-admin"></div>
+  </div>
+
+  <div sec:authorize="hasRole('STAFF')">
+    <div th:replace="fragments/sidebarstaff :: sidebar-staff"></div>
+  </div>
 
   <div class="content-body">
     <div th:replace="~{fragments/header :: header('Thêm khách hàng mới', 'Khách hàng')}"></div>
 
-    <!-- Toast Container -->
     <div class="toast-container-custom" id="toastContainer"></div>
 
     <div class="card card-custom p-4 mt-3">
@@ -140,7 +144,7 @@
                    th:classappend="${#fields.hasErrors('ngaySinh')} ? 'is-invalid'"
                    min="1900-01-01">
             <div class="invalid-feedback" th:if="${#fields.hasErrors('ngaySinh')}" th:errors="*{ngaySinh}"></div>
-            <div class="text-danger small" id="ageError"></div>
+<!--            <div class="text-danger small" id="ageError"></div>-->
           </div>
 
           <div class="col-md-6">
@@ -219,7 +223,6 @@
   </div>
 </div>
 
-<!-- Modal Thêm Địa Chỉ -->
 <div class="modal fade" id="modalThemDiaChi" tabindex="-1">
   <div class="modal-dialog modal-lg modal-dialog-centered">
     <div class="modal-content">
@@ -235,7 +238,7 @@
             <label class="form-label">Số điện thoại</label>
             <input type="text" id="inputSdt" class="form-control" placeholder="Số điện thoại">
             <small class="error-message" id="errorSdt" style="display:none;">SĐT không hợp lệ!</small>
-            <!-- THÊM LỖI TRÙNG SĐT -->
+
             <small class="error-message" id="errorSdtTrung" style="display:none;">⚠️ SĐT này đã được sử dụng trong địa chỉ khác!</small>
           </div>
 

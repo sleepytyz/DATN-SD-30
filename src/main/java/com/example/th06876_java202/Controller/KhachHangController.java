@@ -27,10 +27,8 @@ import java.io.ByteArrayInputStream;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Controller
 @RequestMapping("/khach-hang")
@@ -146,22 +144,17 @@ public class KhachHangController {
             form.setMaKH(khachHangService.generateMaKH());
         }
 
-        // Lưu mã hiện tại để so sánh sau
         String currentMaKH = form.getMaKH();
 
-        // Validate
         khachHangService.validateKhachHang(form, result);
 
-        // Nếu có lỗi, quay lại form với mã đã có
         if (result.hasErrors()) {
-            // Đảm bảo mã vẫn giữ nguyên
             form.setMaKH(currentMaKH);
             model.addAttribute("kh", form);
             model.addAttribute("isEdit", false);
             return "khachhang/add";
         }
 
-        // Kiểm tra xem là edit hay add mới
         boolean isEdit = form.getMaKH() != null && !form.getMaKH().isEmpty()
                 && khachHangService.getKhachHangById(form.getMaKH()) != null;
 
@@ -172,13 +165,16 @@ public class KhachHangController {
                 redirectAttributes.addFlashAttribute("errorMess", "Không tìm thấy khách hàng!");
                 return "redirect:/khach-hang/hien-thi";
             }
+            // Xóa địa chỉ cũ
+            khachHang.getDanhSachDiaChi().clear();
         } else {
             khachHang = new KhachHang();
-            khachHang.setMaKH(form.getMaKH()); // Giữ nguyên mã đã tạo
-            khachHang.setDanhSachDiaChi(new ArrayList<>());
+            khachHang.setMaKH(form.getMaKH());
             khachHang.setNgayDangKy(LocalDate.now());
+            // Danh sách đã được khởi tạo trong Entity
         }
 
+        // Copy dữ liệu
         khachHang.setHoTen(form.getHoTen());
         khachHang.setSdt(form.getSdt());
         khachHang.setEmail(form.getEmail());
@@ -186,10 +182,9 @@ public class KhachHangController {
         khachHang.setGioiTinh(form.getGioiTinh());
         khachHang.setGhiChu(form.getGhiChu());
 
+        // Thêm địa chỉ mới
         List<DiaChi> list = form.getDanhSachDiaChi();
-
-        if (list != null) {
-            khachHang.getDanhSachDiaChi().clear();
+        if (list != null && !list.isEmpty()) {
             for (int i = 0; i < list.size(); i++) {
                 DiaChi dc = list.get(i);
                 dc.setKhachHang(khachHang);
@@ -261,8 +256,6 @@ public class KhachHangController {
         return ResponseEntity.ok(response);
     }
 
-
-
     @GetMapping("/check-email")
     @ResponseBody
     public ResponseEntity<Map<String, Boolean>> checkEmail(
@@ -281,36 +274,18 @@ public class KhachHangController {
         return ResponseEntity.ok(response);
     }
 
-//    @GetMapping("/check-sdt-dia-chi")
-//    @ResponseBody
-//    public ResponseEntity<Map<String, Boolean>> checkSdtDiaChi(
-//            @RequestParam("sdt") String sdt,
-//            @RequestParam("maKH") String maKH) {
-//
-//        boolean exists = khachHangService.existsBySdtInDiaChi(sdt, maKH);
-//        Map<String, Boolean> response = new HashMap<>();
-//        response.put("exists", exists);
-//        return ResponseEntity.ok(response);
-//    }
-
     @GetMapping("/export-excel")
     public ResponseEntity<byte[]> exportExcel() {
 
         try {
             System.out.println("📊 Bắt đầu export Excel khách hàng...");
-
-            // Luôn luôn lấy FULL tất cả khách hàng
             List<KhachHang> khachHangList = khachHangRepository.findAll();
 
             System.out.println("🔍 Xuất FULL - Tất cả khách hàng: " + khachHangList.size() + " khách hàng");
-
-            // Kiểm tra dữ liệu
             if (khachHangList == null || khachHangList.isEmpty()) {
                 System.out.println("⚠️ Không có dữ liệu để xuất Excel");
                 return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
             }
-
-            // Xuất Excel
             ByteArrayInputStream excelStream = excelExportService.exportKhachHangToExcel(khachHangList);
 
             if (excelStream == null) {
@@ -319,8 +294,6 @@ public class KhachHangController {
             }
 
             byte[] excelBytes = excelStream.readAllBytes();
-
-            // Tạo tên file với timestamp
             String timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
             String fileName = "Danh_sach_khach_hang_" + timestamp + ".xlsx";
 
@@ -341,5 +314,63 @@ public class KhachHangController {
             e.printStackTrace();
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
+    }
+
+    @GetMapping("/api/search-suggestions")
+    @ResponseBody
+    public ResponseEntity<?> searchSuggestions(@RequestParam("q") String keyword) {
+        try {
+            if (keyword == null || keyword.trim().isEmpty()) {
+                return ResponseEntity.ok(new ArrayList<>());
+            }
+            Pageable pageable = PageRequest.of(0, 10);
+            List<KhachHang> suggestions = khachHangRepository.findTop10ByHoTenContainingOrMaKHContaining(
+                    keyword.trim(), pageable
+            );
+            List<Map<String, Object>> result = suggestions.stream()
+                    .map(kh -> {
+                        Map<String, Object> map = new HashMap<>();
+                        map.put("maKH", kh.getMaKH());
+                        map.put("hoTen", kh.getHoTen());
+                        map.put("sdt", kh.getSdt() != null ? kh.getSdt() : "");
+                        map.put("email", kh.getEmail() != null ? kh.getEmail() : "");
+                        map.put("trangThai", kh.isTrangThai() ? "Hoạt động" : "Ngừng hoạt động");
+                        return map;
+                    })
+                    .collect(Collectors.toList());
+
+            return ResponseEntity.ok(result);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Collections.singletonMap("error", "Có lỗi xảy ra khi tìm kiếm gợi ý"));
+        }
+    }
+
+    @GetMapping("/tim-kiem")
+    public String timKiem(
+            @RequestParam(value = "keyword", required = false) String keyword,
+            @RequestParam(value = "page", defaultValue = "0") int page,
+            @RequestParam(value = "size", defaultValue = "10") int size,
+            Model model) {
+
+        if (keyword == null || keyword.trim().isEmpty()) {
+            return "redirect:/khach-hang/hien-thi";
+        }
+
+        Pageable pageable = PageRequest.of(page, size, Sort.by("maKH").descending());
+        Page<KhachHang> khachHangPage = khachHangService.searchByKeyword(keyword.trim(), pageable);
+
+        model.addAttribute("activeMenu", "khachhang");
+        model.addAttribute("khachHangPage", khachHangPage);
+        model.addAttribute("khachHangs", khachHangPage.getContent());
+        model.addAttribute("keyword", keyword);
+        model.addAttribute("currentPage", khachHangPage.getNumber());
+        model.addAttribute("totalPages", khachHangPage.getTotalPages());
+        model.addAttribute("totalItems", khachHangPage.getTotalElements());
+        model.addAttribute("size", pageable.getPageSize());
+        model.addAttribute("kh", new KhachHang());
+
+        return "khachhang/index";
     }
 }

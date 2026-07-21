@@ -7,8 +7,10 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface GiamGiaChiTietRepo extends JpaRepository<GiamGiaChiTiet, GiamGiaChiTietId> {
@@ -17,41 +19,20 @@ public interface GiamGiaChiTietRepo extends JpaRepository<GiamGiaChiTiet, GiamGi
     List<String> findMaKhachHangByMaGiamGia(@Param("maGiamGia") String maGiamGia);
 
     @Modifying
-    @Query("DELETE FROM GiamGiaChiTiet ct WHERE ct.id.maGiamGia = :maGiamGia")
-    void deleteByMaGiamGia(@Param("maGiamGia") String maGiamGia);
-
-    @Modifying
     @Query("UPDATE GiamGiaChiTiet ct SET ct.trangThaiSuDung = :trangThai WHERE ct.id.maGiamGia = :maGiamGia")
     void updateTrangThaiSuDungByMaGiamGia(@Param("maGiamGia") String maGiamGia, @Param("trangThai") int trangThai);
-
-    @Modifying
-    @Query("UPDATE GiamGiaChiTiet ct SET ct.trangThaiSuDung = :trangThai WHERE ct.id.maGiamGia = :maGiamGia")
-    void updateTrangThaiByMaGiamGia(@Param("maGiamGia") String maGiamGia, @Param("trangThai") int trangThai);
 
     long countByGiamGia_MaGiamGia(String maGiamGia);
 
     boolean existsById(GiamGiaChiTietId id);
 
-    java.util.Optional<GiamGiaChiTiet> findByKhachHang_MaKHAndGiamGia_MaGiamGia(String maKH, String maGiamGia);
+    Optional<GiamGiaChiTiet> findByKhachHang_MaKHAndGiamGia_MaGiamGia(String maKH, String maGiamGia);
 
     @Query("SELECT ct FROM GiamGiaChiTiet ct WHERE ct.khachHang.maKH = :maKH")
     List<GiamGiaChiTiet> findByKhachHang_MaKH(@Param("maKH") String maKH);
 
-    // Thêm method mới với native query
-    @Query(value = "SELECT * FROM KHACHHANG_VOUCHER WHERE MaKhachHang = :maKhachHang", nativeQuery = true)
-    List<GiamGiaChiTiet> findByMaKhachHangNative(@Param("maKhachHang") String maKhachHang);
-
-    // Thêm method kiểm tra tồn tại khách hàng
-    @Query("SELECT COUNT(ct) FROM GiamGiaChiTiet ct WHERE ct.khachHang.maKH = :maKH")
-    long countByKhachHang_MaKH(@Param("maKH") String maKH);
-
     boolean existsById_MaGiamGiaAndId_MaKhachHang(String maGiamGia, String maKhachHang);
 
-    List<GiamGiaChiTiet> findById_MaGiamGia(String maGiamGia);
-
-    long countById_MaGiamGia(String maGiamGia);
-
-    // ⭐ THÊM NATIVE QUERY JOIN VỚI BẢNG GIAMGIA
     @Query(value =
             "SELECT kv.* FROM KHACHHANG_VOUCHER kv " +
                     "INNER JOIN GiamGia gg ON kv.MaGiamGia = gg.MaGiamGia " +
@@ -60,4 +41,22 @@ public interface GiamGiaChiTietRepo extends JpaRepository<GiamGiaChiTiet, GiamGi
                     "AND (gg.NgayKetThuc IS NULL OR gg.NgayKetThuc >= GETDATE())",
             nativeQuery = true)
     List<GiamGiaChiTiet> findValidVouchersByKhachHangNative(@Param("maKhachHang") String maKhachHang);
+
+    @Transactional
+    @Query("UPDATE GiamGiaChiTiet gct SET gct.trangThaiSuDung = 1 " +
+            "WHERE gct.id.maGiamGia = :maGiamGia " +
+            "AND gct.id.maKhachHang = :maKhachHang " +
+            "AND gct.trangThaiSuDung = 0")
+    int updateTrangThaiDaSuDung(
+            @Param("maGiamGia") String maGiamGia,
+            @Param("maKhachHang") String maKhachHang);
+
+    @Query("SELECT COUNT(gct) FROM GiamGiaChiTiet gct " +
+            "WHERE gct.id.maGiamGia = :maGiamGia " +
+            "AND gct.id.maKhachHang = :maKhachHang " +
+            "AND gct.trangThaiSuDung = 0")
+    int countVoucherChuaSuDung(
+            @Param("maGiamGia") String maGiamGia,
+            @Param("maKhachHang") String maKhachHang);
+
 }

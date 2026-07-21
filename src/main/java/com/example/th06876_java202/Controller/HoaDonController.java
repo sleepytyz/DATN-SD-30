@@ -46,7 +46,7 @@ public class HoaDonController {
 
     @GetMapping("/index")
     public String index(
-            @PageableDefault(size = 5, sort = "maHoaDon", direction = Sort.Direction.DESC) Pageable pageable,
+            @PageableDefault(size = 5, sort = "ngayTao", direction = Sort.Direction.DESC) Pageable pageable,
             @RequestParam(required = false) String mahd,
             @RequestParam(required = false) String tt,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate ngay,
@@ -56,10 +56,8 @@ public class HoaDonController {
 
         model.addAttribute("activeMenu", "hoadon");
 
-        // Danh sách trạng thái cho trang HÓA ĐƠN
         List<String> allowedStatuses = Arrays.asList("Đã thanh toán", "Đã giao", "Đã trả hàng", "Đã huỷ");
 
-        // Xử lý lọc nhanh
         if (filterType != null && !filterType.isEmpty()) {
             LocalDate today = LocalDate.now();
             switch (filterType) {
@@ -90,8 +88,6 @@ public class HoaDonController {
         }
 
         Page<HoaDon> page = null;
-
-        // Xử lý lọc theo trạng thái
         if (tt != null && !tt.trim().isEmpty()) {
             if (allowedStatuses.contains(tt)) {
                 page = service.findByTrangThai(tt, pageable);

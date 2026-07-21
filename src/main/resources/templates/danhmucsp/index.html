@@ -3,18 +3,16 @@
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
-    <title>Danh mục sản phẩm - FS Shop</title>
+    <title>Quản lý danh mục sản phẩm - FS Shop</title>
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
     <link rel="stylesheet" th:href="@{/css/style.css}">
 
-    <!-- CSRF Meta Tags -->
     <meta name="_csrf" th:content="${_csrf.token}"/>
     <meta name="_csrf_header" th:content="${_csrf.headerName}"/>
 
     <style>
-        /* Ngăn input search bị sáng khi modal mở */
         .modal-open .search-wrapper .input-group .form-control:focus {
             border-color: #e0e0e0 !important;
             box-shadow: none !important;
@@ -54,7 +52,6 @@
             opacity: 0.5;
         }
 
-        /* ===== TOAST STYLES ===== */
         .toast-container-custom {
             position: fixed;
             top: 20px;
@@ -75,33 +72,13 @@
             gap: 12px;
             margin-bottom: 12px;
         }
-        .toast-custom.success {
-            border-left-color: #28a745;
-        }
-        .toast-custom.warning {
-            border-left-color: #ffc107;
-        }
-        .toast-custom.error {
-            border-left-color: #dc3545;
-        }
-        .toast-custom .toast-icon {
-            font-size: 1.5rem;
-            flex-shrink: 0;
-            margin-top: 2px;
-        }
-        .toast-custom .toast-content {
-            flex: 1;
-        }
-        .toast-custom .toast-title {
-            font-weight: 700;
-            font-size: 0.95rem;
-            color: #2d3748;
-        }
-        .toast-custom .toast-message {
-            font-size: 0.85rem;
-            color: #6c757d;
-            margin-top: 2px;
-        }
+        .toast-custom.success { border-left-color: #28a745; }
+        .toast-custom.warning { border-left-color: #ffc107; }
+        .toast-custom.error { border-left-color: #dc3545; }
+        .toast-custom .toast-icon { font-size: 1.5rem; flex-shrink: 0; margin-top: 2px; }
+        .toast-custom .toast-content { flex: 1; }
+        .toast-custom .toast-title { font-weight: 700; font-size: 0.95rem; color: #2d3748; }
+        .toast-custom .toast-message { font-size: 0.85rem; color: #6c757d; margin-top: 2px; }
         .toast-custom .toast-close {
             background: none;
             border: none;
@@ -111,9 +88,7 @@
             padding: 0 4px;
             transition: color 0.2s;
         }
-        .toast-custom .toast-close:hover {
-            color: #dc3545;
-        }
+        .toast-custom .toast-close:hover { color: #dc3545; }
         @keyframes slideInRight {
             from { transform: translateX(100%); opacity: 0; }
             to { transform: translateX(0); opacity: 1; }
@@ -123,7 +98,6 @@
             to { transform: translateX(100%); opacity: 0; }
         }
 
-        /* ===== CONFIRM MODAL STYLES ===== */
         #confirmActionModal .modal-content {
             animation: modalSlideIn 0.3s ease;
         }
@@ -154,29 +128,14 @@
             justify-content: center;
             margin: 0 auto 12px;
         }
-        .confirm-icon-wrapper.warning {
-            background: #fff3cd;
-        }
-        .confirm-icon-wrapper.danger {
-            background: #f8d7da;
-        }
-        .confirm-icon-wrapper.success {
-            background: #d4edda;
-        }
-        .confirm-icon-wrapper i {
-            font-size: 2rem;
-        }
-        .confirm-icon-wrapper.warning i {
-            color: #856404;
-        }
-        .confirm-icon-wrapper.danger i {
-            color: #721c24;
-        }
-        .confirm-icon-wrapper.success i {
-            color: #155724;
-        }
+        .confirm-icon-wrapper.warning { background: #fff3cd; }
+        .confirm-icon-wrapper.danger { background: #f8d7da; }
+        .confirm-icon-wrapper.success { background: #d4edda; }
+        .confirm-icon-wrapper i { font-size: 2rem; }
+        .confirm-icon-wrapper.warning i { color: #856404; }
+        .confirm-icon-wrapper.danger i { color: #721c24; }
+        .confirm-icon-wrapper.success i { color: #155724; }
 
-        /* ===== CUSTOM SWITCH ===== */
         .custom-switch {
             width: 2.5em !important;
             height: 1.2em !important;
@@ -190,11 +149,8 @@
             box-shadow: 0 0 0 0.2rem rgba(201, 35, 39, 0.2) !important;
         }
 
-        .form-check {
-            margin: 0 !important;
-        }
+        .form-check { margin: 0 !important; }
 
-        /* ===== BADGE STYLES ===== */
         .badge-active {
             background: #d4edda;
             color: #155724;
@@ -220,7 +176,6 @@
             white-space: nowrap;
         }
 
-        /* ===== TABLE CUSTOM ===== */
         .table-card {
             background: #fff;
             border-radius: 12px;
@@ -258,13 +213,8 @@
             border-bottom: 1px solid #f1f3f5;
         }
 
-        .table-custom tbody tr:last-child {
-            border-bottom: none;
-        }
-
-        .table-custom tbody tr:hover {
-            background: #fff5f5 !important;
-        }
+        .table-custom tbody tr:last-child { border-bottom: none; }
+        .table-custom tbody tr:hover { background: #fff5f5 !important; }
 
         .table-custom tbody td {
             padding: 12px 16px;
@@ -276,42 +226,18 @@
             white-space: nowrap;
         }
 
-        /* Cột cố định */
-        .table-custom .col-stt {
-            width: 60px;
-            min-width: 60px;
-            max-width: 60px;
-        }
-        .table-custom .col-ma {
-            width: 150px;
-            min-width: 150px;
-            max-width: 150px;
-        }
-        .table-custom .col-ten {
-            width: auto;
-            min-width: 180px;
-        }
-        .table-custom .col-mota {
-            width: auto;
-            min-width: 200px;
-        }
-        .table-custom .col-trangthai {
-            width: 180px;
-            min-width: 180px;
-            max-width: 180px;
-        }
-        .table-custom .col-hanhdong {
-            width: 100px;
-            min-width: 100px;
-            max-width: 100px;
-        }
+        .table-custom .col-stt { width: 60px; min-width: 60px; max-width: 60px; }
+        .table-custom .col-ma { width: 150px; min-width: 150px; max-width: 150px; }
+        .table-custom .col-ten { width: auto; min-width: 180px; }
+        .table-custom .col-mota { width: auto; min-width: 200px; }
+        .table-custom .col-trangthai { width: 180px; min-width: 180px; max-width: 180px; }
+        .table-custom .col-hanhdong { width: 100px; min-width: 100px; max-width: 100px; }
 
         .table-custom .text-left { text-align: left; }
         .table-custom .text-center { text-align: center; }
         .table-custom .fw-semibold { font-weight: 600; }
         .table-custom .fw-bold { font-weight: 700; }
 
-        /* ===== SEARCH SUGGESTIONS ===== */
         .search-wrapper {
             position: relative;
             flex: 1;
@@ -319,10 +245,7 @@
             z-index: 99 !important;
         }
 
-        .search-wrapper .input-group {
-            position: relative;
-            z-index: 1;
-        }
+        .search-wrapper .input-group { position: relative; z-index: 1; }
 
         .suggestions-dropdown {
             position: fixed !important;
@@ -341,9 +264,7 @@
             padding: 6px 0;
         }
 
-        .suggestions-dropdown.show {
-            display: block !important;
-        }
+        .suggestions-dropdown.show { display: block !important; }
 
         .suggestions-dropdown .suggestion-item {
             padding: 10px 16px;
@@ -356,13 +277,8 @@
             min-height: 44px;
         }
 
-        .suggestions-dropdown .suggestion-item:last-child {
-            border-bottom: none;
-        }
-
-        .suggestions-dropdown .suggestion-item:hover {
-            background: #fef2f2;
-        }
+        .suggestions-dropdown .suggestion-item:last-child { border-bottom: none; }
+        .suggestions-dropdown .suggestion-item:hover { background: #fef2f2; }
 
         .suggestions-dropdown .suggestion-item .suggestion-code {
             font-weight: 700;
@@ -414,25 +330,11 @@
             margin-right: 10px;
         }
 
-        .suggestions-dropdown::-webkit-scrollbar {
-            width: 6px;
-        }
+        .suggestions-dropdown::-webkit-scrollbar { width: 6px; }
+        .suggestions-dropdown::-webkit-scrollbar-track { background: #f3f4f6; border-radius: 10px; }
+        .suggestions-dropdown::-webkit-scrollbar-thumb { background: #dc2626; border-radius: 10px; }
+        .suggestions-dropdown::-webkit-scrollbar-thumb:hover { background: #b91c1c; }
 
-        .suggestions-dropdown::-webkit-scrollbar-track {
-            background: #f3f4f6;
-            border-radius: 10px;
-        }
-
-        .suggestions-dropdown::-webkit-scrollbar-thumb {
-            background: #dc2626;
-            border-radius: 10px;
-        }
-
-        .suggestions-dropdown::-webkit-scrollbar-thumb:hover {
-            background: #b91c1c;
-        }
-
-        /* ===== STATS ===== */
         .stats-bar {
             display: flex;
             gap: 16px;
@@ -449,16 +351,9 @@
             gap: 8px;
             font-size: 0.85rem;
         }
-        .stats-item .num {
-            font-weight: 700;
-            color: #c92327;
-            font-size: 1rem;
-        }
-        .stats-item .bi {
-            font-size: 1rem;
-        }
+        .stats-item .num { font-weight: 700; color: #c92327; font-size: 1rem; }
+        .stats-item .bi { font-size: 1rem; }
 
-        /* ===== MODAL ADD ===== */
         .modal-content-custom {
             border-radius: 16px !important;
             border: none !important;
@@ -469,14 +364,8 @@
             border: none;
             padding: 16px 24px;
         }
-        .modal-header-custom .modal-title {
-            color: white;
-            font-weight: 700;
-            font-size: 1.1rem;
-        }
-        .modal-header-custom .btn-close {
-            filter: brightness(0) invert(1);
-        }
+        .modal-header-custom .modal-title { color: white; font-weight: 700; font-size: 1.1rem; }
+        .modal-header-custom .btn-close { filter: brightness(0) invert(1); }
         .modal-body-custom {
             padding: 24px;
             background: #f8f9fa;
@@ -499,9 +388,7 @@
             border-color: #c92327 !important;
             box-shadow: 0 0 0 0.2rem rgba(201, 35, 39, 0.12) !important;
         }
-        .modal-body-custom .text-danger {
-            font-size: 0.8rem;
-        }
+        .modal-body-custom .text-danger { font-size: 0.8rem; }
         .modal-footer-custom {
             padding: 16px 24px;
             background: white;
@@ -511,7 +398,6 @@
             gap: 10px;
         }
 
-        /* ===== FILTER BAR ===== */
         .filter-bar {
             display: flex;
             align-items: center;
@@ -576,39 +462,14 @@
             cursor: pointer;
             text-decoration: none;
         }
-        .filter-bar .btn-action-filter:hover {
-            text-decoration: none;
-            transform: translateY(-1px);
-        }
-        .filter-bar .btn-add-modal {
-            background: #c92327;
-            color: white;
-        }
-        .filter-bar .btn-add-modal:hover {
-            background: #a01a1e;
-            color: white;
-            box-shadow: 0 4px 12px rgba(201, 35, 39, 0.3);
-        }
-        .filter-bar .btn-export-excel {
-            background: #28a745;
-            color: white;
-        }
-        .filter-bar .btn-export-excel:hover {
-            background: #1e7e34;
-            color: white;
-            box-shadow: 0 4px 12px rgba(40, 167, 69, 0.3);
-        }
-        .filter-bar .btn-reset-filter {
-            background: #6c757d;
-            color: white;
-        }
-        .filter-bar .btn-reset-filter:hover {
-            background: #5a6268;
-            color: white;
-            box-shadow: 0 4px 12px rgba(108, 117, 125, 0.3);
-        }
+        .filter-bar .btn-action-filter:hover { text-decoration: none; transform: translateY(-1px); }
+        .filter-bar .btn-add-modal { background: #c92327; color: white; }
+        .filter-bar .btn-add-modal:hover { background: #a01a1e; color: white; box-shadow: 0 4px 12px rgba(201, 35, 39, 0.3); }
+        .filter-bar .btn-export-excel { background: #28a745; color: white; }
+        .filter-bar .btn-export-excel:hover { background: #1e7e34; color: white; box-shadow: 0 4px 12px rgba(40, 167, 69, 0.3); }
+        .filter-bar .btn-reset-filter { background: #6c757d; color: white; }
+        .filter-bar .btn-reset-filter:hover { background: #5a6268; color: white; box-shadow: 0 4px 12px rgba(108, 117, 125, 0.3); }
 
-        /* ===== RESPONSIVE ===== */
         @media (max-width: 992px) {
             .table-custom .col-stt { width: 50px; min-width: 50px; max-width: 50px; }
             .table-custom .col-ma { width: 120px; min-width: 120px; max-width: 120px; }
@@ -630,11 +491,7 @@
             .table-custom .col-hanhdong { width: 70px; min-width: 70px; max-width: 70px; }
             .badge-active, .badge-locked { font-size: 0.6rem; padding: 3px 10px; gap: 4px; }
             .custom-switch { width: 2em !important; height: 1em !important; }
-            .suggestions-dropdown {
-                min-width: 260px !important;
-                max-width: 85vw !important;
-                max-height: 350px !important;
-            }
+            .suggestions-dropdown { min-width: 260px !important; max-width: 85vw !important; max-height: 350px !important; }
             .stats-bar { gap: 8px; }
             .stats-item { font-size: 0.75rem; padding: 4px 12px; }
             .filter-bar {
@@ -669,11 +526,7 @@
             .badge-active, .badge-locked { font-size: 0.5rem; padding: 2px 8px; gap: 3px; }
             .badge-active i, .badge-locked i { font-size: 0.5rem; }
             .custom-switch { width: 1.6em !important; height: 0.8em !important; }
-            .suggestions-dropdown {
-                min-width: 230px !important;
-                max-width: 90vw !important;
-                max-height: 280px !important;
-            }
+            .suggestions-dropdown { min-width: 230px !important; max-width: 90vw !important; max-height: 280px !important; }
             .suggestions-dropdown .suggestion-item { padding: 6px 10px; min-height: 34px; gap: 8px; }
             .suggestions-dropdown .suggestion-item .suggestion-code { font-size: 0.68rem; min-width: 55px; padding: 2px 6px; }
             .suggestions-dropdown .suggestion-item .suggestion-name { font-size: 0.78rem; }
@@ -691,34 +544,23 @@
 </head>
 
 <body>
-
 <div class="wrapper">
-
     <div sec:authorize="hasRole('ADMIN')">
         <div th:replace="fragments/sidebaradmin :: sidebar-admin"></div>
     </div>
-
     <div sec:authorize="hasRole('STAFF')">
         <div th:replace="fragments/sidebarstaff :: sidebar-staff"></div>
     </div>
-
     <div class="content-wrapper">
-
         <div th:replace="fragments/header :: header('Quản lý danh mục sản phẩm', 'Danh mục')"></div>
-
         <div class="content-body px-3">
-
-            <!-- ===== TOAST CONTAINER ===== -->
             <div class="toast-container-custom" id="toastContainer"></div>
-
-            <!-- ===== ẨN ALERT CŨ ===== -->
             <div id="alertData" style="display: none;">
                 <div id="successMessage" th:text="${successMess}"></div>
                 <div id="warningMessage" th:text="${mess}"></div>
                 <div id="errorMessage" th:text="${errorMess}"></div>
             </div>
 
-            <!-- ===== FILTER BAR ===== -->
             <div class="card card-custom mb-4 shadow-sm border-0">
                 <div class="card-header text-white" style="background: #c92327; border-radius: 12px 12px 0 0;">
                     <h5 class="mb-0 d-flex align-items-center gap-2 py-1">
@@ -736,7 +578,7 @@
                                    name="keyword"
                                    th:value="${param.keyword}"
                                    autocomplete="off">
-                            <button class="btn btn-danger" type="submit" id="searchButton">
+                            <button class="btn btn-danger" type="submit" id="searchButton" form="filterForm">
                                 <i class="bi bi-search"></i>
                             </button>
                             <div class="suggestions-dropdown" id="suggestionsDropdown">
@@ -751,11 +593,11 @@
                         </div>
                     </div>
 
-                    <form id="filterForm" class="d-flex align-items-center gap-2 flex-wrap" style="flex:1;">
-                        <select name="trangThai" class="form-select filter-select" id="filterStatus">
+                    <form th:action="@{/danhmucsp/index}" method="get" id="filterForm" class="d-flex align-items-center gap-2 flex-wrap" style="flex:1;">
+                        <select name="trangThai" class="form-select filter-select" onchange="this.form.submit()">
                             <option value="">-- Tất cả --</option>
-                            <option value="true">Đang hoạt động</option>
-                            <option value="false">Ngừng hoạt động</option>
+                            <option value="true" th:selected="${param.trangThai != null && param.trangThai == 'true'}">Đang hoạt động</option>
+                            <option value="false" th:selected="${param.trangThai != null && param.trangThai == 'false'}">Ngừng hoạt động</option>
                         </select>
                     </form>
 
@@ -763,33 +605,17 @@
                         <button type="button" class="btn-action-filter btn-add-modal" id="btnAddModal">
                             <i class="bi bi-plus-circle"></i> Thêm mới
                         </button>
-                        <a href="#" class="btn-action-filter btn-export-excel" id="btnExportExcel">
+                        <a th:href="@{/danhmucsp/export-excel(keyword=${param.keyword}, trangThai=${param.trangThai})}"
+                           class="btn-action-filter btn-export-excel">
                             <i class="bi bi-file-earmark-excel"></i> Xuất Excel
                         </a>
-                        <a href="#" class="btn-action-filter btn-reset-filter" id="btnResetFilter">
+                        <a th:href="@{/danhmucsp/index}" class="btn-action-filter btn-reset-filter">
                             <i class="bi bi-arrow-counterclockwise"></i> Reset
                         </a>
                     </div>
                 </div>
             </div>
 
-            <!-- ===== THỐNG KÊ ===== -->
-            <div class="stats-bar">
-                <div class="stats-item">
-                    <i class="bi bi-database text-danger"></i>
-                    Tổng: <span class="num" id="totalItems">0</span>
-                </div>
-                <div class="stats-item">
-                    <i class="bi bi-check-circle-fill text-success"></i>
-                    Đang hoạt động: <span class="num" id="totalActive">0</span>
-                </div>
-                <div class="stats-item">
-                    <i class="bi bi-x-circle-fill text-danger"></i>
-                    Ngừng hoạt động: <span class="num" id="totalInactive">0</span>
-                </div>
-            </div>
-
-            <!-- ===== DANH SÁCH ===== -->
             <div class="card card-custom border-0 shadow-sm">
                 <div class="card-header bg-white border-bottom py-3">
                     <h5 class="mb-0 fw-bold text-dark d-flex align-items-center gap-2">
@@ -812,7 +638,7 @@
                             </tr>
                             </thead>
 
-                            <tbody id="tableBody">
+                            <tbody>
                             <tr th:each="dm,stt : ${listdmsp}">
                                 <td class="col-stt fw-semibold" th:text="${(currentPage * 5) + stt.count}"></td>
                                 <td class="col-ma fw-semibold text-secondary" th:text="${dm.maDanhMuc}"></td>
@@ -850,29 +676,19 @@
                     </div>
                 </div>
 
-                <!-- ===== PAGINATION ===== -->
                 <div class="card-footer bg-white border-top d-flex justify-content-between align-items-center px-4 py-3" th:if="${totalPages > 0}">
                     <div class="small text-muted fw-semibold">
                         <i class="bi bi-database me-1"></i>
-                        Tổng số bản ghi: <span class="fw-semibold text-dark" id="footerTotalItems" th:text="${totalItems}">0</span>
+                        Tổng số bản ghi: <span class="fw-semibold text-dark" th:text="${totalItems}">0</span>
                         <span class="mx-1">|</span>
-                        Trang <span class="fw-semibold text-dark" id="footerCurrentPage" th:text="${currentPage + 1}">1</span> / <span class="fw-semibold text-dark" id="footerTotalPages" th:text="${totalPages}">1</span>
+                        Trang <span class="fw-semibold text-dark" th:text="${currentPage + 1}">1</span> / <span class="fw-semibold text-dark" th:text="${totalPages}">1</span>
                     </div>
 
                     <nav aria-label="Page navigation">
-                        <ul class="pagination pagination-sm mb-0 gap-1" id="paginationContainer">
+                        <ul class="pagination pagination-sm mb-0 gap-1">
                             <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled' : ''">
                                 <a class="page-link rounded-2 border-0 d-flex align-items-center justify-content-center"
-                                   href="#"
-                                   onclick="searchAjax('', '', 0)"
-                                   style="width: 32px; height: 32px; color: #c92327;">
-                                    <i class="bi bi-chevron-double-left"></i>
-                                </a>
-                            </li>
-                            <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled' : ''">
-                                <a class="page-link rounded-2 border-0 d-flex align-items-center justify-content-center"
-                                   href="#"
-                                   onclick="searchAjax('', '', ${currentPage - 1})"
+                                   th:href="@{/danhmucsp/index(page=${currentPage - 1}, keyword=${param.keyword}, trangThai=${param.trangThai})}"
                                    style="width: 32px; height: 32px; color: #c92327;">
                                     <i class="bi bi-chevron-left"></i>
                                 </a>
@@ -882,8 +698,7 @@
                                 th:each="i : ${#numbers.sequence(0, totalPages - 1)}"
                                 th:classappend="${currentPage == i} ? 'active' : ''">
                                 <a class="page-link rounded-2 border-0 d-flex align-items-center justify-content-center fw-semibold"
-                                   href="#"
-                                   onclick="searchAjax('', '', ${i})"
+                                   th:href="@{/danhmucsp/index(page=${i}, keyword=${param.keyword}, trangThai=${param.trangThai})}"
                                    th:text="${i + 1}"
                                    style="width: 32px; height: 32px;"
                                    th:style="${currentPage == i} ? 'background-color:#c92327; border-color:#c92327; color:#fff;' : 'color:#212529;'">
@@ -892,18 +707,9 @@
 
                             <li class="page-item" th:classappend="${currentPage + 1 >= totalPages} ? 'disabled' : ''">
                                 <a class="page-link rounded-2 border-0 d-flex align-items-center justify-content-center"
-                                   href="#"
-                                   onclick="searchAjax('', '', ${currentPage + 1})"
+                                   th:href="@{/danhmucsp/index(page=${currentPage + 1}, keyword=${param.keyword}, trangThai=${param.trangThai})}"
                                    style="width: 32px; height: 32px; color: #c92327;">
                                     <i class="bi bi-chevron-right"></i>
-                                </a>
-                            </li>
-                            <li class="page-item" th:classappend="${currentPage + 1 >= totalPages} ? 'disabled' : ''">
-                                <a class="page-link rounded-2 border-0 d-flex align-items-center justify-content-center"
-                                   href="#"
-                                   onclick="searchAjax('', '', ${totalPages - 1})"
-                                   style="width: 32px; height: 32px; color: #c92327;">
-                                    <i class="bi bi-chevron-double-right"></i>
                                 </a>
                             </li>
                         </ul>
@@ -911,7 +717,6 @@
                 </div>
 
             </div>
-
         </div>
     </div>
 </div>
@@ -946,6 +751,7 @@
                                class="form-control bg-light border-secondary-subtle fw-bold text-danger"
                                id="maDanhMuc"
                                name="maDanhMuc"
+                               th:value="${danhmucsp != null ? danhmucsp.maDanhMuc : 'DM'}"
                                readonly
                                style="background-color: #f8f9fa !important; cursor: not-allowed;">
                     </div>
@@ -959,6 +765,7 @@
                            class="form-control border-secondary-subtle py-2"
                            id="tenDanhMuc"
                            name="tenDanhMuc"
+                           th:value="${danhmucsp != null ? danhmucsp.tenDanhMuc : ''}"
                            placeholder="Ví dụ: Giày thể thao, Giày da, Sandal...">
 
                     <div class="text-danger small mt-1" id="tenDanhMucError"></div>
@@ -968,11 +775,11 @@
                     <label class="form-label fw-semibold">
                         <i class="bi bi-justify-left text-danger me-1"></i>Mô tả
                     </label>
-                    <input type="text"
-                           class="form-control border-secondary-subtle py-2"
-                           id="moTa"
-                           name="moTa"
-                           placeholder="Mô tả ngắn về danh mục...">
+                    <textarea class="form-control border-secondary-subtle py-2"
+                              id="moTa"
+                              name="moTa"
+                              rows="3"
+                              placeholder="Mô tả chi tiết về danh mục sản phẩm..."></textarea>
                 </div>
             </div>
 
@@ -1175,7 +982,6 @@
                 console.log('📦 Search response:', data);
                 if (data.success) {
                     updateTable(data);
-                    updateStats(data);
                     updatePagination(data);
                     updateUrl(keyword, trangThai, page);
                 }
@@ -1190,7 +996,7 @@
     // 4. UPDATE TABLE
     // ============================================================
     function updateTable(data) {
-        var tbody = document.getElementById('tableBody');
+        var tbody = document.querySelector('.table-custom tbody');
         if (!tbody) return;
 
         var html = '';
@@ -1235,30 +1041,20 @@
         }
         tbody.innerHTML = html;
 
-        // Bind toggle events
         bindToggleEvents();
     }
 
     // ============================================================
-    // 5. UPDATE STATS
-    // ============================================================
-    function updateStats(data) {
-        document.getElementById('totalItems').textContent = data.totalItems || 0;
-        document.getElementById('totalActive').textContent = data.totalActive || 0;
-        document.getElementById('totalInactive').textContent = data.totalInactive || 0;
-    }
-
-    // ============================================================
-    // 6. UPDATE PAGINATION
+    // 5. UPDATE PAGINATION
     // ============================================================
     function updatePagination(data) {
-        var paginationContainer = document.getElementById('paginationContainer');
+        var paginationContainer = document.querySelector('.pagination');
         if (!paginationContainer) return;
 
         var totalPages = data.totalPages || 1;
         var currentPage = data.currentPage || 0;
         var keyword = document.getElementById('searchInput').value;
-        var trangThai = document.getElementById('filterStatus').value;
+        var trangThai = document.querySelector('select[name="trangThai"]').value;
 
         var html = '';
         html += `<li class="page-item ${currentPage == 0 ? 'disabled' : ''}">
@@ -1295,13 +1091,19 @@
 
         paginationContainer.innerHTML = html;
 
-        document.getElementById('footerTotalItems').textContent = data.totalItems || 0;
-        document.getElementById('footerCurrentPage').textContent = (data.currentPage || 0) + 1;
-        document.getElementById('footerTotalPages').textContent = data.totalPages || 1;
+        var footerInfo = document.querySelector('.card-footer .small.text-muted.fw-semibold');
+        if (footerInfo) {
+            footerInfo.innerHTML = `
+                <i class="bi bi-database me-1"></i>
+                Tổng số bản ghi: <span class="fw-semibold text-dark">${data.totalItems || 0}</span>
+                <span class="mx-1">|</span>
+                Trang <span class="fw-semibold text-dark">${currentPage + 1}</span> / <span class="fw-semibold text-dark">${totalPages}</span>
+            `;
+        }
     }
 
     // ============================================================
-    // 7. UPDATE URL
+    // 6. UPDATE URL
     // ============================================================
     function updateUrl(keyword, trangThai, page) {
         var url = new URL(window.location.href);
@@ -1322,7 +1124,7 @@
     }
 
     // ============================================================
-    // 8. SUBMIT ADD FORM (AJAX)
+    // 7. SUBMIT ADD FORM
     // ============================================================
     function submitAddForm() {
         var tenDanhMuc = document.getElementById('tenDanhMuc').value.trim();
@@ -1339,11 +1141,7 @@
         var token = csrfToken ? csrfToken.getAttribute('content') : '';
         var header = csrfHeader ? csrfHeader.getAttribute('content') : 'X-CSRF-TOKEN';
 
-        var jsonData = {
-            maDanhMuc: maDanhMuc,
-            tenDanhMuc: tenDanhMuc,
-            moTa: moTa
-        };
+        var jsonData = { maDanhMuc: maDanhMuc, tenDanhMuc: tenDanhMuc, moTa: moTa };
 
         var submitBtn = document.querySelector('#addModal button[onclick="submitAddForm()"]');
         var originalText = submitBtn.innerHTML;
@@ -1367,11 +1165,11 @@
                     var modal = bootstrap.Modal.getInstance(document.getElementById('addModal'));
                     if (modal) modal.hide();
                     showToast(data.message, 'success');
-                    var keyword = document.getElementById('searchInput').value;
-                    var trangThai = document.getElementById('filterStatus').value;
-                    searchAjax(keyword, trangThai, 0);
                     document.getElementById('tenDanhMuc').value = '';
                     document.getElementById('moTa').value = '';
+                    var keyword = document.getElementById('searchInput').value;
+                    var trangThai = document.querySelector('select[name="trangThai"]').value;
+                    searchAjax(keyword, trangThai, 0);
                 } else {
                     document.getElementById('errorAlert').style.display = 'block';
                     document.getElementById('errorMessageText').textContent = data.message;
@@ -1388,37 +1186,13 @@
     }
 
     // ============================================================
-    // 9. OPEN ADD MODAL
+    // 8. OPEN ADD MODAL
     // ============================================================
     function openAddModal() {
         var modalElement = document.getElementById('addModal');
         if (modalElement) {
             document.getElementById('errorAlert').style.display = 'none';
             document.getElementById('tenDanhMucError').textContent = '';
-
-            // Generate new code
-            var csrfToken = document.querySelector('meta[name="_csrf"]');
-            var csrfHeader = document.querySelector('meta[name="_csrf_header"]');
-            var token = csrfToken ? csrfToken.getAttribute('content') : '';
-            var header = csrfHeader ? csrfHeader.getAttribute('content') : 'X-CSRF-TOKEN';
-
-            fetch('/danhmucsp/api/generate-code', {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    [header]: token
-                }
-            })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.code) {
-                        document.getElementById('maDanhMuc').value = data.code;
-                    }
-                })
-                .catch(() => {
-                    // Fallback: use existing code or empty
-                });
-
             var modal = bootstrap.Modal.getInstance(modalElement);
             if (!modal) {
                 modal = new bootstrap.Modal(modalElement, { backdrop: 'static', keyboard: false });
@@ -1430,7 +1204,7 @@
     }
 
     // ============================================================
-    // 10. BIND TOGGLE EVENTS
+    // 9. BIND TOGGLE EVENTS
     // ============================================================
     function bindToggleEvents() {
         document.querySelectorAll('.toggle-switch').forEach(function(switchEl) {
@@ -1440,7 +1214,7 @@
     }
 
     // ============================================================
-    // 11. HANDLE TOGGLE CHANGE
+    // 10. HANDLE TOGGLE CHANGE
     // ============================================================
     function handleToggleChange(e) {
         var element = this;
@@ -1469,7 +1243,7 @@
     }
 
     // ============================================================
-    // 12. TOGGLE STATUS AJAX
+    // 11. TOGGLE STATUS AJAX
     // ============================================================
     function toggleStatusAjax(id, name, element) {
         var csrfToken = document.querySelector('meta[name="_csrf"]');
@@ -1501,7 +1275,7 @@
                         }
                     }
                     var currentKeyword = document.getElementById('searchInput').value;
-                    var currentTrangThai = document.getElementById('filterStatus').value;
+                    var currentTrangThai = document.querySelector('select[name="trangThai"]').value;
                     var currentPage = parseInt(new URLSearchParams(window.location.search).get('page')) || 0;
                     searchAjax(currentKeyword, currentTrangThai, currentPage);
                 } else {
@@ -1517,7 +1291,7 @@
     }
 
     // ============================================================
-    // 13. SEARCH SUGGESTIONS
+    // 12. SEARCH SUGGESTIONS
     // ============================================================
     document.addEventListener('DOMContentLoaded', function() {
         const searchInput = document.getElementById('searchInput');
@@ -1582,7 +1356,7 @@
                 div.addEventListener('click', function() {
                     searchInput.value = item.tenDanhMuc;
                     suggestionsDropdown.classList.remove('show');
-                    var trangThai = document.getElementById('filterStatus').value;
+                    var trangThai = document.querySelector('select[name="trangThai"]').value;
                     searchAjax(item.tenDanhMuc, trangThai, 0);
                 });
 
@@ -1696,7 +1470,7 @@
                 if (activeItem) { activeItem.click(); return; }
                 suggestionsDropdown.classList.remove('show');
                 var keyword = this.value;
-                var trangThai = document.getElementById('filterStatus').value;
+                var trangThai = document.querySelector('select[name="trangThai"]').value;
                 searchAjax(keyword, trangThai, 0);
             }
 
@@ -1717,7 +1491,7 @@
     });
 
     // ============================================================
-    // 14. HANDLE SEARCH EVENTS
+    // 13. HANDLE SEARCH EVENTS
     // ============================================================
     document.addEventListener('DOMContentLoaded', function() {
         var searchButton = document.getElementById('searchButton');
@@ -1725,14 +1499,14 @@
             searchButton.addEventListener('click', function(e) {
                 e.preventDefault();
                 var keyword = document.getElementById('searchInput').value;
-                var trangThai = document.getElementById('filterStatus').value;
+                var trangThai = document.querySelector('select[name="trangThai"]').value;
                 searchAjax(keyword, trangThai, 0);
             });
         }
 
-        var filterStatus = document.getElementById('filterStatus');
-        if (filterStatus) {
-            filterStatus.addEventListener('change', function() {
+        var filterSelect = document.querySelector('select[name="trangThai"]');
+        if (filterSelect) {
+            filterSelect.addEventListener('change', function() {
                 var keyword = document.getElementById('searchInput').value;
                 searchAjax(keyword, this.value, 0);
             });
@@ -1746,50 +1520,20 @@
             });
         }
 
-        var btnReset = document.getElementById('btnResetFilter');
-        if (btnReset) {
-            btnReset.addEventListener('click', function(e) {
-                e.preventDefault();
-                document.getElementById('searchInput').value = '';
-                document.getElementById('filterStatus').value = '';
-                searchAjax('', '', 0);
-            });
-        }
-
-        var btnExport = document.getElementById('btnExportExcel');
-        if (btnExport) {
-            btnExport.addEventListener('click', function(e) {
-                e.preventDefault();
-                var keyword = document.getElementById('searchInput').value;
-                var trangThai = document.getElementById('filterStatus').value;
-                var url = '/danhmucsp/export-excel?keyword=' + encodeURIComponent(keyword) + '&trangThai=' + encodeURIComponent(trangThai);
-                window.location.href = url;
-            });
-        }
-
-        // Load initial data
         var urlParams = new URLSearchParams(window.location.search);
         var initialKeyword = urlParams.get('keyword') || '';
         var initialTrangThai = urlParams.get('trangThai') || '';
         var initialPage = parseInt(urlParams.get('page')) || 0;
 
-        if (initialKeyword) {
+        if (initialKeyword || initialTrangThai) {
             document.getElementById('searchInput').value = initialKeyword;
-        }
-        if (initialTrangThai) {
-            document.getElementById('filterStatus').value = initialTrangThai;
-        }
-        if (initialKeyword || initialTrangThai || initialPage > 0) {
+            if (initialTrangThai) { document.querySelector('select[name="trangThai"]').value = initialTrangThai; }
             searchAjax(initialKeyword, initialTrangThai, initialPage);
         }
 
-        // Bind toggle events
         bindToggleEvents();
     });
 
-    // ============================================================
-    // 15. HANDLE TOAST MESSAGES
-    // ============================================================
     document.addEventListener("DOMContentLoaded", function() {
         var storedMessage = sessionStorage.getItem('toastMessage');
         var storedType = sessionStorage.getItem('toastType');
@@ -1824,6 +1568,5 @@
         }
     });
 </script>
-
 </body>
 </html>

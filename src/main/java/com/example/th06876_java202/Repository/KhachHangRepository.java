@@ -17,20 +17,13 @@ public interface KhachHangRepository extends JpaRepository<KhachHang, String> {
     @Query("select k from KhachHang k where k.sdt like concat('%', :sdt, '%')")
     Page<KhachHang> findBySdtt(@Param("sdt") String sdt, Pageable pageable);
 
-    @Modifying
-    @Transactional
-    @Query(value = " INSERT INTO KhachHang(MaKhachHang, HoTen, SoDienThoai, TrangThai) VALUES (?1, ?2, ?3, 1)", nativeQuery = true)
-    int saveee(String maKH, String hoTen, String soDienThoai);
-
     List<KhachHang> findTop10BySdtContaining(String sdt);
 
     KhachHang findByMaKH(String maKH);
 
-    // Method cũ - có phân trang (giữ nguyên)
     @Query("SELECT k FROM KhachHang k WHERE k.sdt LIKE CONCAT('%', :sdt, '%')")
     Page<KhachHang> findBySdtContaining(@Param("sdt") String sdt, Pageable pageable);
 
-    // ===== THÊM METHOD MỚI - LẤY TẤT CẢ (KHÔNG PHÂN TRANG) =====
     @Query("SELECT k FROM KhachHang k WHERE (:sdt IS NULL OR :sdt = '' OR k.sdt LIKE CONCAT('%', :sdt, '%'))")
     List<KhachHang> findAllBySdt(@Param("sdt") String sdt);
 
@@ -42,11 +35,6 @@ public interface KhachHangRepository extends JpaRepository<KhachHang, String> {
     @Transactional
     @Query("update KhachHang k set k.trangThai = false where k.maKH = :maKH")
     void updateTrangThai(@Param("maKH") String maKH);
-
-    @Modifying
-    @Transactional
-    @Query("update KhachHang k set k.trangThai = true where k.maKH = :maKH")
-    void restoreTrangThai(@Param("maKH") String maKH);
 
     Optional<KhachHang> findByEmail(String email);
 
@@ -64,21 +52,20 @@ public interface KhachHangRepository extends JpaRepository<KhachHang, String> {
     @Query("SELECT k FROM KhachHang k WHERE k.trangThai = :trangThai")
     Page<KhachHang> findByTrangThai(@Param("trangThai") boolean trangThai, Pageable pageable);
 
-    @Query("SELECT k FROM KhachHang k WHERE k.trangThai = :trangThai")
-    List<KhachHang> findAllByTrangThai(@Param("trangThai") boolean trangThai);
-
-
-
-
     List<KhachHang> findByTrangThai(Boolean trangThai);
 
-    List<KhachHang> findBySdtContaining(String sdt);
+    @Query("SELECT kh FROM KhachHang kh WHERE " +
+            "LOWER(kh.hoTen) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+            "LOWER(kh.maKH) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+            "LOWER(kh.sdt) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+            "LOWER(kh.email) LIKE LOWER(CONCAT('%', :keyword, '%'))")
+    List<KhachHang> findTop10ByHoTenContainingOrMaKHContaining(
+            @Param("keyword") String keyword, Pageable pageable);
 
-    // Tìm theo nhiều điều kiện (nếu cần)
-    @Query("SELECT k FROM KhachHang k WHERE " +
-            "(:sdt IS NULL OR k.sdt LIKE %:sdt%) AND " +
-            "(:status IS NULL OR k.trangThai = :status)")
-    List<KhachHang> findByFilters(@Param("sdt") String sdt,
-                                  @Param("status") Boolean status);
-
+    @Query("SELECT kh FROM KhachHang kh WHERE " +
+            "LOWER(kh.hoTen) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+            "LOWER(kh.maKH) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+            "LOWER(kh.sdt) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+            "LOWER(kh.email) LIKE LOWER(CONCAT('%', :keyword, '%'))")
+    Page<KhachHang> searchByKeyword(@Param("keyword") String keyword, Pageable pageable);
 }

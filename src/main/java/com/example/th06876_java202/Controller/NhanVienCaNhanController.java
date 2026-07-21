@@ -14,12 +14,6 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-/**
- * Khu vực "Thông tin cá nhân" dành cho nhân viên/quản trị viên đang đăng nhập
- * (ROLE_ADMIN, ROLE_STAFF - đã cấu hình ở SecurityConfig).
- * Khác với /nhan-vien (quản lý toàn bộ danh sách nhân viên, chỉ dành cho admin thao tác trên NGƯỜI KHÁC),
- * controller này chỉ cho phép người dùng chỉnh sửa hồ sơ và mật khẩu của CHÍNH MÌNH.
- */
 @Controller
 @RequestMapping("/nv-ca-nhan")
 @RequiredArgsConstructor
@@ -33,16 +27,12 @@ public class NhanVienCaNhanController {
         return nhanVienService.findByUsername(authentication.getName());
     }
 
-    // ====== Hồ sơ cá nhân ======
 
     @GetMapping
     public String hoSo(Model model, Authentication authentication) {
         NhanVien nv = nhanVienHienTai(authentication);
         model.addAttribute("nhanVien", nv);
         model.addAttribute("activeMenu", "nvcanhan");
-        // Tài khoản đã đăng nhập hợp lệ nhưng chưa được gán hồ sơ nhân viên (dữ liệu thiếu liên kết
-        // NhanVien.MaTaiKhoan). Trước đây code redirect thẳng về /login khiến người dùng tưởng bị
-        // đăng xuất/hết phiên. Giờ hiển thị thông báo rõ ràng ngay trên trang, KHÔNG đá về login.
         if (nv == null) {
             model.addAttribute("loi", "Tài khoản của bạn chưa được liên kết với hồ sơ nhân viên nào. " +
                     "Vui lòng liên hệ quản trị viên để được gán hồ sơ nhân viên cho tài khoản này.");
@@ -65,7 +55,6 @@ public class NhanVienCaNhanController {
             return "nhanvien/ho-so";
         }
 
-        // Không cho tự đổi các trường nhạy cảm/nghiệp vụ qua form này
         form.setMaNhanVien(hienTai.getMaNhanVien());
         form.setTaiKhoan(hienTai.getTaiKhoan());
         form.setChucVu(hienTai.getChucVu());
@@ -94,7 +83,6 @@ public class NhanVienCaNhanController {
         return "redirect:/nv-ca-nhan";
     }
 
-    // ====== Đổi mật khẩu ======
 
     @GetMapping("/doi-mat-khau")
     public String trangDoiMatKhau(Model model) {

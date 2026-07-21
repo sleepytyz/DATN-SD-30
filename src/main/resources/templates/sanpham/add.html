@@ -682,7 +682,6 @@
             box-shadow: 0 0 0 0.15rem rgba(201, 35, 39, 0.12);
             background: #fff;
         }
-        /* SỬA: Input số lượng */
         .bulk-apply-bar .bulk-input-group #bulkSoLuong {
             width: 80px !important;
             min-width: 80px !important;
@@ -690,7 +689,6 @@
             font-weight: 600;
             font-size: 0.85rem;
         }
-        /* SỬA: Input giá bán */
         .bulk-apply-bar .bulk-input-group #bulkGiaBan {
             width: 150px !important;
             min-width: 150px !important;
@@ -749,7 +747,6 @@
             transform: translateY(-1px);
         }
 
-        /* Responsive */
         @media (max-width: 768px) {
             .bulk-apply-bar {
                 flex-direction: column;
@@ -1024,7 +1021,6 @@
                 height: 80px;
             }
         }
-        /* Style cho nút thêm mới */
         .btn-add-attribute {
             background: #c92327;
             color: white;
@@ -1050,7 +1046,6 @@
             font-size: 0.9rem;
         }
 
-        /* Responsive cho button */
         @media (max-width: 576px) {
             .btn-add-attribute {
                 padding: 0 10px;
@@ -1061,42 +1056,158 @@
                 font-size: 0.8rem;
             }
         }
-        /* Modal Confirm Save */
         #saveConfirmModal .modal-content {
             animation: modalSlideIn 0.4s ease;
         }
-
         #saveConfirmModal .btn:hover {
             transform: translateY(-2px);
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
         }
-
         #saveConfirmModal .btn-outline-secondary:hover {
             background: #f8f9fa;
             border-color: #dee2e6;
         }
-
         #saveConfirmModal .modal-body .border-bottom {
             border-color: #f1f3f5 !important;
         }
-
         #confirmVariantPreviewList {
             max-height: 150px;
             overflow-y: auto;
         }
-
         #confirmVariantPreviewList::-webkit-scrollbar {
             width: 4px;
         }
-
         #confirmVariantPreviewList::-webkit-scrollbar-track {
             background: #f1f1f1;
             border-radius: 4px;
         }
-
         #confirmVariantPreviewList::-webkit-scrollbar-thumb {
             background: #c92327;
             border-radius: 4px;
+        }
+
+        /* ===== MODAL CHỌN ẢNH TỪ THƯ VIỆN ===== */
+        .image-library-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 12px;
+        }
+        .image-library-item {
+            position: relative;
+            border-radius: 8px;
+            overflow: hidden;
+            aspect-ratio: 1;
+            border: 2px solid #e9ecef;
+            background: #f8f9fa;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        .image-library-item:hover {
+            border-color: #c92327;
+            box-shadow: 0 2px 8px rgba(201, 35, 39, 0.15);
+            transform: translateY(-2px);
+        }
+        .image-library-item.selected {
+            border-color: #28a745;
+            box-shadow: 0 0 0 3px rgba(40, 167, 69, 0.3);
+        }
+        .image-library-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .image-library-item .image-name {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 2px 6px;
+            font-size: 10px;
+            text-align: center;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .image-library-item .check-mark {
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            background: rgba(40, 167, 69, 0.9);
+            color: white;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+        }
+        .image-library-item.selected .check-mark {
+            display: flex;
+        }
+        .image-library-item .image-size {
+            position: absolute;
+            top: 4px;
+            left: 4px;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 1px 6px;
+            border-radius: 4px;
+            font-size: 9px;
+        }
+        .image-library-empty {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 40px 20px;
+            color: #adb5bd;
+        }
+        .image-library-empty i {
+            font-size: 3rem;
+            display: block;
+            margin-bottom: 12px;
+        }
+        .image-library-loading {
+            text-align: center;
+            padding: 40px 20px;
+        }
+        .btn-select-image {
+            background: #c92327;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 4px 16px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        .btn-select-image:hover {
+            background: #a01a1e;
+            transform: translateY(-1px);
+        }
+        .btn-select-image:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .selected-image-preview {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 4px 8px;
+            background: #e8f5e9;
+            border-radius: 6px;
+            font-size: 0.75rem;
+        }
+        .selected-image-preview img {
+            width: 30px;
+            height: 30px;
+            border-radius: 4px;
+            object-fit: cover;
+        }
+        .selected-image-preview .file-name {
+            font-weight: 500;
+            color: #2e7d32;
         }
     </style>
 </head>
@@ -1163,7 +1274,6 @@
                                 <small id="tenTrungError" class="text-danger" style="display: none;"></small>
                                 <div id="existingProductInfo" style="display: none;"></div>
                             </div>
-                            <!-- Danh mục sản phẩm -->
                             <div class="col-md-5">
                                 <label class="form-label fw-semibold small text-dark">
                                     Danh mục sản phẩm
@@ -1178,7 +1288,6 @@
                                 </div>
                             </div>
 
-                            <!-- Thương hiệu -->
                             <div class="col-md-4">
                                 <label class="form-label fw-semibold small text-dark">
                                     Thương hiệu
@@ -1193,7 +1302,6 @@
                                 </div>
                             </div>
 
-                            <!-- Kiểu giày -->
                             <div class="col-md-4">
                                 <label class="form-label fw-semibold small text-dark">
                                     Kiểu giày
@@ -1208,7 +1316,6 @@
                                 </div>
                             </div>
 
-                            <!-- Chất liệu chính -->
                             <div class="col-md-4">
                                 <label class="form-label fw-semibold small text-dark">
                                     Chất liệu chính
@@ -1239,7 +1346,6 @@
                     </div>
                     <div class="card-body bg-white p-4">
 
-                        <!-- Chọn màu sắc -->
                         <div class="mb-4">
                             <div class="d-flex align-items-center gap-3 mb-2 flex-wrap">
                                 <label class="fw-bold text-dark mb-0" style="min-width: 80px; font-size: 0.9rem;">
@@ -1260,7 +1366,6 @@
 
                         <hr class="my-3" style="border-color: #e9ecef;">
 
-                        <!-- Chọn kích cỡ -->
                         <div class="mb-4">
                             <div class="d-flex align-items-center gap-3 mb-2 flex-wrap">
                                 <label class="fw-bold text-dark mb-0" style="min-width: 80px; font-size: 0.9rem;">
@@ -1281,7 +1386,6 @@
 
                         <hr class="my-3" style="border-color: #e9ecef;">
 
-                        <!-- Action buttons -->
                         <div class="action-buttons-wrapper">
                             <button type="button" class="btn btn-red-solid" onclick="generateMatrixFromModals()">
                                 <i class="bi bi-lightning-charge-fill text-warning me-1"></i> Sinh danh sách biến thể
@@ -1291,7 +1395,6 @@
                             </button>
                         </div>
 
-                        <!-- Bulk apply -->
                         <div id="bulkApplyWrapper" style="display: none;">
                             <div class="bulk-apply-bar">
                                 <div class="bulk-label">
@@ -1300,7 +1403,6 @@
                                     <span class="badge bg-secondary" id="selectedCountBulk">0</span> biến thể được chọn
                                 </div>
                                 <div class="bulk-input-group">
-                                    <!-- SỬA: SL - Tăng width lên 80px -->
                                     <div class="d-flex align-items-center gap-1">
                                         <span class="text-muted small fw-semibold">SL</span>
                                         <input type="number"
@@ -1311,7 +1413,6 @@
                                                value="0"
                                                style="width: 80px; min-width: 80px; text-align: center; font-weight: 600; font-size: 0.85rem;">
                                     </div>
-                                    <!-- SỬA: Giá bán - Tăng width lên 150px -->
                                     <div class="d-flex align-items-center gap-1">
                                         <span class="text-muted small fw-semibold">Giá bán</span>
                                         <input type="text"
@@ -1337,7 +1438,6 @@
                             </div>
                         </div>
 
-                        <!-- Variant table -->
                         <div class="table-responsive mt-4 border border-secondary-subtle shadow-sm rounded-3 p-3" id="variantWrapper" style="display: none; background: #fff;">
                             <div id="noVariantMessage" class="text-center py-5">
                                 <i class="bi bi-boxes" style="font-size: 3rem; color: #dee2e6; display: block; margin-bottom: 12px;"></i>
@@ -1347,7 +1447,6 @@
 
                             <div id="variantGroupContainer"></div>
 
-                            <!-- Upload ảnh - Dạng đứng 2 cột -->
                             <div id="uploadSection" class="upload-section" style="display: none;">
                                 <div class="upload-title">
                                     <i class="bi bi-image"></i>
@@ -1389,7 +1488,6 @@
                             <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
                         </div>
                         <div class="modal-body modal-body-scroll p-4">
-                            <!-- Thêm ô nhập và nút thêm mới -->
                             <div class="mb-3 p-3 bg-light rounded-3 border">
                                 <div class="row g-2 align-items-center">
                                     <div class="col-8">
@@ -1411,7 +1509,6 @@
                                 <div id="newMauSacMessage" class="mt-2" style="display: none;"></div>
                             </div>
 
-                            <!-- Danh sách màu sắc -->
                             <div class="d-flex gap-2 mb-3 pb-2 border-bottom">
                                 <button type="button" class="btn btn-sm btn-outline-danger fw-semibold" onclick="selectAllMau()" style="border-radius: 20px; padding: 3px 14px; font-size: 0.8rem;">
                                     <i class="bi bi-check2-all me-1"></i>Chọn tất cả
@@ -1420,9 +1517,9 @@
                                     <i class="bi bi-x-circle me-1"></i>Bỏ chọn
                                 </button>
                                 <span class="ms-auto text-muted small d-flex align-items-center">
-                        <i class="bi bi-check-circle-fill text-success me-1"></i>
-                        Đã chọn: <span id="modalMauCount" class="fw-bold text-danger ms-1">0</span>
-                    </span>
+                                    <i class="bi bi-check-circle-fill text-success me-1"></i>
+                                    Đã chọn: <span id="modalMauCount" class="fw-bold text-danger ms-1">0</span>
+                                </span>
                             </div>
                             <div class="d-flex flex-wrap gap-2" id="mauSacList">
                                 <div th:each="ms : ${listmausac}" class="form-check" style="flex: 0 0 auto;">
@@ -1449,7 +1546,6 @@
                 </div>
             </div>
 
-
             <div class="modal fade" id="modalKichThuoc" tabindex="-1" aria-labelledby="modalKichThuocLabel" aria-hidden="true">
                 <div class="modal-dialog modal-dialog-centered">
                     <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
@@ -1466,7 +1562,6 @@
                             <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
                         </div>
                         <div class="modal-body modal-body-scroll p-4">
-                            <!-- Thêm ô nhập và nút thêm mới -->
                             <div class="mb-3 p-3 bg-light rounded-3 border">
                                 <div class="row g-2 align-items-center">
                                     <div class="col-8">
@@ -1488,7 +1583,6 @@
                                 <div id="newKichThuocMessage" class="mt-2" style="display: none;"></div>
                             </div>
 
-                            <!-- Danh sách kích thước -->
                             <div class="d-flex gap-2 mb-3 pb-2 border-bottom">
                                 <button type="button" class="btn btn-sm btn-outline-danger fw-semibold" onclick="selectAllSize()" style="border-radius: 20px; padding: 3px 14px; font-size: 0.8rem;">
                                     <i class="bi bi-check2-all me-1"></i>Chọn tất cả
@@ -1497,9 +1591,9 @@
                                     <i class="bi bi-x-circle me-1"></i>Bỏ chọn
                                 </button>
                                 <span class="ms-auto text-muted small d-flex align-items-center">
-                        <i class="bi bi-check-circle-fill text-success me-1"></i>
-                        Đã chọn: <span id="modalSizeCount" class="fw-bold text-danger ms-1">0</span>
-                    </span>
+                                    <i class="bi bi-check-circle-fill text-success me-1"></i>
+                                    Đã chọn: <span id="modalSizeCount" class="fw-bold text-danger ms-1">0</span>
+                                </span>
                             </div>
                             <div class="d-flex flex-wrap gap-2" id="kichThuocList">
                                 <div th:each="kt : ${listkichthuoc}" class="form-check" style="flex: 0 0 auto;">
@@ -1520,6 +1614,61 @@
                         <div class="modal-footer bg-light" style="border-radius: 0 0 16px 16px; padding: 10px 20px;">
                             <button type="button" class="btn btn-secondary btn-sm px-4" data-bs-dismiss="modal">
                                 <i class="bi bi-x-circle me-1"></i>Đóng
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== MODAL CHỌN ẢNH TỪ THƯ VIỆN ===== -->
+            <div class="modal fade" id="imageLibraryModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+                <div class="modal-dialog modal-dialog-centered modal-xl">
+                    <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
+                        <div class="modal-header text-white" style="background: linear-gradient(135deg, #c92327 0%, #a01a1e 100%); border-radius: 16px 16px 0 0; padding: 14px 20px;">
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="rounded-circle bg-white bg-opacity-25 p-2">
+                                    <i class="bi bi-images" style="font-size: 1.1rem;"></i>
+                                </div>
+                                <div>
+                                    <h5 class="modal-title fw-bold" style="font-size: 1rem;">Chọn ảnh từ thư viện</h5>
+                                    <small class="opacity-75" style="font-size: 0.7rem;">
+                                        <i class="bi bi-info-circle me-1"></i>Chọn ảnh đã có trong hệ thống
+                                    </small>
+                                </div>
+                            </div>
+                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body p-4" style="background: #f8f9fa; max-height: 70vh; overflow-y: auto;">
+                            <div id="imageLibraryLoading" class="text-center py-5">
+                                <div class="spinner-border text-danger" role="status">
+                                    <span class="visually-hidden">Đang tải...</span>
+                                </div>
+                                <p class="text-muted mt-2">Đang tải danh sách ảnh...</p>
+                            </div>
+                            <div id="imageLibraryContent" style="display: none;">
+                                <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                                    <div>
+                                        <span class="text-muted small">Đã chọn: <span id="selectedImageCount" class="fw-bold text-danger">0</span> ảnh</span>
+                                    </div>
+                                    <div class="d-flex gap-2">
+                                        <button type="button" class="btn btn-sm btn-outline-danger" onclick="selectAllImages()">
+                                            <i class="bi bi-check2-all me-1"></i>Chọn tất cả
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="deselectAllImages()">
+                                            <i class="bi bi-x-circle me-1"></i>Bỏ chọn
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="image-library-grid" id="imageLibraryGrid"></div>
+                            </div>
+                        </div>
+                        <div class="modal-footer bg-light" style="border-radius: 0 0 16px 16px; padding: 10px 20px;">
+                            <div class="me-auto" id="selectedImagePreview"></div>
+                            <button type="button" class="btn btn-secondary btn-sm px-4" data-bs-dismiss="modal">
+                                <i class="bi bi-x-circle me-1"></i>Đóng
+                            </button>
+                            <button type="button" class="btn btn-danger btn-sm px-4" id="confirmSelectImages" onclick="confirmSelectImages()">
+                                <i class="bi bi-check-circle me-1"></i>Chọn ảnh
                             </button>
                         </div>
                     </div>
@@ -1612,7 +1761,6 @@
                         </div>
 
                         <div class="modal-body p-4" style="background: #f8f9fa;">
-                            <!-- Thông tin sản phẩm -->
                             <div class="bg-white p-3 rounded-3 border shadow-sm mb-3">
                                 <div class="d-flex align-items-center gap-2 mb-2">
                                     <i class="bi bi-info-circle-fill text-primary"></i>
@@ -1650,7 +1798,6 @@
                                 </div>
                             </div>
 
-                            <!-- Thống kê biến thể -->
                             <div class="row g-3">
                                 <div class="col-md-4">
                                     <div class="bg-white p-3 rounded-3 border shadow-sm text-center">
@@ -1684,7 +1831,6 @@
                                 </div>
                             </div>
 
-                            <!-- Danh sách biến thể (nếu có) -->
                             <div class="mt-3" id="confirmVariantPreviewWrapper" style="display: none;">
                                 <div class="bg-white p-3 rounded-3 border shadow-sm">
                                     <div class="d-flex align-items-center gap-2 mb-2">
@@ -1696,7 +1842,6 @@
                                 </div>
                             </div>
 
-                            <!-- Cảnh báo nếu có biến thể trùng -->
                             <div class="mt-3" id="confirmDuplicateWarning" style="display: none;">
                                 <div class="bg-warning bg-opacity-10 p-3 rounded-3 border border-warning">
                                     <div class="d-flex align-items-center gap-2">
@@ -1765,21 +1910,20 @@
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
 <script>
-    // ===== BIẾN TOÀN CỤC =====
     let selectedMau = [];
     let selectedSize = [];
     let uploadedImages = {};
     let imageLists = {};
     let uploadedImageFiles = {};
     let confirmResolve = null;
+    let currentMauIdForLibrary = null;
+    let selectedLibraryImages = [];
 
-    // ===== KHỞI TẠO =====
     document.addEventListener('DOMContentLoaded', function() {
         updateMauDisplay();
         updateSizeDisplay();
         updateCounts();
 
-        // Xử lý nút confirm modal
         document.getElementById('confirmModalBtn').addEventListener('click', function() {
             const modal = bootstrap.Modal.getInstance(document.getElementById('confirmModal'));
             modal.hide();
@@ -1802,9 +1946,190 @@
                 errorAlert.style.display = 'none';
             }, 5000);
         }
+
+        // Reset selected images khi đóng modal
+        document.getElementById('imageLibraryModal').addEventListener('hidden.bs.modal', function() {
+            selectedLibraryImages = [];
+            document.getElementById('selectedImageCount').textContent = '0';
+            document.getElementById('selectedImagePreview').innerHTML = '';
+        });
     });
 
-    // ===== HIỂN THỊ MODAL CONFIRM =====
+    // ===== MỞ MODAL CHỌN ẢNH =====
+    function openImageLibrary(mauId) {
+        currentMauIdForLibrary = mauId;
+        selectedLibraryImages = [];
+
+        const modal = new bootstrap.Modal(document.getElementById('imageLibraryModal'));
+        modal.show();
+
+        // Reset UI
+        document.getElementById('selectedImageCount').textContent = '0';
+        document.getElementById('selectedImagePreview').innerHTML = '';
+        document.getElementById('confirmSelectImages').disabled = true;
+
+        loadImageLibrary();
+    }
+
+    // ===== TẢI DANH SÁCH ẢNH =====
+    async function loadImageLibrary() {
+        const loading = document.getElementById('imageLibraryLoading');
+        const content = document.getElementById('imageLibraryContent');
+        const grid = document.getElementById('imageLibraryGrid');
+
+        loading.style.display = 'block';
+        content.style.display = 'none';
+        grid.innerHTML = '';
+
+        try {
+            const response = await fetch('/sanpham/api/get-image-list');
+            const data = await response.json();
+
+            loading.style.display = 'none';
+            content.style.display = 'block';
+
+            if (data.success && data.images && data.images.length > 0) {
+                // Lấy danh sách ảnh đã có trong màu này để đánh dấu
+                const existingImages = imageLists[currentMauIdForLibrary] || [];
+
+                grid.innerHTML = data.images.map(img => {
+                    const isSelected = existingImages.includes(img.fileName);
+                    if (isSelected) {
+                        selectedLibraryImages.push(img.fileName);
+                    }
+                    return `
+                        <div class="image-library-item ${isSelected ? 'selected' : ''}"
+                             data-filename="${img.fileName}"
+                             onclick="toggleImageSelection(this)">
+                            <img src="/images/${img.fileName}" alt="${img.fileName}" loading="lazy">
+                            <span class="image-size">${img.fileSize}</span>
+                            <span class="image-name">${img.fileName}</span>
+                            <span class="check-mark"><i class="bi bi-check-lg"></i></span>
+                        </div>
+                    `;
+                }).join('');
+
+                updateSelectedImageCount();
+            } else {
+                grid.innerHTML = `
+                    <div class="image-library-empty">
+                        <i class="bi bi-image"></i>
+                        <p>Chưa có ảnh nào trong thư viện</p>
+                        <small class="text-muted">Vui lòng upload ảnh trước</small>
+                    </div>
+                `;
+            }
+        } catch (error) {
+            console.error('Lỗi tải danh sách ảnh:', error);
+            loading.style.display = 'none';
+            content.style.display = 'block';
+            grid.innerHTML = `
+                <div class="image-library-empty">
+                    <i class="bi bi-exclamation-triangle-fill text-warning"></i>
+                    <p>Không thể tải danh sách ảnh</p>
+                    <small class="text-muted">${error.message}</small>
+                </div>
+            `;
+        }
+    }
+
+    // ===== CHỌN/BỎ CHỌN ẢNH =====
+    function toggleImageSelection(element) {
+        const fileName = element.dataset.filename;
+        const index = selectedLibraryImages.indexOf(fileName);
+
+        if (index > -1) {
+            selectedLibraryImages.splice(index, 1);
+            element.classList.remove('selected');
+        } else {
+            selectedLibraryImages.push(fileName);
+            element.classList.add('selected');
+        }
+
+        updateSelectedImageCount();
+    }
+
+    function updateSelectedImageCount() {
+        document.getElementById('selectedImageCount').textContent = selectedLibraryImages.length;
+        const preview = document.getElementById('selectedImagePreview');
+
+        if (selectedLibraryImages.length > 0) {
+            const firstImage = selectedLibraryImages[0];
+            preview.innerHTML = `
+                <div class="selected-image-preview">
+                    <img src="/images/${firstImage}" alt="${firstImage}">
+                    <span class="file-name">${firstImage}</span>
+                    ${selectedLibraryImages.length > 1 ? `<span class="badge bg-secondary">+${selectedLibraryImages.length - 1} ảnh</span>` : ''}
+                </div>
+            `;
+            document.getElementById('confirmSelectImages').disabled = false;
+        } else {
+            preview.innerHTML = '';
+            document.getElementById('confirmSelectImages').disabled = true;
+        }
+    }
+
+    function selectAllImages() {
+        document.querySelectorAll('.image-library-item').forEach(item => {
+            const fileName = item.dataset.filename;
+            if (!selectedLibraryImages.includes(fileName)) {
+                selectedLibraryImages.push(fileName);
+                item.classList.add('selected');
+            }
+        });
+        updateSelectedImageCount();
+    }
+
+    function deselectAllImages() {
+        selectedLibraryImages = [];
+        document.querySelectorAll('.image-library-item').forEach(item => {
+            item.classList.remove('selected');
+        });
+        updateSelectedImageCount();
+    }
+
+    // ===== XÁC NHẬN CHỌN ẢNH =====
+    function confirmSelectImages() {
+        if (selectedLibraryImages.length === 0) {
+            showToast('Vui lòng chọn ít nhất 1 ảnh!', 'warning');
+            return;
+        }
+
+        if (!currentMauIdForLibrary) {
+            showToast('Không xác định được màu sắc!', 'error');
+            return;
+        }
+
+        // Thêm ảnh vào danh sách
+        if (!imageLists[currentMauIdForLibrary]) {
+            imageLists[currentMauIdForLibrary] = [];
+        }
+
+        // Lọc ra ảnh chưa có
+        const existingImages = imageLists[currentMauIdForLibrary] || [];
+        const newImages = selectedLibraryImages.filter(img => !existingImages.includes(img));
+
+        if (newImages.length === 0) {
+            showToast('Các ảnh này đã được thêm rồi!', 'warning');
+            return;
+        }
+
+        newImages.forEach(fileName => {
+            imageLists[currentMauIdForLibrary].push(fileName);
+        });
+
+        // Cập nhật gallery
+        renderGallery(currentMauIdForLibrary);
+        updateImageCount(currentMauIdForLibrary);
+
+        // Đóng modal
+        const modal = bootstrap.Modal.getInstance(document.getElementById('imageLibraryModal'));
+        modal.hide();
+
+        showToast(`Đã thêm ${newImages.length} ảnh thành công!`, 'success');
+    }
+
+    // ===== CÁC HÀM KHÁC GIỮ NGUYÊN =====
     function showConfirmModal(data) {
         return new Promise((resolve) => {
             confirmResolve = resolve;
@@ -1818,9 +2143,9 @@
             const duplicateList = document.getElementById('confirmDuplicateList');
             if (data.duplicateVariants && data.duplicateVariants.length > 0) {
                 duplicateList.innerHTML = `
-                        <span class="text-muted">Biến thể trùng:</span>
-                        <span class="text-warning fw-semibold">${data.duplicateVariants.join(', ')}</span>
-                    `;
+                    <span class="text-muted">Biến thể trùng:</span>
+                    <span class="text-warning fw-semibold">${data.duplicateVariants.join(', ')}</span>
+                `;
             } else {
                 duplicateList.innerHTML = '';
             }
@@ -1831,11 +2156,11 @@
             if (data.newVariants && data.newVariants.length > 0) {
                 variantListWrapper.style.display = 'block';
                 variantList.innerHTML = data.newVariants.map(v => `
-                        <span class="variant-tag-confirm">
-                            <i class="bi bi-check-circle-fill text-success"></i>
-                            ${v}
-                        </span>
-                    `).join('');
+                    <span class="variant-tag-confirm">
+                        <i class="bi bi-check-circle-fill text-success"></i>
+                        ${v}
+                    </span>
+                `).join('');
             } else {
                 variantListWrapper.style.display = 'none';
             }
@@ -1848,7 +2173,6 @@
         });
     }
 
-    // ===== HÀM XỬ LÝ MÀU SẮC =====
     function updateMauSelection() {
         const checkboxes = document.querySelectorAll('.cb-popup-mau:checked');
         const modalCount = document.getElementById('modalMauCount');
@@ -1897,19 +2221,18 @@
         ).join(' ');
 
         container.innerHTML = selectedMau.map(m => `
-                <span class="tag-mau">
-                    <i class="bi bi-palette-fill me-1" style="font-size: 10px;"></i>
-                    ${m.ten}
-                    <button type="button" class="btn-remove-tag" onclick="removeMau('${m.ma}')" title="Bỏ chọn">
-                        <i class="bi bi-x-circle-fill"></i>
-                    </button>
-                </span>
-            `).join('');
+            <span class="tag-mau">
+                <i class="bi bi-palette-fill me-1" style="font-size: 10px;"></i>
+                ${m.ten}
+                <button type="button" class="btn-remove-tag" onclick="removeMau('${m.ma}')" title="Bỏ chọn">
+                    <i class="bi bi-x-circle-fill"></i>
+                </button>
+            </span>
+        `).join('');
 
         if (badge) badge.textContent = selectedMau.length;
     }
 
-    // ===== HÀM XỬ LÝ KÍCH THƯỚC =====
     function updateSizeSelection() {
         const checkboxes = document.querySelectorAll('.cb-popup-size:checked');
         const modalCount = document.getElementById('modalSizeCount');
@@ -1958,23 +2281,20 @@
         ).join(' ');
 
         container.innerHTML = selectedSize.map(s => `
-                <span class="tag-size">
-                    <i class="bi bi-ruler me-1" style="font-size: 10px;"></i>
-                    ${s.ten}
-                    <button type="button" class="btn-remove-tag" onclick="removeSize('${s.ma}')" title="Bỏ chọn">
-                        <i class="bi bi-x-circle-fill"></i>
-                    </button>
-                </span>
-            `).join('');
+            <span class="tag-size">
+                <i class="bi bi-ruler me-1" style="font-size: 10px;"></i>
+                ${s.ten}
+                <button type="button" class="btn-remove-tag" onclick="removeSize('${s.ma}')" title="Bỏ chọn">
+                    <i class="bi bi-x-circle-fill"></i>
+                </button>
+            </span>
+        `).join('');
 
         if (badge) badge.textContent = selectedSize.length;
     }
 
-    function updateCounts() {
-        // Không cần thiết
-    }
+    function updateCounts() {}
 
-    // ===== KIỂM TRA TÊN TRÙNG =====
     document.getElementById('inputTenSanPham').addEventListener('blur', async function() {
         const ten = this.value.trim().replaceAll(/\s+/g, ' ');
         const errorSpan = document.getElementById('tenTrungError');
@@ -1995,13 +2315,13 @@
                 if (result.productInfo) {
                     infoDiv.style.display = 'block';
                     infoDiv.innerHTML = `
-                            <div class="alert alert-info mt-2">
-                                <i class="bi bi-info-circle me-1"></i>
-                                Sản phẩm đã tồn tại: <strong>${result.productInfo.maSanPham}</strong> - ${result.productInfo.tenSanPham}
-                                <br>Số biến thể hiện có: <strong>${result.productInfo.variantCount}</strong>
-                                <br><small class="text-muted">Khi lưu, bạn có thể chọn thêm biến thể vào sản phẩm này.</small>
-                            </div>
-                        `;
+                        <div class="alert alert-info mt-2">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Sản phẩm đã tồn tại: <strong>${result.productInfo.maSanPham}</strong> - ${result.productInfo.tenSanPham}
+                            <br>Số biến thể hiện có: <strong>${result.productInfo.variantCount}</strong>
+                            <br><small class="text-muted">Khi lưu, bạn có thể chọn thêm biến thể vào sản phẩm này.</small>
+                        </div>
+                    `;
                 }
             } else {
                 errorSpan.style.display = 'none';
@@ -2153,103 +2473,103 @@
             const sizeNames = selectedSizes.map(s => s.ten).join(', ');
 
             header.innerHTML = `
-                    <div class="group-title">
-                        <span class="color-dot" style="background: ${colorHex};"></span>
-                        ${mau.ten}
-                        <span class="group-badge">${selectedSizes.length} kích cỡ • Size ${sizeNames}</span>
-                    </div>
-                    <div class="group-actions">
-                        <button class="btn btn-toggle-bulk" onclick="event.stopPropagation(); toggleGroupBulk(this)">
-                            <i class="bi bi-pencil-square me-1"></i>Áp dụng nhóm
-                        </button>
-                        <button class="btn-remove-group" onclick="event.stopPropagation(); removeColorGroup('${mau.id}')" title="Xóa toàn bộ nhóm màu này">
-                            <i class="bi bi-trash3 me-1"></i>Xóa nhóm
-                        </button>
-                    </div>
-                `;
+                <div class="group-title">
+                    <span class="color-dot" style="background: ${colorHex};"></span>
+                    ${mau.ten}
+                    <span class="group-badge">${selectedSizes.length} kích cỡ • Size ${sizeNames}</span>
+                </div>
+                <div class="group-actions">
+                    <button class="btn btn-toggle-bulk" onclick="event.stopPropagation(); toggleGroupBulk(this)">
+                        <i class="bi bi-pencil-square me-1"></i>Áp dụng nhóm
+                    </button>
+                    <button class="btn-remove-group" onclick="event.stopPropagation(); removeColorGroup('${mau.id}')" title="Xóa toàn bộ nhóm màu này">
+                        <i class="bi bi-trash3 me-1"></i>Xóa nhóm
+                    </button>
+                </div>
+            `;
             groupDiv.appendChild(header);
 
             const groupBulk = document.createElement('div');
             groupBulk.className = 'group-bulk-apply';
             groupBulk.id = `groupBulk_${mau.id}`;
             groupBulk.innerHTML = `
-                    <span class="group-bulk-label">Áp dụng cho ${mau.ten}:</span>
-                    <div class="input-wrapper">
-                        <span class="label-sm">SL</span>
-                        <input type="number" class="form-control form-control-sm" id="groupSl_${mau.id}" placeholder="0" min="0" value="0" style="width: 50px;">
-                    </div>
-                    <div class="input-wrapper">
-                        <span class="label-sm">Giá bán</span>
-                        <input type="text" class="form-control form-control-sm money-input" id="groupGiaBan_${mau.id}" placeholder="0" value="0" style="width: 80px;" oninput="formatMoneyInput(this)" onblur="formatMoneyBlur(this)" onfocus="formatMoneyFocus(this)">
-                    </div>
-                    <button type="button" class="btn-apply-group" onclick="applyGroupBulk('${mau.id}', event)">
-                        <i class="bi bi-check2 me-1"></i>Áp dụng
-                    </button>
-                `;
+                <span class="group-bulk-label">Áp dụng cho ${mau.ten}:</span>
+                <div class="input-wrapper">
+                    <span class="label-sm">SL</span>
+                    <input type="number" class="form-control form-control-sm" id="groupSl_${mau.id}" placeholder="0" min="0" value="0" style="width: 50px;">
+                </div>
+                <div class="input-wrapper">
+                    <span class="label-sm">Giá bán</span>
+                    <input type="text" class="form-control form-control-sm money-input" id="groupGiaBan_${mau.id}" placeholder="0" value="0" style="width: 80px;" oninput="formatMoneyInput(this)" onblur="formatMoneyBlur(this)" onfocus="formatMoneyFocus(this)">
+                </div>
+                <button type="button" class="btn-apply-group" onclick="applyGroupBulk('${mau.id}', event)">
+                    <i class="bi bi-check2 me-1"></i>Áp dụng
+                </button>
+            `;
             groupDiv.appendChild(groupBulk);
 
             const body = document.createElement('div');
             body.className = 'variant-group-body';
 
             let tableHtml = `
-                    <table class="table table-bordered align-middle mb-0">
-                        <thead>
-                            <tr>
-                                <th style="width: 30px;">
-                                    <input type="checkbox" class="variant-checkbox select-all-group"
-                                           data-mau-id="${mau.id}"
-                                           onchange="toggleSelectAllGroup(this, '${mau.id}')"
-                                           title="Chọn tất cả trong nhóm">
-                                </th>
-                                <th style="min-width: 100px;">Mã Biến Thể</th>
-                                <th style="min-width: 60px;">Kích Cỡ</th>
-                                <th style="min-width: 100px;">Tồn Kho <span class="text-danger">*</span></th>
-                                <th style="min-width: 120px;">Giá Bán <span class="text-danger">*</span></th>
-                                <th style="min-width: 60px; text-align: center;">Hành động</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                `;
+                <table class="table table-bordered align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th style="width: 30px;">
+                                <input type="checkbox" class="variant-checkbox select-all-group"
+                                       data-mau-id="${mau.id}"
+                                       onchange="toggleSelectAllGroup(this, '${mau.id}')"
+                                       title="Chọn tất cả trong nhóm">
+                            </th>
+                            <th style="min-width: 100px;">Mã Biến Thể</th>
+                            <th style="min-width: 60px;">Kích Cỡ</th>
+                            <th style="min-width: 100px;">Tồn Kho <span class="text-danger">*</span></th>
+                            <th style="min-width: 120px;">Giá Bán <span class="text-danger">*</span></th>
+                            <th style="min-width: 60px; text-align: center;">Hành động</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
 
             selectedSizes.forEach((size) => {
                 const maBienThe = `${maSP}-${mau.id}-${size.ten}`;
                 tableHtml += `
-                        <tr data-mau-id="${mau.id}" data-size="${size.ten}">
-                            <td class="text-center">
-                                <input type="checkbox" class="variant-checkbox variant-select"
-                                       data-mau-id="${mau.id}"
-                                       onchange="updateBulkCount()">
-                            </td>
-                            <td class="text-center fw-semibold text-danger" style="font-size: 0.75rem;">${maBienThe}</td>
-                            <td class="text-center">
-                                <span class="badge-size">${size.ten}</span>
-                            </td>
-                            <td>
-                                <input type="hidden" name="chiTietList[${globalIndex}].maBienThe" value="${maBienThe}">
-                                <input type="hidden" name="chiTietList[${globalIndex}].maMauSac" value="${mau.id}">
-                                <input type="hidden" name="chiTietList[${globalIndex}].maKichThuoc" value="${size.id}">
-                                <input type="number" class="form-control form-control-sm text-center variant-soLuong"
-                                       name="chiTietList[${globalIndex}].soLuongTon" min="0" value="0"
-                                       placeholder="0" required>
-                            </td>
-                            <td>
-                                <div class="input-group input-group-sm">
-                                    <span class="input-group-text">₫</span>
-                                    <input type="text" class="form-control form-control-sm money-input variant-giaBan"
-                                           name="chiTietList[${globalIndex}].giaBan"
-                                           placeholder="0"
-                                           oninput="formatMoneyInput(this)"
-                                           onblur="formatMoneyBlur(this)"
-                                           onfocus="formatMoneyFocus(this)">
-                                </div>
-                            </td>
-                            <td class="text-center">
-                                <button type="button" class="btn-action-danger-sm" onclick="removeVariant(this)" title="Xóa biến thể này">
-                                    <i class="bi bi-x-circle-fill"></i>
-                                </button>
-                            </td>
-                        </tr>
-                    `;
+                    <tr data-mau-id="${mau.id}" data-size="${size.ten}">
+                        <td class="text-center">
+                            <input type="checkbox" class="variant-checkbox variant-select"
+                                   data-mau-id="${mau.id}"
+                                   onchange="updateBulkCount()">
+                        </td>
+                        <td class="text-center fw-semibold text-danger" style="font-size: 0.75rem;">${maBienThe}</td>
+                        <td class="text-center">
+                            <span class="badge-size">${size.ten}</span>
+                        </td>
+                        <td>
+                            <input type="hidden" name="chiTietList[${globalIndex}].maBienThe" value="${maBienThe}">
+                            <input type="hidden" name="chiTietList[${globalIndex}].maMauSac" value="${mau.id}">
+                            <input type="hidden" name="chiTietList[${globalIndex}].maKichThuoc" value="${size.id}">
+                            <input type="number" class="form-control form-control-sm text-center variant-soLuong"
+                                   name="chiTietList[${globalIndex}].soLuongTon" min="0" value="0"
+                                   placeholder="0" required>
+                        </td>
+                        <td>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text">₫</span>
+                                <input type="text" class="form-control form-control-sm money-input variant-giaBan"
+                                       name="chiTietList[${globalIndex}].giaBan"
+                                       placeholder="0"
+                                       oninput="formatMoneyInput(this)"
+                                       onblur="formatMoneyBlur(this)"
+                                       onfocus="formatMoneyFocus(this)">
+                            </div>
+                        </td>
+                        <td class="text-center">
+                            <button type="button" class="btn-action-danger-sm" onclick="removeVariant(this)" title="Xóa biến thể này">
+                                <i class="bi bi-x-circle-fill"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
                 globalIndex++;
             });
 
@@ -2274,10 +2594,31 @@
             uploadedImageFiles[mauId] = [];
         }
 
+        const currentCount = (uploadedImageFiles[mauId] || []).length;
+        const remainingSlots = 10 - currentCount;
+
+        if (files.length > remainingSlots) {
+            showToast(`Chỉ được upload tối đa ${remainingSlots} ảnh còn lại cho màu này!`, 'warning');
+            return;
+        }
+
         Array.from(files).forEach((file) => {
+            if (!file.type.startsWith('image/')) {
+                showToast(`File "${file.name}" không phải ảnh!`, 'error');
+                return;
+            }
+
+            if (file.size > 5 * 1024 * 1024) {
+                showToast(`File "${file.name}" vượt quá 5MB!`, 'error');
+                return;
+            }
+
             uploadedImageFiles[mauId].push(file);
             const reader = new FileReader();
             reader.onload = function(e) {
+                if (!imageLists[mauId]) {
+                    imageLists[mauId] = [];
+                }
                 imageLists[mauId].push(e.target.result);
                 renderGallery(mauId);
                 updateImageCount(mauId);
@@ -2286,6 +2627,44 @@
         });
 
         input.value = '';
+        showToast(`Đã thêm ${files.length} ảnh cho màu này!`, 'success');
+    }
+
+    async function uploadImageFromUrl(mauId, imageUrl) {
+        // Hàm này không còn dùng nữa, giữ để tránh lỗi
+        showToast('Chức năng đã được thay thế bằng chọn ảnh từ thư viện', 'warning');
+    }
+
+    async function deleteImageFromServer(fileName, mauId, index) {
+        const csrfHeader = document.querySelector('meta[name="_csrf_header"]')?.content || 'X-CSRF-TOKEN';
+        const csrfToken = document.querySelector('meta[name="_csrf"]')?.content || '';
+
+        if (!confirm('Bạn có chắc muốn xóa ảnh này?')) return;
+
+        try {
+            const res = await fetch(`/sanpham/api/delete-image?fileName=${encodeURIComponent(fileName)}`, {
+                method: 'DELETE',
+                headers: { [csrfHeader]: csrfToken }
+            });
+
+            if (res.ok) {
+                const result = await res.json();
+                if (result.success) {
+                    imageLists[mauId].splice(index, 1);
+                    if (uploadedImageFiles[mauId] && uploadedImageFiles[mauId].length > index) {
+                        uploadedImageFiles[mauId].splice(index, 1);
+                    }
+                    renderGallery(mauId);
+                    updateImageCount(mauId);
+                    showToast('Đã xóa ảnh thành công!', 'success');
+                } else {
+                    showToast('Xóa ảnh thất bại: ' + result.message, 'error');
+                }
+            }
+        } catch (error) {
+            console.error('Lỗi xóa ảnh:', error);
+            showToast('Lỗi xóa ảnh!', 'error');
+        }
     }
 
     function renderGallery(mauId) {
@@ -2295,24 +2674,33 @@
 
         if (images.length === 0) {
             gallery.innerHTML = `
-                    <div class="text-center text-muted p-3" style="grid-column: 1 / -1;">
-                        <i class="bi bi-image" style="font-size: 24px;"></i>
-                        <p class="small mb-0">Chưa có ảnh nào</p>
-                    </div>
-                `;
+                <div class="text-center text-muted p-3" style="grid-column: 1 / -1;">
+                    <i class="bi bi-image" style="font-size: 24px;"></i>
+                    <p class="small mb-0">Chưa có ảnh nào</p>
+                    <small class="text-danger">* Cần ít nhất 1 ảnh đại diện</small>
+                </div>
+            `;
             return;
         }
 
-        gallery.innerHTML = images.map((url, index) => `
+        gallery.innerHTML = images.map((url, index) => {
+            const isUploaded = !url.startsWith('data:');
+            const isMain = index === 0;
+            const imageSrc = isUploaded ? `/images/${url}` : url;
+
+            return `
                 <div class="gallery-item">
-                    <img src="${url}" alt="Ảnh ${index + 1}">
-                    ${index === 0 ? '<span class="main-badge">Đại diện</span>' : ''}
+                    <img src="${imageSrc}" alt="Ảnh ${index + 1}"
+                         onerror="this.onerror=null; this.src='/images/default-product-image.jpg';">
+                    ${isMain ? '<span class="main-badge"><i class="bi bi-star-fill"></i> Đại diện</span>' : ''}
                     <span class="image-order">#${index + 1}</span>
+                    ${isUploaded ? '<span class="badge bg-success position-absolute top-0 end-0 m-1" style="font-size: 8px;">Đã lưu</span>' : ''}
                     <button type="button" class="btn-remove-image" onclick="removeImage('${mauId}', ${index})">
                         <i class="bi bi-x"></i>
                     </button>
                 </div>
-            `).join('');
+            `;
+        }).join('');
     }
 
     function updateImageCount(mauId) {
@@ -2325,7 +2713,15 @@
     }
 
     function removeImage(mauId, index) {
-        if (confirm('Bạn có chắc muốn xóa ảnh này?')) {
+        const fileName = imageLists[mauId]?.[index];
+        if (!fileName) {
+            showToast('Không tìm thấy ảnh!', 'error');
+            return;
+        }
+
+        if (fileName.startsWith('http') || fileName.includes('.')) {
+            deleteImageFromServer(fileName, mauId, index);
+        } else {
             imageLists[mauId].splice(index, 1);
             if (uploadedImageFiles[mauId] && uploadedImageFiles[mauId].length > index) {
                 uploadedImageFiles[mauId].splice(index, 1);
@@ -2356,33 +2752,37 @@
                 item.className = 'upload-item-vertical';
                 item.dataset.mauId = mau.id;
                 item.innerHTML = `
-                        <div class="upload-header">
-                            <div class="color-info">
-                                <span class="color-dot" style="background: ${colorHex};"></span>
-                                <span class="color-name">${mau.ten}</span>
-                            </div>
-                            <div class="d-flex align-items-center gap-2">
-                                <span class="size-info">Size ${sizeList}</span>
-                                <span class="badge bg-warning text-dark" id="imageCount_${mau.id}">0 ảnh</span>
-                            </div>
+                    <div class="upload-header">
+                        <div class="color-info">
+                            <span class="color-dot" style="background: ${colorHex};"></span>
+                            <span class="color-name">${mau.ten}</span>
                         </div>
-                        <div class="upload-body">
-                            <div class="upload-gallery">
-                                <div class="gallery-grid" id="gallery_${mau.id}">
-                                </div>
-                                <div class="d-flex gap-2 align-items-center mt-2">
-                                    <div class="add-image-btn" onclick="document.getElementById('fileInput_${mau.id}').click()">
-                                        <i class="bi bi-plus-circle"></i>
-                                        <small>Thêm ảnh</small>
-                                    </div>
-                                    <span class="text-muted small">Tối thiểu 1 ảnh</span>
-                                </div>
-                                <input type="file" class="file-input-hidden" id="fileInput_${mau.id}"
-                                       data-mau-id="${mau.id}" accept="image/*" multiple
-                                       onchange="handleMultipleImages(this)">
-                            </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="size-info">Size ${sizeList}</span>
+                            <span class="badge bg-warning text-dark" id="imageCount_${mau.id}">0 ảnh</span>
                         </div>
-                    `;
+                    </div>
+                    <div class="upload-body">
+                        <div class="upload-gallery">
+                            <div class="gallery-grid" id="gallery_${mau.id}">
+                            </div>
+                            <div class="d-flex gap-2 align-items-center mt-2 flex-wrap">
+                                <div class="add-image-btn" onclick="document.getElementById('fileInput_${mau.id}').click()">
+                                    <i class="bi bi-plus-circle"></i>
+                                    <small>Upload ảnh</small>
+                                </div>
+                                <button type="button" class="btn btn-red-outline btn-sm"
+                                        onclick="openImageLibrary('${mau.id}')">
+                                    <i class="bi bi-images me-1"></i>Chọn từ thư viện
+                                </button>
+                                <span class="text-muted small">Tối thiểu 1 ảnh</span>
+                            </div>
+                            <input type="file" class="file-input-hidden" id="fileInput_${mau.id}"
+                                   data-mau-id="${mau.id}" accept="image/*" multiple
+                                   onchange="handleMultipleImages(this)">
+                        </div>
+                    </div>
+                `;
                 uploadArea.appendChild(item);
                 renderGallery(mau.id);
                 updateImageCount(mau.id);
@@ -2390,6 +2790,27 @@
 
             document.getElementById('imageCountBadge').textContent = selectedMaus.length;
         }
+    }
+
+    function validateImagesBeforeSave() {
+        const mauIds = Object.keys(imageLists);
+        let hasError = false;
+        let errorMessages = [];
+
+        mauIds.forEach(mauId => {
+            const images = imageLists[mauId] || [];
+            if (images.length === 0) {
+                const mauName = document.querySelector(`.upload-item-vertical[data-mau-id="${mauId}"] .color-name`)?.textContent || mauId;
+                errorMessages.push(`Màu "${mauName}" chưa có ảnh!`);
+                hasError = true;
+            }
+        });
+
+        if (hasError) {
+            showToast('⚠️ ' + errorMessages.join(' | '), 'warning');
+            return false;
+        }
+        return true;
     }
 
     function selectAllVariants() {
@@ -2450,7 +2871,6 @@
             return;
         }
 
-        // Kiểm tra số lượng không âm
         if (soLuong < 0) {
             showToast('Số lượng không được âm!', 'error');
             if (soLuongInput) soLuongInput.focus();
@@ -2464,15 +2884,12 @@
 
             if (soLuongInputRow) {
                 soLuongInputRow.value = soLuong;
-                // Trigger change event để cập nhật UI
                 const event = new Event('change', { bubbles: true });
                 soLuongInputRow.dispatchEvent(event);
             }
             if (giaBanInputRow) {
                 giaBanInputRow.value = giaBan.toLocaleString('vi-VN') + ' VNĐ';
-                // Lưu giá trị raw vào data attribute
                 giaBanInputRow.setAttribute('data-raw-value', giaBan);
-                // Trigger change event
                 const event = new Event('change', { bubbles: true });
                 giaBanInputRow.dispatchEvent(event);
             }
@@ -2554,7 +2971,6 @@
             input.value = '';
             return;
         }
-        // Chuyển đổi sang số và format
         let number = parseInt(value);
         input.value = number.toLocaleString('vi-VN');
     }
@@ -2581,7 +2997,6 @@
 
     function getRawMoneyValue(input) {
         if (!input) return 0;
-        // Lấy tất cả số từ chuỗi, bao gồm cả số có dấu phân cách
         const value = input.value.replace(/[^0-9]/g, '');
         return parseInt(value) || 0;
     }
@@ -2621,15 +3036,15 @@
         const toast = document.createElement('div');
         toast.className = `toast-custom ${type}`;
         toast.innerHTML = `
-                <div class="toast-icon"><i class="${icons[type] || icons.error}"></i></div>
-                <div class="toast-content">
-                    <div class="toast-title">${title || titles[type] || 'Thông báo'}</div>
-                    <div class="toast-message">${message}</div>
-                </div>
-                <button class="toast-close" onclick="this.closest('.toast-custom').remove()">
-                    <i class="bi bi-x"></i>
-                </button>
-            `;
+            <div class="toast-icon"><i class="${icons[type] || icons.error}"></i></div>
+            <div class="toast-content">
+                <div class="toast-title">${title || titles[type] || 'Thông báo'}</div>
+                <div class="toast-message">${message}</div>
+            </div>
+            <button class="toast-close" onclick="this.closest('.toast-custom').remove()">
+                <i class="bi bi-x"></i>
+            </button>
+        `;
         container.appendChild(toast);
 
         setTimeout(() => {
@@ -2652,17 +3067,29 @@
                     const formData = new FormData();
                     formData.append("file", file);
                     try {
-                        const res = await fetch('/sanpham/api/upload-anh', {
+                        const res = await fetch('/sanpham/api/upload-image', {
                             method: 'POST',
                             headers: { [csrfHeader]: csrfToken },
                             body: formData
                         });
+
                         if (res.ok) {
-                            const url = await res.text();
-                            imageUrls.push(url);
+                            const result = await res.json();
+                            if (result.success) {
+                                imageUrls.push(result.fileName);
+                                console.log('✅ Upload ảnh thành công:', result.fileName);
+                            } else {
+                                console.error('❌ Upload ảnh thất bại:', result.message);
+                                showToast('Upload ảnh thất bại: ' + result.message, 'error');
+                            }
+                        } else {
+                            console.error('❌ Lỗi upload ảnh, status:', res.status);
+                            const errorText = await res.text();
+                            console.error('Error response:', errorText);
                         }
                     } catch (error) {
-                        console.error('Upload ảnh lỗi:', error);
+                        console.error('❌ Upload ảnh lỗi:', error);
+                        showToast('Lỗi upload ảnh: ' + error.message, 'error');
                     }
                 }
                 colorImageMap.set(mauId, imageUrls);
@@ -2688,6 +3115,9 @@
 
             if (colorImageMap && colorImageMap.has(maMau)) {
                 danhSachAnh = colorImageMap.get(maMau) || [];
+                duongDanAnh = danhSachAnh.length > 0 ? danhSachAnh[0] : '';
+            } else if (imageLists[maMau]) {
+                danhSachAnh = imageLists[maMau] || [];
                 duongDanAnh = danhSachAnh.length > 0 ? danhSachAnh[0] : '';
             }
 
@@ -2784,14 +3214,12 @@
     async function handleSave() {
         if (!validateFormForSave()) return;
 
-        // Hiển thị modal confirm
         const confirmed = await showSaveConfirmModal();
         if (!confirmed) {
             showToast('Đã hủy lưu sản phẩm!', 'warning');
             return;
         }
 
-        // Disable nút submit
         const submitBtn = document.getElementById('submitBtn');
         const originalText = submitBtn.innerHTML;
         submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Đang xử lý...';
@@ -2845,8 +3273,6 @@
         }
 
         await createNewProduct(colorImageMap);
-
-        // Restore button (trong createNewProduct đã có redirect nên không cần)
         submitBtn.innerHTML = originalText;
         submitBtn.disabled = false;
     }
@@ -2937,7 +3363,6 @@
         document.getElementById('attributeName').value = '';
         document.getElementById('attributeName').placeholder = placeholders[type] || 'Nhập tên...';
 
-        // Cập nhật icon
         var iconElement = document.querySelector('#addAttributeModal .modal-header .bi');
         if (iconElement) {
             iconElement.className = icons[type] || 'bi bi-plus-circle';
@@ -2993,29 +3418,23 @@
                 btn.disabled = false;
 
                 if (data.success) {
-                    // Đóng modal thêm mới
                     var addModal = bootstrap.Modal.getInstance(document.getElementById('addAttributeModal'));
                     if (addModal) addModal.hide();
 
-                    // Hiển thị thông báo thành công - CHỈ HIỂN THỊ TÊN
                     showToast('✅ Đã thêm "' + data.name + '" thành công!', 'success');
 
-                    // Thêm option mới vào combobox - CHỈ HIỂN THỊ TÊN (không hiển thị mã)
                     var selectId = getSelectIdByType(type);
                     var select = document.querySelector('select[name="' + selectId + '"]');
                     if (select) {
                         var option = document.createElement('option');
                         option.value = data.id;
-                        option.textContent = data.name; // CHỈ HIỂN THỊ TÊN
+                        option.textContent = data.name;
                         select.appendChild(option);
                         select.value = data.id;
-
-                        // Trigger change để cập nhật UI
                         var event = new Event('change', { bubbles: true });
                         select.dispatchEvent(event);
                     }
 
-                    // Nếu là màu sắc hoặc kích thước, cập nhật cả trong modal popup
                     if (type === 'mauSac') {
                         addMauSacToPopup(data.id, data.name);
                     } else if (type === 'kichThuoc') {
@@ -3057,20 +3476,19 @@
         div.style.flex = '0 0 auto';
 
         div.innerHTML = `
-        <input class="form-check-input cb-popup-mau" type="checkbox"
-               value="${id}"
-               data-ten="${name}"
-               id="p-ms-${id}"
-               onchange="updateMauSelection()"
-               style="border-color: #c92327; cursor: pointer;" checked>
-        <label class="form-check-label user-select-none"
-               for="p-ms-${id}"
-               style="cursor: pointer; font-weight: 500; padding: 3px 8px; border-radius: 6px; transition: all 0.2s; font-size: 0.85rem;">
-            ${name} <!-- CHỈ HIỂN THỊ TÊN -->
-        </label>
-    `;
+            <input class="form-check-input cb-popup-mau" type="checkbox"
+                   value="${id}"
+                   data-ten="${name}"
+                   id="p-ms-${id}"
+                   onchange="updateMauSelection()"
+                   style="border-color: #c92327; cursor: pointer;" checked>
+            <label class="form-check-label user-select-none"
+                   for="p-ms-${id}"
+                   style="cursor: pointer; font-weight: 500; padding: 3px 8px; border-radius: 6px; transition: all 0.2s; font-size: 0.85rem;">
+                ${name}
+            </label>
+        `;
         list.appendChild(div);
-
         updateMauSelection();
     }
 
@@ -3078,7 +3496,6 @@
         var list = document.getElementById('kichThuocList');
         if (!list) return;
 
-        // Kiểm tra xem đã tồn tại chưa
         var existing = list.querySelector('input[value="' + id + '"]');
         if (existing) return;
 
@@ -3087,23 +3504,21 @@
         div.style.flex = '0 0 auto';
 
         div.innerHTML = `
-        <input class="form-check-input cb-popup-size" type="checkbox"
-               value="${id}"
-               data-ten="${name}"
-               id="p-kt-${id}"
-               onchange="updateSizeSelection()"
-               style="border-color: #0d6efd; cursor: pointer;" checked>
-        <label class="form-check-label user-select-none"
-               for="p-kt-${id}"
-               style="cursor: pointer; font-weight: 500; padding: 3px 10px; border-radius: 6px; transition: all 0.2s; background: #f0f7ff; border: 1px solid #dee2e6; font-size: 0.85rem;">
-            ${name}
-        </label>
-    `;
+            <input class="form-check-input cb-popup-size" type="checkbox"
+                   value="${id}"
+                   data-ten="${name}"
+                   id="p-kt-${id}"
+                   onchange="updateSizeSelection()"
+                   style="border-color: #0d6efd; cursor: pointer;" checked>
+            <label class="form-check-label user-select-none"
+                   for="p-kt-${id}"
+                   style="cursor: pointer; font-weight: 500; padding: 3px 10px; border-radius: 6px; transition: all 0.2s; background: #f0f7ff; border: 1px solid #dee2e6; font-size: 0.85rem;">
+                ${name}
+            </label>
+        `;
         list.appendChild(div);
-
         updateSizeSelection();
     }
-
 
     function addNewMauSac() {
         var input = document.getElementById('newMauSacInput');
@@ -3156,12 +3571,11 @@
 
                     addMauSacToPopup(data.id, data.name);
 
-                    // Cập nhật combobox bên ngoài - CHỈ HIỂN THỊ TÊN
                     var select = document.querySelector('select[name="maMauSac"]');
                     if (select) {
                         var option = document.createElement('option');
                         option.value = data.id;
-                        option.textContent = data.name; // CHỈ HIỂN THỊ TÊN
+                        option.textContent = data.name;
                         select.appendChild(option);
                         select.value = data.id;
                         var event = new Event('change', { bubbles: true });
@@ -3193,9 +3607,8 @@
         var input = document.getElementById('newKichThuocInput');
         var name = input.value.trim();
         var messageEl = document.getElementById('newKichThuocMessage');
-        var btn = document.querySelector('#modalKichThuoc .btn-primary'); // Sửa selector
+        var btn = document.querySelector('#modalKichThuoc .btn-danger');
 
-        // Ngăn chặn click nhiều lần
         if (btn && btn.disabled) return;
 
         if (!name) {
@@ -3208,7 +3621,6 @@
             return;
         }
 
-        // Disable button để tránh submit nhiều lần
         if (btn) {
             var originalText = btn.innerHTML;
             btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Đang xử lý...';
@@ -3218,7 +3630,6 @@
         var csrfToken = document.querySelector('meta[name="_csrf"]')?.content || '';
         var csrfHeader = document.querySelector('meta[name="_csrf_header"]')?.content || 'X-CSRF-TOKEN';
 
-        // Thêm timestamp để tránh cache
         var url = '/sanpham/add-attribute?_=' + new Date().getTime();
 
         fetch(url, {
@@ -3241,7 +3652,6 @@
                 return response.json();
             })
             .then(function(data) {
-                // Reset button
                 if (btn) {
                     btn.innerHTML = originalText;
                     btn.disabled = false;
@@ -3254,13 +3664,10 @@
                         messageEl.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i>Đã thêm "' + data.name + '" thành công!';
                     }
 
-                    // Chỉ thêm 1 lần
                     addKichThuocToPopup(data.id, data.name);
 
-                    // Cập nhật combobox bên ngoài
                     var select = document.querySelector('select[name="maKichThuoc"]');
                     if (select) {
-                        // Kiểm tra đã tồn tại chưa
                         var existingOption = select.querySelector('option[value="' + data.id + '"]');
                         if (!existingOption) {
                             var option = document.createElement('option');
@@ -3273,10 +3680,8 @@
                         select.dispatchEvent(event);
                     }
 
-                    // Clear input
                     if (input) input.value = '';
 
-                    // Ẩn message sau 3s
                     setTimeout(function() {
                         if (messageEl) {
                             messageEl.style.display = 'none';
@@ -3305,18 +3710,15 @@
     }
 
     (function() {
-        // Kiểm tra đã init chưa
         if (window._attributeEventsInitialized) return;
         window._attributeEventsInitialized = true;
 
         document.addEventListener('DOMContentLoaded', function() {
-            // Enter cho modal thêm mới chung
             var nameInput = document.getElementById('attributeName');
             if (nameInput) {
                 nameInput.addEventListener('keypress', function(event) {
                     if (event.key === 'Enter') {
                         event.preventDefault();
-                        // Gọi hàm submitAddAttribute nếu có
                         if (typeof submitAddAttribute === 'function') {
                             submitAddAttribute();
                         }
@@ -3324,7 +3726,6 @@
                 });
             }
 
-            // Enter cho input màu sắc trong modal popup
             var mauInput = document.getElementById('newMauSacInput');
             if (mauInput) {
                 mauInput.addEventListener('keypress', function(event) {
@@ -3337,7 +3738,6 @@
                 });
             }
 
-            // Enter cho input kích thước trong modal popup
             var ktInput = document.getElementById('newKichThuocInput');
             if (ktInput) {
                 ktInput.addEventListener('keypress', function(event) {
@@ -3348,10 +3748,8 @@
                 });
             }
 
-            // Thêm event listener cho button để tránh double click
-            var addBtn = document.querySelector('#modalKichThuoc .btn-primary');
+            var addBtn = document.querySelector('#modalKichThuoc .btn-danger');
             if (addBtn) {
-                // Xóa event listener cũ nếu có
                 var newBtn = addBtn.cloneNode(true);
                 addBtn.parentNode.replaceChild(newBtn, addBtn);
 
@@ -3365,7 +3763,6 @@
 
     function showSaveConfirmModal() {
         return new Promise((resolve) => {
-            // Lấy thông tin sản phẩm
             const tenSanPham = document.querySelector('input[name="tenSanPham"]')?.value || '-';
             const maDanhMuc = document.querySelector('select[name="maDanhMuc"] option:checked')?.text || '-';
             const maThuongHieu = document.querySelector('select[name="maThuongHieu"] option:checked')?.text || '-';
@@ -3373,13 +3770,11 @@
             const maChatLieu = document.querySelector('select[name="maChatLieu"] option:checked')?.text || '-';
             const moTa = document.querySelector('textarea[name="moTa"]')?.value || '-';
 
-            // Đếm số lượng màu, size, biến thể
             const mauCount = document.querySelectorAll('.cb-popup-mau:checked').length;
             const sizeCount = document.querySelectorAll('.cb-popup-size:checked').length;
             const variantRows = document.querySelectorAll('#variantGroupContainer .variant-group-body table tbody tr');
             const variantCount = variantRows.length;
 
-            // Cập nhật thông tin sản phẩm
             document.getElementById('confirmTenSanPham').textContent = tenSanPham;
             document.getElementById('confirmDanhMuc').textContent = maDanhMuc;
             document.getElementById('confirmThuongHieu').textContent = maThuongHieu;
@@ -3387,12 +3782,10 @@
             document.getElementById('confirmChatLieu').textContent = maChatLieu;
             document.getElementById('confirmMoTa').textContent = moTa.length > 50 ? moTa.substring(0, 50) + '...' : moTa;
 
-            // Cập nhật thống kê
             document.getElementById('confirmMauCount').textContent = mauCount;
             document.getElementById('confirmSizeCount').textContent = sizeCount;
             document.getElementById('confirmVariantCount').textContent = variantCount;
 
-            // Hiển thị danh sách biến thể (tối đa 10)
             const variantPreviewWrapper = document.getElementById('confirmVariantPreviewWrapper');
             const variantPreviewList = document.getElementById('confirmVariantPreviewList');
             const variantPreviewCount = document.getElementById('confirmVariantPreviewCount');
@@ -3401,13 +3794,10 @@
                 variantPreviewWrapper.style.display = 'block';
                 variantPreviewCount.textContent = variantCount;
 
-                // Lấy tên biến thể từ các dòng
                 const variantNames = [];
                 variantRows.forEach((row, index) => {
                     if (index < 10) {
                         const maBienThe = row.querySelector('input[name*=".maBienThe"]')?.value || '';
-                        const size = row.querySelector('.badge-size')?.textContent || '';
-                        const mau = row.closest('.variant-group')?.dataset?.mauTen || '';
                         if (maBienThe) {
                             variantNames.push(`<span class="badge bg-light text-dark border">${maBienThe}</span>`);
                         }
@@ -3422,7 +3812,6 @@
                 variantPreviewWrapper.style.display = 'none';
             }
 
-            // Kiểm tra biến thể trùng (nếu có)
             const duplicateWarning = document.getElementById('confirmDuplicateWarning');
             const duplicateMessage = document.getElementById('confirmDuplicateMessage');
             const tenTrungError = document.getElementById('tenTrungError');
@@ -3434,7 +3823,6 @@
                 duplicateWarning.style.display = 'none';
             }
 
-            // Xử lý nút xác nhận
             const confirmBtn = document.getElementById('saveConfirmBtn');
             const newConfirmBtn = confirmBtn.cloneNode(true);
             confirmBtn.parentNode.replaceChild(newConfirmBtn, confirmBtn);
@@ -3445,7 +3833,6 @@
                 resolve(true);
             });
 
-            // Xử lý đóng modal
             const modalElement = document.getElementById('saveConfirmModal');
             const handleHidden = function() {
                 resolve(false);
@@ -3453,7 +3840,6 @@
             };
             modalElement.addEventListener('hidden.bs.modal', handleHidden);
 
-            // Hiển thị modal
             const modal = new bootstrap.Modal(modalElement);
             modal.show();
         });

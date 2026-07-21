@@ -698,28 +698,22 @@
                             </div>
                         </td>
 
-                        <!-- Cột 2: Giao nhận -->
                         <td style="width: 33.33%;">
                             <div class="section-title"><i class="bi bi-truck me-1"></i>Giao nhận</div>
-                            <div class="info-row" th:if="${hd.ghiChu != null and hd.ghiChu != ''}">
+                            <div class="info-row" th:if="${hd.tenNguoiNhan != null and hd.tenNguoiNhan != ''}">
                                 <span class="label">Người nhận</span>
-                                <span class="value" th:text="${#strings.substringAfter(#strings.substringBefore(hd.ghiChu, ' | SĐT'), 'Người nhận: ')}"></span>
+                                <span class="value" th:text="${hd.tenNguoiNhan}"></span>
                             </div>
-                            <div class="info-row" th:if="${hd.ghiChu != null and hd.ghiChu != ''}">
+                            <div class="info-row" th:if="${hd.sdtNguoiNhan != null and hd.sdtNguoiNhan != ''}">
                                 <span class="label">SĐT nhận</span>
-                                <span class="value" th:text="${#strings.substringAfter(hd.ghiChu, 'SĐT: ')}"></span>
+                                <span class="value" th:text="${hd.sdtNguoiNhan}"></span>
                             </div>
                             <div class="info-row" th:if="${hd.diaChiGiaoHang != null and hd.diaChiGiaoHang != ''}">
                                 <span class="label">Địa chỉ nhận</span>
-                                <span class="value" th:text="${hd.diaChiGiaoHang}"></span>
-                            </div>
-                            <div class="info-row">
-                                <span class="label">Phí vận chuyển</span>
-                                <span class="value" th:text="${hd.tienShip != null ? #numbers.formatDecimal(hd.tienShip, 0, 'COMMA', 0, 'POINT') + ' ₫' : '0 ₫'}"></span>
+                                <span class="value" th:text="${#strings.replace(#strings.replace(hd.diaChiGiaoHang, hd.tenNguoiNhan, ''), hd.sdtNguoiNhan, '')}"></span>
                             </div>
                         </td>
 
-                        <!-- ===== Cột 3: Giá trị đơn hàng ===== -->
                         <td style="width: 33.33%;">
                             <div class="section-title"><i class="bi bi-cash-stack me-1"></i>Giá trị đơn</div>
                             <div class="info-row">
@@ -1179,3 +1173,6 @@
 
 </body>
 </html>
+
+
+

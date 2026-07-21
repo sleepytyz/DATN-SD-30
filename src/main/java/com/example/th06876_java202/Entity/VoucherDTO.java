@@ -22,8 +22,6 @@ public class VoucherDTO {
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime ngayKetThuc;
     private Integer loaiApDung;
-    private Integer trangThaiSuDung;  // 0: chưa dùng, 1: đã dùng
+    private Integer trangThaiSuDung;
     private Boolean daSuDung;
-
-    // Getters and Setters
 }

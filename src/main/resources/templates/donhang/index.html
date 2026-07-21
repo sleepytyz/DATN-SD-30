@@ -418,34 +418,27 @@
 
         <div class="content-body px-3 py-3">
 
-            <!-- Toast Container -->
             <div class="toast-container-custom" id="toastContainer"></div>
 
-            <!-- Stats -->
-            <div class="stats-bar">
-                <div class="stats-item">
-                    <i class="bi bi-receipt text-danger"></i>
-                    Tổng đơn hàng: <span class="num" th:text="${totalItems}">0</span>
-                </div>
-                <div class="stats-item">
-                    <i class="bi bi-clock-history text-warning"></i>
-                    Chờ xác nhận: <span class="num" id="statChoXacNhan" th:text="${totalChoXacNhan != null ? totalChoXacNhan : 0}">0</span>
-                </div>
-                <div class="stats-item">
-                    <i class="bi bi-check-circle text-primary"></i>
-                    Đã xác nhận: <span class="num" id="statDaXacNhan" th:text="${totalDaXacNhan != null ? totalDaXacNhan : 0}">0</span>
-                </div>
-                <div class="stats-item">
-                    <i class="bi bi-truck text-info"></i>
-                    Đang giao: <span class="num" id="statDangGiao" th:text="${totalDangGiao != null ? totalDangGiao : 0}">0</span>
-                </div>
-                <div class="stats-item">
-                    <i class="bi bi-check2-circle text-success"></i>
-                    Đã giao: <span class="num" id="statDaGiao" th:text="${totalDaGiao != null ? totalDaGiao : 0}">0</span>
-                </div>
-            </div>
+<!--            <div class="stats-bar">-->
+<!--                <div class="stats-item">-->
+<!--                    <i class="bi bi-receipt text-danger"></i>-->
+<!--                    Tổng đơn hàng: <span class="num" th:text="${totalItems}">0</span>-->
+<!--                </div>-->
+<!--                <div class="stats-item">-->
+<!--                    <i class="bi bi-clock-history text-warning"></i>-->
+<!--                    Chờ xác nhận: <span class="num" id="statChoXacNhan" th:text="${totalChoXacNhan != null ? totalChoXacNhan : 0}">0</span>-->
+<!--                </div>-->
+<!--                <div class="stats-item">-->
+<!--                    <i class="bi bi-check-circle text-primary"></i>-->
+<!--                    Đã xác nhận: <span class="num" id="statDaXacNhan" th:text="${totalDaXacNhan != null ? totalDaXacNhan : 0}">0</span>-->
+<!--                </div>-->
+<!--                <div class="stats-item">-->
+<!--                    <i class="bi bi-truck text-info"></i>-->
+<!--                    Đang giao: <span class="num" id="statDangGiao" th:text="${totalDangGiao != null ? totalDangGiao : 0}">0</span>-->
+<!--                </div>-->
+<!--            </div>-->
 
-            <!-- Filter Card -->
             <div class="card card-custom mb-4 shadow-sm border-0">
                 <div class="card-header-custom">
                     <h5 class="mb-0 d-flex align-items-center gap-2 py-1">
@@ -502,21 +495,6 @@
                             </div>
                         </div>
                     </form>
-                </div>
-            </div>
-
-            <!-- ===== TOOLBAR ===== -->
-            <div class="toolbar">
-                <div class="toolbar-left">
-                    <span class="text-muted small">
-                        <i class="bi bi-info-circle me-1"></i>
-                        Hiển thị <strong th:text="${#lists.size(list)}">0</strong> trên tổng <strong th:text="${totalItems}">0</strong> đơn hàng
-                    </span>
-                </div>
-                <div class="toolbar-right">
-                    <a th:href="@{/donhang/index}" class="btn-toolbar btn-reset-toolbar">
-                        <i class="bi bi-arrow-counterclockwise"></i>Reset
-                    </a>
                 </div>
             </div>
 

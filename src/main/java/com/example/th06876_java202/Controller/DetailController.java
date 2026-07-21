@@ -79,40 +79,40 @@ public class DetailController {
         model.addAttribute("lists", kichThuocService.getall());
     }
 
-    @PostMapping("/update")
-    public String update(@ModelAttribute("sanphamct") @Valid SanPhamChiTiet sanPhamChiTiet,
-                         @RequestParam(value = "fileAnh", required = false) MultipartFile file,
-                         @RequestParam(value = "page", defaultValue = "0") int page,
-                         Errors errors, Model model) {
-
-        if (errors.hasErrors()) {
-            prepareModel(model);
-            model.addAttribute("showModal", true);
-            model.addAttribute("isEdit", true);
-            return "sanphamct/index";
-        }
-        SanPhamChiTiet old = sanPhamChiTietService.findbyId(sanPhamChiTiet.getMaSanPhamChiTiet())
-                .orElseThrow(() -> new RuntimeException("Sản phẩm không tồn tại"));
-
-        if (file != null && !file.isEmpty()) {
-            try {
-                if (old.getDuongDanAnh() != null) {
-                    java.nio.file.Files.deleteIfExists(java.nio.file.Paths.get("D:/AnhSP/" + old.getDuongDanAnh()));
-                }
-                String newFileName = FileUploadUtil.saveFile(file);
-                old.setDuongDanAnh(newFileName);
-            } catch (IOException e) { e.printStackTrace(); }
-        }
-        old.setSanPham(sanPhamChiTiet.getSanPham());
-        old.setKichThuoc(sanPhamChiTiet.getKichThuoc());
-        old.setMauSac(sanPhamChiTiet.getMauSac());
-        old.setGiaBan(sanPhamChiTiet.getGiaBan());
-        old.setSoLuongTon(sanPhamChiTiet.getSoLuongTon());
-
-
-        sanPhamChiTietService.them(old);
-
-        return "redirect:/sanphamct/index?page=" + page;
-    }
+//    @PostMapping("/update")
+//    public String update(@ModelAttribute("sanphamct") @Valid SanPhamChiTiet sanPhamChiTiet,
+//                         @RequestParam(value = "fileAnh", required = false) MultipartFile file,
+//                         @RequestParam(value = "page", defaultValue = "0") int page,
+//                         Errors errors, Model model) {
+//
+//        if (errors.hasErrors()) {
+//            prepareModel(model);
+//            model.addAttribute("showModal", true);
+//            model.addAttribute("isEdit", true);
+//            return "sanphamct/index";
+//        }
+//        SanPhamChiTiet old = sanPhamChiTietService.findbyId(sanPhamChiTiet.getMaSanPhamChiTiet())
+//                .orElseThrow(() -> new RuntimeException("Sản phẩm không tồn tại"));
+//
+//        if (file != null && !file.isEmpty()) {
+//            try {
+//                if (old.getDuongDanAnh() != null) {
+//                    java.nio.file.Files.deleteIfExists(java.nio.file.Paths.get("D:/AnhSP/" + old.getDuongDanAnh()));
+//                }
+//                String newFileName = FileUploadUtil.saveFile(file);
+//                old.setDuongDanAnh(newFileName);
+//            } catch (IOException e) { e.printStackTrace(); }
+//        }
+//        old.setSanPham(sanPhamChiTiet.getSanPham());
+//        old.setKichThuoc(sanPhamChiTiet.getKichThuoc());
+//        old.setMauSac(sanPhamChiTiet.getMauSac());
+//        old.setGiaBan(sanPhamChiTiet.getGiaBan());
+//        old.setSoLuongTon(sanPhamChiTiet.getSoLuongTon());
+//
+//
+//        sanPhamChiTietService.them(old);
+//
+//        return "redirect:/sanphamct/index?page=" + page;
+//    }
 
 }

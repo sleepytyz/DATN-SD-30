@@ -33,15 +33,11 @@ package com.example.th06876_java202.Entity;
         private String hoTen;
 
         @Column(name = "SoDienThoai", length = 15, nullable = true, unique = false)
-        // [SỬA] Số điện thoại là TÙY CHỌN (khách đăng ký chỉ cần tài khoản + mật khẩu),
-        // nhưng nếu đã nhập thì phải đúng định dạng số VN. Cho phép chuỗi rỗng để không
-        // chặn việc lưu hồ sơ khi khách chưa muốn cung cấp số điện thoại.
         @Pattern(regexp = "^$|^(0[0-9]{9,10}|[0-9]{10})$",
                 message = "Số điện thoại phải có 10-11 số, bắt đầu bằng 0")
         private String sdt;
 
         @Column(name = "Email", length = 100, nullable = true)
-        // [SỬA] Cho phép để trống email (tùy chọn), chỉ kiểm tra định dạng khi có nhập.
         @Pattern(regexp = "^$|^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$",
                 message = "Email không đúng định dạng")
         private String email;
@@ -49,7 +45,7 @@ package com.example.th06876_java202.Entity;
         @OneToMany(mappedBy = "khachHang",
                 cascade = CascadeType.ALL,
                 orphanRemoval = true)
-        private transient List<DiaChi> danhSachDiaChi;
+        private List<DiaChi> danhSachDiaChi = new ArrayList<>();
 
         @Past(message = "Ngày sinh phải là một ngày trong quá khứ")
         @DateTimeFormat(pattern = "yyyy-MM-dd")

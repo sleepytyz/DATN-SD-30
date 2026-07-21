@@ -36,7 +36,7 @@ public class KieuGiayService {
         String code;
         boolean exists;
         do {
-            int randomNumber = 1000 + random.nextInt(9000); // Tạo số từ 1000-9999
+            int randomNumber = 1000 + random.nextInt(9000);
             code = "KG" + randomNumber;
             exists = kieuGiayRepository.existsById(code);
         } while (exists);
@@ -58,6 +58,7 @@ public class KieuGiayService {
         }
         return result.toString().trim();
     }
+
     private String normalizeForCompare(String ten) {
         if (ten == null) return "";
         ten = ten.trim();
@@ -82,7 +83,6 @@ public class KieuGiayService {
         for (KieuGiay kg : all) {
             String existingName = normalizeForCompare(kg.getTenKieuGiay());
             if (existingName.equals(normalizedInput)) {
-                System.out.println("🔍 Tìm thấy trùng: '" + kg.getTenKieuGiay() + "' với '" + tenKieuGiay + "'");
                 return true;
             }
         }
@@ -98,7 +98,54 @@ public class KieuGiayService {
         }
         return null;
     }
+
     public Page<KieuGiay> getallpage(Pageable pageable) {
-        return kieuGiayRepository.findAllByOrderByNgayTaoDesc(pageable);
+        return kieuGiayRepository.findAll(pageable);
+    }
+
+    public Page<KieuGiay> searchAndFilter(String keyword, Boolean trangThai, Pageable pageable) {
+        if (keyword != null && !keyword.isEmpty() && trangThai != null) {
+            return kieuGiayRepository.findByMaKieuGiayContainingOrTenKieuGiayContainingAndTrangThai(
+                    keyword, keyword, trangThai, pageable
+            );
+        } else if (keyword != null && !keyword.isEmpty()) {
+            return kieuGiayRepository.findByMaKieuGiayContainingOrTenKieuGiayContaining(
+                    keyword, keyword, pageable
+            );
+        } else if (trangThai != null) {
+            return kieuGiayRepository.findByTrangThai(trangThai, pageable);
+        } else {
+            return kieuGiayRepository.findAll(pageable);
+        }
+    }
+
+    public List<KieuGiay> searchSuggestions(String keyword) {
+        if (keyword == null || keyword.trim().isEmpty()) {
+            return List.of();
+        }
+        String searchTerm = keyword.trim();
+        return kieuGiayRepository.findTop20ByMaKieuGiayContainingOrTenKieuGiayContainingOrderByTenKieuGiayAsc(
+                searchTerm, searchTerm
+        );
+    }
+
+    public long countByTrangThai(boolean trangThai) {
+        return kieuGiayRepository.countByTrangThai(trangThai);
+    }
+
+    public List<KieuGiay> searchAll(String keyword, Boolean trangThai) {
+        if (keyword != null && !keyword.isEmpty() && trangThai != null) {
+            return kieuGiayRepository.findByMaKieuGiayContainingOrTenKieuGiayContainingAndTrangThai(
+                    keyword, keyword, trangThai
+            );
+        } else if (keyword != null && !keyword.isEmpty()) {
+            return kieuGiayRepository.findByMaKieuGiayContainingOrTenKieuGiayContaining(
+                    keyword, keyword
+            );
+        } else if (trangThai != null) {
+            return kieuGiayRepository.findByTrangThai(trangThai);
+        } else {
+            return kieuGiayRepository.findAll();
+        }
     }
 }

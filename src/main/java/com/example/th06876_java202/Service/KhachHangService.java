@@ -21,7 +21,6 @@ public class KhachHangService {
     private final KhachHangRepository khachHangRepo;
     private final Random random = new Random();
 
-    // ===== TẠO MÃ KHÁCH HÀNG RANDOM =====
     public String generateMaKH() {
         String code;
         boolean exists;
@@ -43,7 +42,10 @@ public class KhachHangService {
         return code;
     }
 
-    // ===== KIỂM TRA TỒN TẠI =====
+    public Page<KhachHang> searchByKeyword(String keyword, Pageable pageable) {
+        return khachHangRepo.searchByKeyword(keyword, pageable);
+    }
+
     public boolean existsById(String maKH) {
         return khachHangRepo.existsById(maKH);
     }
@@ -68,15 +70,10 @@ public class KhachHangService {
       return   khachHangRepo.findban();
     }
 
-    public boolean existsBySdtInDiaChi(String sdt, String maKH) {
-        return khachHangRepo.existsBySdtInDiaChi(sdt, maKH);
-    }
-
     public KhachHang findByMaKH(String maKH) {
         return   khachHangRepo.findByMaKH(maKH);
     }
 
-    // ===== LẤY DANH SÁCH =====
     public List<KhachHang> getAllKhachHang() {
         return khachHangRepo.findAll();
     }
@@ -93,7 +90,6 @@ public class KhachHangService {
         return khachHangRepo.findByTaiKhoan_TenDangNhap(tenDangNhap).orElse(null);
     }
 
-    // ===== TÌM KIẾM THEO SỐ ĐIỆN THOẠI =====
     public Page<KhachHang> findBySdt(String sdt, Pageable pageable) {
         return khachHangRepo.findBySdtt(sdt, pageable);
     }
@@ -114,12 +110,10 @@ public class KhachHangService {
         return searchByPhone(sdt, pageable);
     }
 
-    // ===== TÌM THEO TRẠNG THÁI =====
     public Page<KhachHang> findByTrangThai(boolean trangThai, Pageable pageable) {
         return khachHangRepo.findByTrangThai(trangThai, pageable);
     }
 
-    // ===== THAO TÁC CRUD =====
     public KhachHang save(KhachHang khachHang) {
         return khachHangRepo.save(khachHang);
     }
@@ -144,7 +138,6 @@ public class KhachHangService {
         }
     }
 
-    // ===== VALIDATE =====
     public void validateKhachHang(KhachHang kh, BindingResult result) {
         if (kh.getSdt() != null && !kh.getSdt().trim().isEmpty()) {
             String sdtClean = kh.getSdt().trim();
@@ -169,7 +162,6 @@ public class KhachHangService {
         }
     }
 
-    // ===== KHỞI TẠO KHÁCH HÀNG MẶC ĐỊNH =====
     @PostConstruct
     public void initKhachLe() {
         try {

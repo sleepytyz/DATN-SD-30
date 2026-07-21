@@ -91,7 +91,7 @@ public class GHNShippingService {
 
     public BigDecimal calculateShippingFee(
             String toDistrict,
-            String toWardName, // ⭐ VẪN LÀ TÊN PHƯỜNG (sẽ được chuyển thành code)
+            String toWardName,
             String toProvince,
             int weight,
             BigDecimal amount) {
@@ -101,27 +101,10 @@ public class GHNShippingService {
             System.out.println("📍 Địa chỉ gửi: " + fromAddress + ", " + fromWardName + ", " + fromDistrictName);
             System.out.println("📍 Địa chỉ nhận: " + toDistrict + " - " + toWardName);
 
-            // ⭐ LẤY WARD CODE TỪ GHN API (CÓ CACHE)
             String wardCode = ghnLocationService.getWardCode(toWardName, toDistrict, toProvince);
-            if (wardCode == null || wardCode.isEmpty()) {
-                System.out.println("⚠️ Không lấy được Ward Code, dùng fallback");
-                return calculateFallbackShippingFee(amount, weight);
-            }
 
             System.out.println("✅ Ward Code: " + wardCode);
 
-            // Lấy district ID
-            Integer provinceId = ghnLocationService.getProvinceId(toProvince);
-            if (provinceId == null) {
-                return calculateFallbackShippingFee(amount, weight);
-            }
-
-            Integer districtId = ghnLocationService.getDistrictId(toDistrict, provinceId);
-            if (districtId == null) {
-                return calculateFallbackShippingFee(amount, weight);
-            }
-
-            System.out.println("📍 District ID: " + districtId);
 
             HttpHeaders headers = new HttpHeaders();
             headers.set("Token", apiToken);
@@ -132,8 +115,7 @@ public class GHNShippingService {
             requestBody.put("service_type_id", serviceTypeId);
             requestBody.put("insurance_value", amount != null ? amount.intValue() : 0);
             requestBody.put("from_district_id", fromDistrictId);
-            requestBody.put("to_district_id", districtId);
-            requestBody.put("to_ward_code", wardCode); // ⭐ DÙNG WARD CODE
+            requestBody.put("to_ward_code", wardCode);
             requestBody.put("weight", weight);
             requestBody.put("length", 20);
             requestBody.put("width", 20);
@@ -159,56 +141,56 @@ public class GHNShippingService {
                 }
             }
 
-            return calculateFallbackShippingFee(amount, weight);
 
         } catch (Exception e) {
             System.err.println("❌ Lỗi tính phí ship: " + e.getMessage());
             e.printStackTrace();
-            return calculateFallbackShippingFee(amount, weight);
+
         }
+        return amount;
     }
 
-    /**
-     * Tính phí ship fallback khi API lỗi
-     */
-    public BigDecimal calculateFallbackShippingFee(BigDecimal amount, int weight) {
-        BigDecimal baseFee = BigDecimal.valueOf(30000);
-
-        // Cộng thêm theo giá trị đơn hàng
-        if (amount != null) {
-            if (amount.compareTo(BigDecimal.valueOf(500000)) > 0) {
-                baseFee = baseFee.add(BigDecimal.valueOf(10000));
-            }
-            if (amount.compareTo(BigDecimal.valueOf(1000000)) > 0) {
-                baseFee = baseFee.add(BigDecimal.valueOf(15000));
-            }
-            if (amount.compareTo(BigDecimal.valueOf(2000000)) > 0) {
-                baseFee = baseFee.add(BigDecimal.valueOf(20000));
-            }
-        }
-
-        // Cộng thêm theo cân nặng
-        if (weight > 1000) {
-            int extraWeight = (weight - 1000) / 500;
-            baseFee = baseFee.add(BigDecimal.valueOf(extraWeight * 10000));
-        }
-
-        // Giới hạn tối đa
-        BigDecimal maxFee = BigDecimal.valueOf(150000);
-        BigDecimal minFee = BigDecimal.valueOf(20000);
-
-        if (baseFee.compareTo(maxFee) > 0) {
-            return maxFee;
-        }
-        if (baseFee.compareTo(minFee) < 0) {
-            return minFee;
-        }
-        return baseFee;
-    }
-
-    /**
-     * Lấy District ID từ tên quận/huyện
-     */
+//    /**
+//     * Tính phí ship fallback khi API lỗi
+//     */
+//    public BigDecimal calculateFallbackShippingFee(BigDecimal amount, int weight) {
+//        BigDecimal baseFee = BigDecimal.valueOf(30000);
+//
+//        // Cộng thêm theo giá trị đơn hàng
+//        if (amount != null) {
+//            if (amount.compareTo(BigDecimal.valueOf(500000)) > 0) {
+//                baseFee = baseFee.add(BigDecimal.valueOf(10000));
+//            }
+//            if (amount.compareTo(BigDecimal.valueOf(1000000)) > 0) {
+//                baseFee = baseFee.add(BigDecimal.valueOf(15000));
+//            }
+//            if (amount.compareTo(BigDecimal.valueOf(2000000)) > 0) {
+//                baseFee = baseFee.add(BigDecimal.valueOf(20000));
+//            }
+//        }
+//
+//        // Cộng thêm theo cân nặng
+//        if (weight > 1000) {
+//            int extraWeight = (weight - 1000) / 500;
+//            baseFee = baseFee.add(BigDecimal.valueOf(extraWeight * 10000));
+//        }
+//
+//        // Giới hạn tối đa
+//        BigDecimal maxFee = BigDecimal.valueOf(150000);
+//        BigDecimal minFee = BigDecimal.valueOf(20000);
+//
+//        if (baseFee.compareTo(maxFee) > 0) {
+//            return maxFee;
+//        }
+//        if (baseFee.compareTo(minFee) < 0) {
+//            return minFee;
+//        }
+//        return baseFee;
+//    }
+//
+//    /**
+//     * Lấy District ID từ tên quận/huyện
+//     */
     private int getDistrictIdByName(String districtName) {
         if (districtName == null || districtName.trim().isEmpty()) {
             return 1442; // Mặc định Ba Đình

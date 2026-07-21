@@ -25,6 +25,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.security.Principal;
 import java.text.NumberFormat;
 import java.time.LocalDate;
@@ -57,6 +61,9 @@ public class SanPhamController {
 
     @Autowired
     private KichThuocService kichThuocService;
+
+    @Autowired
+    private ImageService imageService;
 
     private final DanhMucSanPhamService danhMucSanPhamService;
     private final SanPhamService sanPhamService;
@@ -426,11 +433,387 @@ public class SanPhamController {
         }
     }
 
+
+    @PostMapping("/api/upload-image-url")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> uploadImageFromUrl(
+            @RequestParam("imageUrl") String imageUrl,
+            @RequestParam(value = "fileName", required = false) String customFileName) {
+
+        Map<String, Object> response = new HashMap<>();
+
+        try {
+            if (imageUrl == null || imageUrl.trim().isEmpty()) {
+                response.put("success", false);
+                response.put("message", "URL ảnh không hợp lệ!");
+                return ResponseEntity.badRequest().body(response);
+            }
+
+            String fileName = customFileName;
+            if (fileName == null || fileName.isEmpty()) {
+                String[] parts = imageUrl.split("/");
+                fileName = parts[parts.length - 1];
+                if (!fileName.contains(".")) {
+                    fileName = fileName + ".jpg";
+                }
+            }
+            java.net.URL url = new java.net.URL(imageUrl);
+            try (java.io.InputStream in = url.openStream()) {
+                Path uploadPath = Paths.get("D:/AnhSP/");
+                if (!Files.exists(uploadPath)) {
+                    Files.createDirectories(uploadPath);
+                }
+
+                Path filePath = uploadPath.resolve(fileName);
+                Files.copy(in, filePath, StandardCopyOption.REPLACE_EXISTING);
+            }
+
+            response.put("success", true);
+            response.put("message", "Upload ảnh từ URL thành công!");
+            response.put("fileName", fileName);
+            response.put("fileUrl", "/images/" + fileName);
+
+            return ResponseEntity.ok(response);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            response.put("success", false);
+            response.put("message", "Lỗi upload ảnh từ URL: " + e.getMessage());
+            return ResponseEntity.status(500).body(response);
+        }
+    }
+
+    @PostMapping("/api/upload-image")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> uploadImage(
+            @RequestParam("file") MultipartFile file,
+            @RequestParam(value = "type", defaultValue = "product") String type,
+            @RequestParam(value = "productCode", required = false) String productCode) {
+
+        Map<String, Object> response = new HashMap<>();
+
+        try {
+            if (file.isEmpty()) {
+                response.put("success", false);
+                response.put("message", "File không được để trống!");
+                return ResponseEntity.badRequest().body(response);
+            }
+
+            String contentType = file.getContentType();
+            if (contentType == null || !contentType.startsWith("image/")) {
+                response.put("success", false);
+                response.put("message", "Chỉ chấp nhận file ảnh!");
+                return ResponseEntity.badRequest().body(response);
+            }
+
+            if (file.getSize() > 5 * 1024 * 1024) {
+                response.put("success", false);
+                response.put("message", "Kích thước file không được vượt quá 5MB!");
+                return ResponseEntity.badRequest().body(response);
+            }
+
+            String fileName = FileUploadUtil.saveFile(file);
+
+            response.put("success", true);
+            response.put("message", "Upload ảnh thành công!");
+            response.put("fileName", fileName);
+            response.put("fileUrl", "/images/" + fileName);
+            response.put("type", type);
+
+            return ResponseEntity.ok(response);
+
+        } catch (IOException e) {
+            e.printStackTrace();
+            response.put("success", false);
+            response.put("message", "Lỗi khi upload ảnh: " + e.getMessage());
+            return ResponseEntity.status(500).body(response);
+        }
+    }
+
+    // ===== API LẤY DANH SÁCH ẢNH TỪ THƯ MỤC =====
+    @GetMapping("/api/get-image-list")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> getImageList() {
+        Map<String, Object> response = new HashMap<>();
+        try {
+            List<ImageInfo> images = imageService.getImageInfoList();
+            response.put("success", true);
+            response.put("images", images);
+            response.put("count", images.size());
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            e.printStackTrace();
+            response.put("success", false);
+            response.put("message", e.getMessage());
+            return ResponseEntity.badRequest().body(response);
+        }
+    }
+
+    @GetMapping("/api/image-info/{fileName}")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> getImageInfo(
+            @PathVariable("fileName") String fileName) {
+
+        Map<String, Object> response = new HashMap<>();
+
+        try {
+            boolean exists = FileUploadUtil.fileExists(fileName);
+
+            if (!exists) {
+                response.put("success", false);
+                response.put("message", "Không tìm thấy file!");
+                return ResponseEntity.notFound().build();
+            }
+
+            Path filePath = Paths.get("D:/AnhSP/", fileName);
+            Map<String, Object> info = new HashMap<>();
+            info.put("fileName", fileName);
+            info.put("fileUrl", "/images/" + fileName);
+            info.put("size", Files.size(filePath));
+            info.put("lastModified", Files.getLastModifiedTime(filePath).toString());
+
+            String extension = "";
+            int lastDot = fileName.lastIndexOf(".");
+            if (lastDot > 0) {
+                extension = fileName.substring(lastDot + 1).toLowerCase();
+            }
+            info.put("extension", extension);
+
+            response.put("success", true);
+            response.put("info", info);
+
+            return ResponseEntity.ok(response);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            response.put("success", false);
+            response.put("message", "Lỗi: " + e.getMessage());
+            return ResponseEntity.status(500).body(response);
+        }
+    }
+
+    @GetMapping("/api/product-images/{productCode}")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> getProductImages(
+            @PathVariable("productCode") String productCode) {
+
+        Map<String, Object> response = new HashMap<>();
+
+        try {
+            List<SanPhamChiTiet> variants = sanPhamChiTietService.getallsp(productCode);
+
+            List<Map<String, Object>> images = new ArrayList<>();
+            Set<String> uniqueImages = new HashSet<>();
+
+            for (SanPhamChiTiet variant : variants) {
+                if (variant.getDuongDanAnh() != null && !variant.getDuongDanAnh().isEmpty()) {
+                    String fileName = variant.getDuongDanAnh();
+                    if (!uniqueImages.contains(fileName)) {
+                        uniqueImages.add(fileName);
+
+                        Map<String, Object> imageInfo = new HashMap<>();
+                        imageInfo.put("fileName", fileName);
+                        imageInfo.put("fileUrl", "/images/" + fileName);
+                        imageInfo.put("isMain", false);
+                        imageInfo.put("variantCode", variant.getMaSanPhamChiTiet());
+                        images.add(imageInfo);
+                    }
+                }
+
+                if (variant.getDanhSachAnh() != null && !variant.getDanhSachAnh().isEmpty()) {
+                    try {
+                        ObjectMapper mapper = new ObjectMapper();
+                        List<String> imageList = mapper.readValue(variant.getDanhSachAnh(),
+                                new com.fasterxml.jackson.core.type.TypeReference<List<String>>() {});
+
+                        for (String fileName : imageList) {
+                            if (!uniqueImages.contains(fileName)) {
+                                uniqueImages.add(fileName);
+
+                                Map<String, Object> imageInfo = new HashMap<>();
+                                imageInfo.put("fileName", fileName);
+                                imageInfo.put("fileUrl", "/images/" + fileName);
+                                imageInfo.put("isMain", false);
+                                imageInfo.put("variantCode", variant.getMaSanPhamChiTiet());
+                                images.add(imageInfo);
+                            }
+                        }
+                    } catch (Exception e) {
+                        String[] imageArray = variant.getDanhSachAnh().split(",");
+                        for (String fileName : imageArray) {
+                            fileName = fileName.trim();
+                            if (!fileName.isEmpty() && !uniqueImages.contains(fileName)) {
+                                uniqueImages.add(fileName);
+
+                                Map<String, Object> imageInfo = new HashMap<>();
+                                imageInfo.put("fileName", fileName);
+                                imageInfo.put("fileUrl", "/images/" + fileName);
+                                imageInfo.put("isMain", false);
+                                imageInfo.put("variantCode", variant.getMaSanPhamChiTiet());
+                                images.add(imageInfo);
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (!images.isEmpty()) {
+                images.get(0).put("isMain", true);
+            }
+
+            response.put("success", true);
+            response.put("productCode", productCode);
+            response.put("images", images);
+            response.put("count", images.size());
+
+            return ResponseEntity.ok(response);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            response.put("success", false);
+            response.put("message", "Lỗi lấy danh sách ảnh: " + e.getMessage());
+            return ResponseEntity.status(500).body(response);
+        }
+    }
+
+    @DeleteMapping("/api/delete-image")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> deleteImage(
+            @RequestParam("fileName") String fileName) {
+
+        Map<String, Object> response = new HashMap<>();
+
+        try {
+            if (fileName == null || fileName.isEmpty()) {
+                response.put("success", false);
+                response.put("message", "Tên file không hợp lệ!");
+                return ResponseEntity.badRequest().body(response);
+            }
+
+            boolean deleted = FileUploadUtil.deleteFile(fileName);
+
+            if (deleted) {
+                response.put("success", true);
+                response.put("message", "Xóa ảnh thành công!");
+            } else {
+                response.put("success", false);
+                response.put("message", "Không tìm thấy file để xóa!");
+            }
+
+            return ResponseEntity.ok(response);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            response.put("success", false);
+            response.put("message", "Lỗi khi xóa ảnh: " + e.getMessage());
+            return ResponseEntity.status(500).body(response);
+        }
+    }
+
+    @GetMapping("/api/check-image")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> checkImageExists(
+            @RequestParam("fileName") String fileName) {
+
+        Map<String, Object> response = new HashMap<>();
+
+        try {
+            boolean exists = FileUploadUtil.fileExists(fileName);
+
+            response.put("success", true);
+            response.put("exists", exists);
+            response.put("fileName", fileName);
+            response.put("fileUrl", "/images/" + fileName);
+
+            return ResponseEntity.ok(response);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            response.put("success", false);
+            response.put("message", "Lỗi kiểm tra ảnh: " + e.getMessage());
+            return ResponseEntity.status(500).body(response);
+        }
+    }
+
     @GetMapping("/api/check-trung")
     @ResponseBody
     public ResponseEntity<Boolean> checkTrung(@RequestParam("ten") String ten) {
         boolean exists = sanPhamService.isTenSanPhamDuplicate(ten);
         return ResponseEntity.ok(exists);
+    }
+
+    @PostMapping("/api/upload-images")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> uploadMultipleImages(
+            @RequestParam("files") List<MultipartFile> files,
+            @RequestParam(value = "productCode", required = false) String productCode) {
+
+        Map<String, Object> response = new HashMap<>();
+        List<Map<String, Object>> uploadedFiles = new ArrayList<>();
+        List<String> errors = new ArrayList<>();
+
+        try {
+            if (files == null || files.isEmpty()) {
+                response.put("success", false);
+                response.put("message", "Không có file nào được upload!");
+                return ResponseEntity.badRequest().body(response);
+            }
+
+            if (files.size() > 20) {
+                response.put("success", false);
+                response.put("message", "Chỉ được upload tối đa 20 ảnh cùng lúc!");
+                return ResponseEntity.badRequest().body(response);
+            }
+
+            for (MultipartFile file : files) {
+                try {
+                    // Validate file
+                    if (file.isEmpty()) {
+                        errors.add("File rỗng: " + file.getOriginalFilename());
+                        continue;
+                    }
+
+                    String contentType = file.getContentType();
+                    if (contentType == null || !contentType.startsWith("image/")) {
+                        errors.add("File không phải ảnh: " + file.getOriginalFilename());
+                        continue;
+                    }
+
+                    if (file.getSize() > 5 * 1024 * 1024) {
+                        errors.add("File quá 5MB: " + file.getOriginalFilename());
+                        continue;
+                    }
+
+                    // Lưu file
+                    String fileName = FileUploadUtil.saveFile(file);
+
+                    Map<String, Object> fileInfo = new HashMap<>();
+                    fileInfo.put("fileName", fileName);
+                    fileInfo.put("fileUrl", "/images/" + fileName);
+                    fileInfo.put("originalName", file.getOriginalFilename());
+                    fileInfo.put("size", file.getSize());
+                    uploadedFiles.add(fileInfo);
+
+                } catch (IOException e) {
+                    errors.add("Lỗi upload " + file.getOriginalFilename() + ": " + e.getMessage());
+                }
+            }
+
+            response.put("success", true);
+            response.put("message", "Upload " + uploadedFiles.size() + " ảnh thành công!");
+            response.put("uploaded", uploadedFiles);
+            response.put("errors", errors);
+            response.put("totalUploaded", uploadedFiles.size());
+            response.put("totalErrors", errors.size());
+
+            return ResponseEntity.ok(response);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            response.put("success", false);
+            response.put("message", "Lỗi upload ảnh: " + e.getMessage());
+            return ResponseEntity.status(500).body(response);
+        }
     }
 
     @PostMapping(value = "/api/save-all", consumes = "application/json")
@@ -462,17 +845,14 @@ public class SanPhamController {
             for (SanPhamChiTietDTO ctDto : wrapperDto.getChiTietList()) {
 
                 SanPhamChiTiet ct = new SanPhamChiTiet();
-
                 ct.setSanPham(sp);
 
                 String maSP = sp.getMaSanPham();
-
                 MauSac mauSac = mauSacService.findById(ctDto.getMaMauSac()).orElse(null);
                 KichThuoc kichThuoc = kichThuocService.getKichThuocById(ctDto.getMaKichThuoc()).orElse(null);
 
                 String maMau = (mauSac != null) ? mauSac.getMaMauSac() : "";
                 String tenSize = (kichThuoc != null) ? kichThuoc.getTenKichThuoc() : "";
-
                 String maBienThe = maSP + "-" + maMau + "-" + tenSize;
                 ct.setMaSanPhamChiTiet(maBienThe);
 
@@ -493,16 +873,37 @@ public class SanPhamController {
                         anhDaiDien = danhSachAnh.get(0);
                     }
                 }
+
+                // Kiểm tra ảnh đại diện tồn tại
+                if (anhDaiDien != null && !anhDaiDien.isEmpty()) {
+                    if (!FileUploadUtil.fileExists(anhDaiDien)) {
+                        // Nếu ảnh không tồn tại, tạo ảnh mặc định
+                        anhDaiDien = "default-product-image.jpg";
+                        System.out.println("⚠️ Ảnh không tồn tại, sử dụng ảnh mặc định: " + anhDaiDien);
+                    }
+                }
                 ct.setDuongDanAnh(anhDaiDien);
 
                 // 2. Lưu danh sách ảnh dạng JSON
                 if (danhSachAnh != null && !danhSachAnh.isEmpty()) {
-                    try {
-                        ObjectMapper mapper = new ObjectMapper();
-                        String json = mapper.writeValueAsString(danhSachAnh);
-                        ct.setDanhSachAnh(json);
-                    } catch (Exception e) {
-                        ct.setDanhSachAnh(String.join(",", danhSachAnh));
+                    // Lọc ra các ảnh hợp lệ (tồn tại)
+                    List<String> validImages = new ArrayList<>();
+                    for (String img : danhSachAnh) {
+                        if (FileUploadUtil.fileExists(img)) {
+                            validImages.add(img);
+                        } else {
+                            System.out.println("⚠️ Ảnh không tồn tại, bỏ qua: " + img);
+                        }
+                    }
+
+                    if (!validImages.isEmpty()) {
+                        try {
+                            ObjectMapper mapper = new ObjectMapper();
+                            String json = mapper.writeValueAsString(validImages);
+                            ct.setDanhSachAnh(json);
+                        } catch (Exception e) {
+                            ct.setDanhSachAnh(String.join(",", validImages));
+                        }
                     }
                 }
 
@@ -666,7 +1067,6 @@ public class SanPhamController {
         return redirectUrl;
     }
 
-    // Trong SanPhamController.java - Sửa API check-and-add-variants
     @PostMapping("/api/check-and-add-variants")
     @ResponseBody
     public ResponseEntity<?> checkAndAddVariants(@RequestBody SanPhamWrapperDTO wrapperDto) {
@@ -945,7 +1345,6 @@ public class SanPhamController {
         }
     }
 
-    // Trong SanPhamController
     @GetMapping("/api/search-suggestions")
     @ResponseBody
     public ResponseEntity<List<Map<String, String>>> getSearchSuggestions(
@@ -959,7 +1358,6 @@ public class SanPhamController {
             String cleanKeyword = keyword.trim();
             System.out.println("🔍 Search suggestions for: " + cleanKeyword);
 
-            // Lấy danh sách sản phẩm gợi ý (tối đa 10)
             List<SanPham> suggestions = sanPhamService.findTop10ByTenSanPhamContainingOrMaSanPhamContaining(cleanKeyword);
 
             List<Map<String, String>> result = new ArrayList<>();
@@ -979,6 +1377,125 @@ public class SanPhamController {
             e.printStackTrace();
             System.err.println("❌ Lỗi search suggestions: " + e.getMessage());
             return ResponseEntity.badRequest().build();
+        }
+    }
+
+    // Thêm vào SanPhamController.java
+
+    @PostMapping("/api/add-variants-to-existing")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> addVariantsToExisting(@RequestBody SanPhamWrapperDTO wrapperDto) {
+        Map<String, Object> response = new HashMap<>();
+
+        try {
+            String tenSanPham = wrapperDto.getSanPham().getTenSanPham();
+
+            // Tìm sản phẩm theo tên
+            SanPham existingProduct = sanPhamService.findByTenSanPham(tenSanPham);
+            if (existingProduct == null) {
+                response.put("success", false);
+                response.put("message", "Không tìm thấy sản phẩm: " + tenSanPham);
+                return ResponseEntity.badRequest().body(response);
+            }
+
+            // Lấy danh sách biến thể hiện có
+            List<SanPhamChiTiet> existingVariants = sanPhamChiTietService.getallsp(existingProduct.getMaSanPham());
+            Set<String> existingVariantCodes = existingVariants.stream()
+                    .map(SanPhamChiTiet::getMaSanPhamChiTiet)
+                    .collect(Collectors.toSet());
+
+            int addedCount = 0;
+            int duplicateCount = 0;
+            List<String> addedVariants = new ArrayList<>();
+            List<String> duplicateVariants = new ArrayList<>();
+
+            // Xử lý từng biến thể mới
+            for (SanPhamChiTietDTO ctDto : wrapperDto.getChiTietList()) {
+                String maMau = ctDto.getMaMauSac();
+                String maKichThuoc = ctDto.getMaKichThuoc();
+                String tenSize = kichThuocService.getKichThuocById(maKichThuoc)
+                        .map(KichThuoc::getTenKichThuoc)
+                        .orElse(maKichThuoc);
+                String maBienThe = existingProduct.getMaSanPham() + "-" + maMau + "-" + tenSize;
+
+                // Kiểm tra biến thể đã tồn tại chưa
+                if (existingVariantCodes.contains(maBienThe)) {
+                    duplicateCount++;
+                    duplicateVariants.add(maBienThe);
+                    continue;
+                }
+
+                // Tạo biến thể mới
+                SanPhamChiTiet ct = new SanPhamChiTiet();
+                ct.setMaSanPhamChiTiet(maBienThe);
+                ct.setSanPham(existingProduct);
+
+                MauSac mauSac = mauSacService.findById(maMau).orElse(null);
+                KichThuoc kichThuoc = kichThuocService.getKichThuocById(maKichThuoc).orElse(null);
+
+                ct.setMauSac(mauSac);
+                ct.setKichThuoc(kichThuoc);
+                ct.setGiaBan(ctDto.getGiaBan());
+                ct.setSoLuongTon(ctDto.getSoLuongTon());
+                ct.setNgayTao(LocalDateTime.now());
+
+                // Xử lý ảnh
+                String anhDaiDien = ctDto.getDuongDanAnh();
+                if (anhDaiDien == null || anhDaiDien.isEmpty()) {
+                    List<String> danhSachAnh = ctDto.getDanhSachAnh();
+                    if (danhSachAnh != null && !danhSachAnh.isEmpty()) {
+                        anhDaiDien = danhSachAnh.get(0);
+                    }
+                }
+
+                if (anhDaiDien != null && !anhDaiDien.isEmpty()) {
+                    if (!FileUploadUtil.fileExists(anhDaiDien)) {
+                        anhDaiDien = "default-product-image.jpg";
+                    }
+                }
+                ct.setDuongDanAnh(anhDaiDien);
+
+                // Lưu danh sách ảnh
+                List<String> danhSachAnh = ctDto.getDanhSachAnh();
+                if (danhSachAnh != null && !danhSachAnh.isEmpty()) {
+                    List<String> validImages = new ArrayList<>();
+                    for (String img : danhSachAnh) {
+                        if (FileUploadUtil.fileExists(img)) {
+                            validImages.add(img);
+                        }
+                    }
+                    if (!validImages.isEmpty()) {
+                        try {
+                            ObjectMapper mapper = new ObjectMapper();
+                            ct.setDanhSachAnh(mapper.writeValueAsString(validImages));
+                        } catch (Exception e) {
+                            ct.setDanhSachAnh(String.join(",", validImages));
+                        }
+                    }
+                }
+
+                sanPhamChiTietService.capNhatTrangThaii(ct);
+                sanPhamChiTietService.them(ct);
+                addedCount++;
+                addedVariants.add(maBienThe);
+            }
+
+            sanPhamService.updateGiaTrungBinh(existingProduct.getMaSanPham());
+
+            response.put("success", true);
+            response.put("message", "Đã thêm " + addedCount + " biến thể mới cho sản phẩm " + existingProduct.getTenSanPham());
+            response.put("addedCount", addedCount);
+            response.put("duplicateCount", duplicateCount);
+            response.put("addedVariants", addedVariants);
+            response.put("duplicateVariants", duplicateVariants);
+
+            return ResponseEntity.ok(response);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            response.put("success", false);
+            response.put("message", "Lỗi: " + e.getMessage());
+            return ResponseEntity.status(500).body(response);
         }
     }
 

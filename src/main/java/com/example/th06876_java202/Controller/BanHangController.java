@@ -195,7 +195,6 @@ public class BanHangController {
         System.out.println("========== BAN HANG INDEX ==========");
         System.out.println("📋 Loading page with mahd: " + mahd);
 
-        // ⭐ KHỞI TẠO listDiaChi TỪ ĐẦU
         List<DiaChi> listDiaChi = new ArrayList<>();
 
         List<HoaDon> hoaDonCho = hoaDonService.findByTrangThai("Đang xử lý");
@@ -287,17 +286,13 @@ public class BanHangController {
                     hoadonHienTai.setTienShip(BigDecimal.ZERO);
                 }
 
-                // ⭐ TÍNH TỔNG THANH TOÁN = TIỀN HÀNG - GIẢM VOUCHER + PHÍ SHIP
                 tongThanhToan = tongTienGioHang
                         .subtract(tienGiamVoucher != null ? tienGiamVoucher : BigDecimal.ZERO)
                         .add(tienShip != null ? tienShip : BigDecimal.ZERO);
 
-                // Đảm bảo không âm
                 if (tongThanhToan.compareTo(BigDecimal.ZERO) < 0) {
                     tongThanhToan = BigDecimal.ZERO;
                 }
-
-                // ⭐ LƯU TỔNG TIỀN VÀO HÓA ĐƠN
                 hoadonHienTai.setTongTien(tongThanhToan);
                 hoaDonService.save(hoadonHienTai);
 
@@ -309,8 +304,6 @@ public class BanHangController {
                 System.out.println("💰 Voucher hien tai: " + (hoadonHienTai.getMaGiamGia() != null ? hoadonHienTai.getMaGiamGia().getMaGiamGia() : "null"));
             }
         }
-
-        // ⭐ QR CODE TỪ URL (nếu có)
         if (qrData != null && !qrData.isEmpty()) {
             qrCodeBase64 = generateQRCodeBase64(qrData);
         }
@@ -330,9 +323,6 @@ public class BanHangController {
             mapGiaSauGiam.put(spct.getMaSanPhamChiTiet(), giaSauGiam);
         }
 
-        // ================================================================
-        // ⭐⭐ SỬA PHẦN LẤY VOUCHER THEO KHÁCH HÀNG ⭐⭐
-        // ================================================================
         List<GiamGia> listVoucherHoatDong = new ArrayList<>();
         GiamGia voucherTotNhat = null;
 
@@ -341,7 +331,6 @@ public class BanHangController {
 
             if ("Online".equalsIgnoreCase(hoadonHienTai.getLoaiBan())) {
                 tienShip = tinhPhiShipGHN(hoadonHienTai);
-                // ⭐ NẾU KHÔNG TÍNH ĐƯỢC -> 0 (KHÔNG DÙNG 30k)
                 if (tienShip == null || tienShip.compareTo(BigDecimal.ZERO) < 0) {
                     tienShip = BigDecimal.ZERO;
                 }
@@ -353,19 +342,14 @@ public class BanHangController {
                 hoadonHienTai.setTienShip(BigDecimal.ZERO);
             }
 
-            // Nếu có khách hàng và không phải khách lẻ
             if (khachHang != null && !"0000000000".equals(khachHang.getSdt())) {
-                // Lấy voucher cho khách hàng (công khai + cá nhân được áp dụng)
                 listVoucherHoatDong = getVoucherChoKhachHang(khachHang);
                 System.out.println("👤 Khách hàng: " + khachHang.getHoTen() +
                         " (" + khachHang.getMaKH() + ") - Số voucher: " + listVoucherHoatDong.size());
             } else {
-                // Khách lẻ hoặc chưa có khách hàng -> chỉ lấy voucher công khai
                 listVoucherHoatDong = getVoucherCongKhai();
                 System.out.println("👤 Khách lẻ - Số voucher: " + listVoucherHoatDong.size());
             }
-
-            // ⭐ TÌM VOUCHER TỐT NHẤT CHO HÓA ĐƠN HIỆN TẠI
             if (!listVoucherHoatDong.isEmpty() && !hdct.isEmpty()) {
                 voucherTotNhat = timVoucherTotNhatChoHoaDon(hoadonHienTai, tongTienGioHang);
                 if (voucherTotNhat != null) {
@@ -374,18 +358,12 @@ public class BanHangController {
                 }
             }
         } else {
-            // Chưa có hóa đơn -> chỉ hiển thị voucher công khai
             listVoucherHoatDong = getVoucherCongKhai();
             System.out.println("👤 Chưa có hóa đơn - Số voucher: " + listVoucherHoatDong.size());
         }
 
-        // ================================================================
-        // ⭐⭐ THÊM listDiaChi VÀO MODEL (QUAN TRỌNG) ⭐⭐
-        // ================================================================
         model.addAttribute("listDiaChi", listDiaChi != null ? listDiaChi : new ArrayList<>());
         System.out.println("✅ Đã thêm listDiaChi vào model: " + (listDiaChi != null ? listDiaChi.size() : 0) + " địa chỉ");
-
-        // ================================================================
 
         model.addAttribute("diaChi", new DiaChi());
         model.addAttribute("diaChiMacDinh", diaChiMacDinh);
@@ -401,11 +379,9 @@ public class BanHangController {
         model.addAttribute("kh", new KhachHang());
         model.addAttribute("hoadon", new HoaDon());
 
-        // ⭐ TRUYỀN DANH SÁCH VOUCHER ĐÃ LỌC THEO KHÁCH HÀNG
         model.addAttribute("listgg", listVoucherHoatDong);
         model.addAttribute("voucherTotNhat", voucherTotNhat);
 
-        // ⭐ THÊM THÔNG TIN KHÁCH HÀNG HIỆN TẠI ĐỂ HIỂN THỊ
         model.addAttribute("khachHangHienTai", hoadonHienTai != null ? hoadonHienTai.getMaKhachHang() : null);
 
         model.addAttribute("listkh", khachHangService.getkh());
@@ -581,75 +557,6 @@ public class BanHangController {
         return ResponseEntity.ok(response);
     }
 
-    @PostMapping("/apdungvouchertotnhat")
-    public String apDungVoucherTotNhat(@RequestParam("mahd") String mahd,
-                                       RedirectAttributes redirectAttributes) {
-        try {
-            HoaDon hoaDon = hoaDonService.findById(mahd);
-            if (hoaDon == null) {
-                redirectAttributes.addFlashAttribute("mess", "Không tìm thấy hóa đơn!");
-                redirectAttributes.addFlashAttribute("messageType", "error");
-                return "redirect:/banhang/index";
-            }
-
-            List<HoaDonChiTiet> listhdct = hoaDonChiTietService.findById(mahd);
-            if (listhdct == null || listhdct.isEmpty()) {
-                redirectAttributes.addFlashAttribute("mess", "Hóa đơn chưa có sản phẩm!");
-                redirectAttributes.addFlashAttribute("messageType", "warning");
-                return "redirect:/banhang/index?mahd=" + mahd;
-            }
-
-            BigDecimal tongTien = listhdct.stream()
-                    .map(HoaDonChiTiet::getThanhTien)
-                    .filter(Objects::nonNull)
-                    .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-            // Tìm voucher tốt nhất
-            GiamGia voucherTotNhat = timVoucherTotNhatChoHoaDon(hoaDon, tongTien);
-
-            if (voucherTotNhat == null) {
-                if (hoaDon.getMaGiamGia() != null) {
-                    hoaDon.setMaGiamGia(null);
-                    hoaDonService.save(hoaDon);
-                    redirectAttributes.addFlashAttribute("mess", "Đã bỏ mã giảm giá. Không có voucher nào phù hợp!");
-                } else {
-                    redirectAttributes.addFlashAttribute("mess", "Không có voucher nào phù hợp với hóa đơn!");
-                }
-                redirectAttributes.addFlashAttribute("messageType", "warning");
-                return "redirect:/banhang/index?mahd=" + mahd;
-            }
-
-            // Kiểm tra nếu đã áp dụng voucher này rồi
-            if (hoaDon.getMaGiamGia() != null &&
-                    hoaDon.getMaGiamGia().getMaGiamGia().equals(voucherTotNhat.getMaGiamGia())) {
-                redirectAttributes.addFlashAttribute("mess",
-                        "Đã áp dụng voucher tốt nhất: " + voucherTotNhat.getTenGiamGia());
-                redirectAttributes.addFlashAttribute("messageType", "info");
-                return "redirect:/banhang/index?mahd=" + mahd;
-            }
-
-            // Áp dụng voucher mới
-            hoaDon.setMaGiamGia(voucherTotNhat);
-            hoaDonService.save(hoaDon);
-
-            BigDecimal tienGiam = tinhMucGiamVoucher(voucherTotNhat, tongTien);
-            redirectAttributes.addFlashAttribute("mess",
-                    "✅ Đã áp dụng voucher tốt nhất: " + voucherTotNhat.getTenGiamGia() +
-                            " (Giảm " + formatCurrency(tienGiam) + ")");
-            redirectAttributes.addFlashAttribute("messageType", "success");
-
-        } catch (Exception e) {
-            e.printStackTrace();
-            redirectAttributes.addFlashAttribute("mess", "Lỗi áp dụng voucher: " + e.getMessage());
-            redirectAttributes.addFlashAttribute("messageType", "error");
-        }
-        return "redirect:/banhang/index?mahd=" + mahd;
-    }
-
-    // =============================================
-// METHOD CHO AJAX - TRẢ VỀ JSON
-// =============================================
-
     @PostMapping("/taohd/ajax")
     @ResponseBody
     public Map<String, Object> taoHoaDonAjax(@RequestParam("loaiBan") String loaiBan,
@@ -774,20 +681,6 @@ public class BanHangController {
         }
     }
 
-    private String createJsonResponse(boolean success, String message, String maHD) {
-        // Sử dụng Jackson hoặc Gson để tạo JSON
-        // Hoặc đơn giản là tạo JSON thủ công
-        StringBuilder json = new StringBuilder();
-        json.append("{");
-        json.append("\"success\":").append(success).append(",");
-        json.append("\"message\":\"").append(message).append("\"");
-        if (maHD != null) {
-            json.append(",\"maHD\":\"").append(maHD).append("\"");
-        }
-        json.append("}");
-        return json.toString();
-    }
-
     @GetMapping("/get-ds-sanpham-modal")
     @ResponseBody
     public ResponseEntity<Map<String, Object>> getDSSanPhamModal(
@@ -796,16 +689,9 @@ public class BanHangController {
         Map<String, Object> response = new HashMap<>();
 
         try {
-            // ⭐ LẤY DANH SÁCH SẢN PHẨM TỪ DB
             List<SanPhamChiTiet> sanPhamList = sanPhamChiTietService.getallll();
-
-            // ⭐ KHÔNG CẦN TÍNH TOÁN GÌ THÊM
-            // LẤY TỒN KHO TRỰC TIẾP TỪ DATABASE
-
             List<Map<String, Object>> sanPhamData = new ArrayList<>();
-
             for (SanPhamChiTiet sp : sanPhamList) {
-                // ⭐ LẤY TỒN KHO GỐC TỪ DB
                 int tonKho = sp.getSoLuongTon();
 
                 Map<String, Object> item = new HashMap<>();
@@ -815,7 +701,7 @@ public class BanHangController {
                 item.put("kichThuoc", sp.getKichThuoc().getTenKichThuoc());
                 item.put("giaBan", sp.getGiaBan());
                 item.put("giaSauGiam", sp.getGiaBan());
-                item.put("tonKho", tonKho); // ⭐ TỒN KHO THỰC TẾ TỪ DB
+                item.put("tonKho", tonKho);
                 item.put("ngayTao", sp.getNgayTao());
 
                 sanPhamData.add(item);
@@ -979,7 +865,6 @@ public class BanHangController {
             System.out.println("mactsp: " + mactsp);
             System.out.println("sluong: " + sluong);
 
-            // ⭐ 1. KIỂM TRA HÓA ĐƠN
             if (mahd == null || mahd.trim().isEmpty()) {
                 return ResponseEntity.badRequest().body(Map.of(
                         "success", false,
@@ -1032,6 +917,7 @@ public class BanHangController {
 
             // ⭐ 4. KIỂM TRA SẢN PHẨM ĐÃ CÓ TRONG GIỎ HÀNG CHƯA
             HoaDonChiTiet hdct = hoaDonChiTietService.findAll(mahd, mactsp);
+            int tonKhoTruocKhiBan = spct.getSoLuongTon();
 
             if (hdct == null) {
                 // ⭐ 4A. THÊM MỚI
@@ -1057,35 +943,50 @@ public class BanHangController {
                 hoaDonChiTietService.luu(hdct);
 
             } else {
-                // ⭐ 4B. CẬP NHẬT SỐ LƯỢNG
                 System.out.println("📦 Sản phẩm đã có trong giỏ -> CẬP NHẬT SỐ LƯỢNG");
-                System.out.println("   Số lượng hiện tại: " + hdct.getSoLuong());
 
                 int slHienTai = hdct.getSoLuong();
                 int slMoi = slHienTai + sluong;
-                int tonKhoThuc = spct.getSoLuongTon();
+                int tonKhoHienTai = spct.getSoLuongTon();
+                int tongTonKho = tonKhoHienTai + slHienTai;
 
-                if (slMoi > tonKhoThuc + slHienTai) {
+                System.out.println("=== DEBUG ===");
+                System.out.println("Số lượng hiện tại trong giỏ: " + slHienTai);
+                System.out.println("Số lượng muốn thêm: " + sluong);
+                System.out.println("Số lượng mới: " + slMoi);
+                System.out.println("Tồn kho hiện tại: " + tonKhoHienTai);
+                System.out.println("Tổng tồn kho: " + tongTonKho);
+
+                if (slMoi > tongTonKho) {
                     return ResponseEntity.badRequest().body(Map.of(
                             "success", false,
-                            "message", "Chỉ có thể thêm tối đa " + tonKhoThuc + " sản phẩm nữa!"
+                            "message", "Số lượng vượt quá tồn kho! Tối đa: " + tongTonKho
                     ));
                 }
-
                 hdct.setSoLuong(slMoi);
                 hdct.setDonGia(giaDonVi);
                 hdct.setTienGiam(giamDonVi.multiply(BigDecimal.valueOf(slMoi)));
                 hdct.setThanhTien(giaDonVi.multiply(BigDecimal.valueOf(slMoi)));
-
-                spct.setSoLuongTon(spct.getSoLuongTon() - sluong);
+                spct.setSoLuongTon(tonKhoHienTai - sluong);
                 sanPhamChiTietService.them(spct);
                 hoaDonChiTietService.luu(hdct);
             }
 
-            // ⭐ 5. CẬP NHẬT PHÍ SHIP (NẾU LÀ ĐƠN ONLINE)
+            SanPhamChiTiet spctDaCapNhat = sanPhamChiTietService.kiemTraVaCapNhatTrangThaiSauKhiBan(mactsp);
+
+            boolean daHetHang = false;
+            String trangThaiMoi = "Còn hàng";
+            if (spctDaCapNhat != null) {
+                trangThaiMoi = spctDaCapNhat.getTrangThai();
+                daHetHang = "Hết hàng".equals(trangThaiMoi);
+                if (daHetHang) {
+                    System.out.println("🔥🔥🔥 SẢN PHẨM " + mactsp + " ĐÃ HẾT HÀNG! 🔥🔥🔥");
+                }
+            }
+
+            // ⭐ 6. CẬP NHẬT PHÍ SHIP (NẾU LÀ ĐƠN ONLINE)
             if ("Online".equalsIgnoreCase(hdd.getLoaiBan())) {
                 BigDecimal shipMoi = tinhPhiShipGHN(hdd);
-                // ⭐ KHÔNG DÙNG PHI_SHIP_MAC_DINH
                 if (shipMoi == null || shipMoi.compareTo(BigDecimal.ZERO) < 0) {
                     shipMoi = BigDecimal.ZERO;
                 }
@@ -1093,7 +994,7 @@ public class BanHangController {
                 hoaDonService.save(hdd);
             }
 
-            // ⭐ 6. LẤY DỮ LIỆU GIỎ HÀNG MỚI
+            // ⭐ 7. LẤY DỮ LIỆU GIỎ HÀNG MỚI
             List<HoaDonChiTiet> chiTiets = hoaDonChiTietRepository.findByMaHoaDon_MaHoaDon(mahd);
             List<Map<String, Object>> danhSachSanPham = new ArrayList<>();
             BigDecimal tongTienHang = BigDecimal.ZERO;
@@ -1113,7 +1014,7 @@ public class BanHangController {
                 tongTienHang = tongTienHang.add(ct.getThanhTien());
             }
 
-            // ⭐ 7. TÍNH TIỀN GIẢM VOUCHER
+            // ⭐ 8. TÍNH TIỀN GIẢM VOUCHER
             BigDecimal tienGiamVoucher = BigDecimal.ZERO;
             GiamGia voucher = hdd.getMaGiamGia();
 
@@ -1121,7 +1022,7 @@ public class BanHangController {
                 tienGiamVoucher = tinhMucGiamVoucher(voucher, tongTienHang);
             }
 
-            // ⭐ 8. TÍNH TỔNG TIỀN (BAO GỒM SHIP)
+            // ⭐ 9. TÍNH TỔNG TIỀN (BAO GỒM SHIP)
             BigDecimal tienShip = hdd.getTienShip() != null ? hdd.getTienShip() : BigDecimal.ZERO;
             BigDecimal tongTien = tongTienHang.subtract(tienGiamVoucher).add(tienShip);
 
@@ -1129,7 +1030,7 @@ public class BanHangController {
             hdd.setTongTien(tongTien);
             hoaDonService.save(hdd);
 
-            // ⭐ 9. TRẢ VỀ RESPONSE
+            // ⭐ 10. TRẢ VỀ RESPONSE
             Map<String, Object> response = new HashMap<>();
             response.put("success", true);
             response.put("message", "Thêm sản phẩm thành công!");
@@ -1141,6 +1042,11 @@ public class BanHangController {
             response.put("tongTienMoi", tongTien);
             response.put("maHoaDon", mahd);
             response.put("soLuongSanPham", chiTiets.size());
+
+            // ⭐ THÊM THÔNG TIN TRẠNG THÁI SẢN PHẨM
+            response.put("daHetHang", daHetHang);
+            response.put("trangThaiSanPham", trangThaiMoi);
+            response.put("tonKhoConLai", spct.getSoLuongTon());
 
             if (voucher != null) {
                 Map<String, Object> voucherInfo = new HashMap<>();
@@ -1155,6 +1061,7 @@ public class BanHangController {
             System.out.println("   Tiền giảm voucher: " + tienGiamVoucher);
             System.out.println("   Tiền ship: " + tienShip);
             System.out.println("   Tổng tiền: " + tongTien);
+            System.out.println("   Trạng thái sản phẩm: " + trangThaiMoi);
             System.out.println("=== END THEM SAN PHAM AJAX ===");
 
             return ResponseEntity.ok(response);
@@ -1213,6 +1120,10 @@ public class BanHangController {
                 spct.setSoLuongTon(spct.getSoLuongTon() + soLuongHienTai);
                 sanPhamChiTietService.them(spct);
                 hoaDonChiTietService.xoa(hdct.getId());
+
+                // ⭐ CẬP NHẬT TRẠNG THÁI SẢN PHẨM (Có thể từ Hết hàng -> Còn hàng)
+                sanPhamChiTietService.kiemTraVaCapNhatTrangThaiSauKhiBan(mactsp);
+
             } else {
                 // ⭐ GIẢM SỐ LƯỢNG
                 hdct.setSoLuong(soLuongMoi);
@@ -1225,14 +1136,15 @@ public class BanHangController {
                 SanPhamChiTiet spct = hdct.getSanPhamChiTiet();
                 spct.setSoLuongTon(spct.getSoLuongTon() + soLuongGiam);
                 sanPhamChiTietService.them(spct);
-
                 hoaDonChiTietService.luu(hdct);
+
+                // ⭐ CẬP NHẬT TRẠNG THÁI SẢN PHẨM
+                sanPhamChiTietService.kiemTraVaCapNhatTrangThaiSauKhiBan(mactsp);
             }
 
             // ⭐ CẬP NHẬT PHÍ SHIP (NẾU LÀ ĐƠN ONLINE)
             if ("Online".equalsIgnoreCase(hdd.getLoaiBan())) {
                 BigDecimal shipMoi = tinhPhiShipGHN(hdd);
-                // ⭐ KHÔNG DÙNG PHI_SHIP_MAC_DINH
                 if (shipMoi == null || shipMoi.compareTo(BigDecimal.ZERO) < 0) {
                     shipMoi = BigDecimal.ZERO;
                 }
@@ -1285,18 +1197,22 @@ public class BanHangController {
                 ));
             }
 
+            int soLuongHoan = hdct.getSoLuong();
+
             // Hoàn lại tồn kho
             SanPhamChiTiet spct = hdct.getSanPhamChiTiet();
-            spct.setSoLuongTon(spct.getSoLuongTon() + hdct.getSoLuong());
+            spct.setSoLuongTon(spct.getSoLuongTon() + soLuongHoan);
             sanPhamChiTietService.them(spct);
 
             // Xóa chi tiết
             hoaDonChiTietService.xoa(hdct.getId());
 
+            // ⭐ CẬP NHẬT TRẠNG THÁI SẢN PHẨM (Có thể từ Hết hàng -> Còn hàng)
+            sanPhamChiTietService.kiemTraVaCapNhatTrangThaiSauKhiBan(mactsp);
+
             // ⭐ CẬP NHẬT PHÍ SHIP (NẾU LÀ ĐƠN ONLINE)
             if ("Online".equalsIgnoreCase(hdd.getLoaiBan())) {
                 BigDecimal shipMoi = tinhPhiShipGHN(hdd);
-                // ⭐ KHÔNG DÙNG PHI_SHIP_MAC_DINH
                 if (shipMoi == null || shipMoi.compareTo(BigDecimal.ZERO) < 0) {
                     shipMoi = BigDecimal.ZERO;
                 }
@@ -1580,22 +1496,28 @@ public class BanHangController {
         return fmt.format(amount) + " VNĐ";
     }
 
-
     @PostMapping("/thanhtoan")
     @ResponseBody
     public ResponseEntity<Map<String, Object>> thanhToan(
             @RequestParam("mahd") String mahd,
             @RequestParam("method") String method,
-            @RequestParam("amount") BigDecimal amount) {
+            @RequestParam("amount") BigDecimal amount,
+            @RequestParam(value = "tenNguoiNhan", required = false) String tenNguoiNhan,
+            @RequestParam(value = "sdtNguoiNhan", required = false) String sdtNguoiNhan,
+            @RequestParam(value = "diaChiGiaoHang", required = false) String diaChiGiaoHang) {
 
         Map<String, Object> response = new HashMap<>();
 
         try {
-            System.out.println("========== THANH TOAN (NEW) ==========");
+            System.out.println("========== THANH TOAN (AJAX) ==========");
             System.out.println("Ma HD: " + mahd);
             System.out.println("Phuong thuc: " + method);
             System.out.println("So tien: " + amount);
+            System.out.println("Ten nguoi nhan: " + tenNguoiNhan);
+            System.out.println("SDT nguoi nhan: " + sdtNguoiNhan);
+            System.out.println("Dia chi giao hang: " + diaChiGiaoHang);
 
+            // 1. Kiểm tra hóa đơn
             HoaDon hd = hoaDonService.findById(mahd);
             if (hd == null) {
                 response.put("success", false);
@@ -1605,117 +1527,78 @@ public class BanHangController {
 
             if ("Đã thanh toán".equals(hd.getTrangThai())) {
                 response.put("success", false);
-                response.put("message", "Hóa đơn này đã được thanh toán!");
+                response.put("message", "Hóa đơn đã được thanh toán!");
                 return ResponseEntity.ok(response);
             }
 
             if ("Đã huỷ".equals(hd.getTrangThai())) {
                 response.put("success", false);
-                response.put("message", "Hóa đơn đã bị hủy, không thể thanh toán!");
+                response.put("message", "Hóa đơn đã bị hủy!");
                 return ResponseEntity.ok(response);
             }
 
-            if ("Online".equalsIgnoreCase(hd.getLoaiBan()) && hd.getMaKhachHang() == null) {
-                response.put("success", false);
-                response.put("message", "Hóa đơn Online bắt buộc phải có thông tin khách hàng!");
-                return ResponseEntity.ok(response);
-            }
-
+            // 2. Kiểm tra sản phẩm
             List<HoaDonChiTiet> listhdct = hoaDonChiTietService.findById(mahd);
             if (listhdct == null || listhdct.isEmpty()) {
                 response.put("success", false);
-                response.put("message", "Hóa đơn chưa có sản phẩm! Không thể thanh toán.");
+                response.put("message", "Hóa đơn chưa có sản phẩm!");
                 return ResponseEntity.ok(response);
             }
 
-            // ================================================================
-            // ⭐⭐ KIỂM TRA VOUCHER TRƯỚC KHI THANH TOÁN ⭐⭐
-            // ================================================================
-            BigDecimal tongTien = listhdct.stream()
-                    .map(HoaDonChiTiet::getThanhTien)
-                    .filter(Objects::nonNull)
-                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            // 3. Tính tổng tiền hàng
+            BigDecimal tongTienHang = BigDecimal.ZERO;
+            for (HoaDonChiTiet ct : listhdct) {
+                if (ct.getThanhTien() != null) {
+                    tongTienHang = tongTienHang.add(ct.getThanhTien());
+                }
+            }
+            System.out.println("Tong tien hang: " + tongTienHang);
 
-            GiamGia currentVoucher = hd.getMaGiamGia();
-            boolean voucherChanged = false;
-            boolean voucherRemoved = false;
-            String voucherMessage = "";
+            // 4. Xử lý voucher
+            GiamGia voucher = hd.getMaGiamGia();
+            BigDecimal tienGiam = BigDecimal.ZERO;
+            String maKhachHang = null;
 
-            if (currentVoucher != null) {
-                System.out.println("🔍 Kiểm tra voucher hiện tại: " + currentVoucher.getMaGiamGia());
+            if (hd.getMaKhachHang() != null) {
+                maKhachHang = hd.getMaKhachHang().getMaKH();
+            }
 
-                // Kiểm tra voucher có hợp lệ không
-                Map<String, Object> voucherCheck = kiemTraVoucherHienTai(currentVoucher, tongTien, hd);
+            if (voucher != null) {
+                try {
+                    boolean isValid = giamGiaService.kiemTraVoucherHopLeChoThanhToan(
+                            voucher.getMaGiamGia(), maKhachHang);
 
-                if (voucherCheck != null) {
-                    // Voucher không hợp lệ
-                    String errorType = (String) voucherCheck.get("type");
-                    String errorMessage = (String) voucherCheck.get("message");
-                    System.out.println("⚠️ Voucher không hợp lệ: " + errorType + " - " + errorMessage);
-
-                    // Tìm voucher thay thế tốt nhất
-                    GiamGia bestVoucher = timVoucherTotNhatChoHoaDon(hd, tongTien);
-
-                    if (bestVoucher != null && !bestVoucher.getMaGiamGia().equals(currentVoucher.getMaGiamGia())) {
-                        // Có voucher thay thế -> tự động áp dụng
-                        hd.setMaGiamGia(bestVoucher);
-                        hoaDonService.save(hd);
-                        voucherChanged = true;
-                        voucherMessage = "Voucher cũ không hợp lệ! Đã chuyển sang voucher: " + bestVoucher.getTenGiamGia();
-                        System.out.println("✅ Đã tự động chuyển sang voucher: " + bestVoucher.getMaGiamGia());
+                    if (isValid) {
+                        tienGiam = giamGiaService.tinhSoTienGiam(voucher, tongTienHang);
+                        System.out.println("Giam voucher: " + tienGiam);
                     } else {
-                        // Không có voucher thay thế -> xóa voucher
                         hd.setMaGiamGia(null);
-                        hoaDonService.save(hd);
-                        voucherRemoved = true;
-                        voucherMessage = "Voucher không hợp lệ! Đã xóa voucher. Lý do: " + errorMessage;
-                        System.out.println("❌ Đã xóa voucher không hợp lệ");
+                        voucher = null;
+                        System.out.println("Da bo voucher khong hop le");
                     }
-                } else {
-                    System.out.println("✅ Voucher hợp lệ");
-                }
-            } else {
-                // Không có voucher -> tìm voucher tốt nhất để áp dụng tự động
-                System.out.println("🔍 Chưa có voucher, tìm voucher tốt nhất...");
-                GiamGia bestVoucher = timVoucherTotNhatChoHoaDon(hd, tongTien);
-                if (bestVoucher != null) {
-                    hd.setMaGiamGia(bestVoucher);
-                    hoaDonService.save(hd);
-                    voucherChanged = true;
-                    voucherMessage = "Đã tự động áp dụng voucher tốt nhất: " + bestVoucher.getTenGiamGia();
-                    System.out.println("✅ Đã tự động áp dụng voucher tốt nhất: " + bestVoucher.getMaGiamGia());
-                } else {
-                    System.out.println("ℹ️ Không có voucher khả dụng");
+                } catch (Exception e) {
+                    System.out.println("Loi xu ly voucher: " + e.getMessage());
+                    hd.setMaGiamGia(null);
+                    voucher = null;
                 }
             }
 
-            // ================================================================
-            // ⭐⭐ TÍNH LẠI TỔNG TIỀN SAU KHI KIỂM TRA VOUCHER ⭐⭐
-            // ================================================================
-            tongTien = listhdct.stream()
-                    .map(HoaDonChiTiet::getThanhTien)
-                    .filter(Objects::nonNull)
-                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            // 5. Tính tổng tiền sau voucher
+            BigDecimal tongTien = tongTienHang.subtract(tienGiam);
 
-            // Trừ voucher (nếu có)
-            if (hd.getMaGiamGia() != null) {
-                BigDecimal tienGiam = tinhMucGiamVoucher(hd.getMaGiamGia(), tongTien);
-                tongTien = tongTien.subtract(tienGiam);
-                System.out.println("💰 Tiền giảm voucher: " + tienGiam);
-            }
+            // 6. Xử lý phí ship (KHÔNG SET CỨNG 30k)
+            boolean isOnline = "Online".equalsIgnoreCase(hd.getLoaiBan());
+            BigDecimal tienShip = BigDecimal.ZERO;
 
-            // Cộng phí ship cho Online
-            if ("Online".equalsIgnoreCase(hd.getLoaiBan())) {
-                BigDecimal ship = hd.getTienShip() != null ? hd.getTienShip() : BigDecimal.ZERO;
-                if (ship.compareTo(BigDecimal.ZERO) == 0) {
-                    // Tính lại phí ship nếu chưa có
-                    ship = tinhPhiShipGHN(hd);
-                    if (ship != null && ship.compareTo(BigDecimal.ZERO) > 0) {
-                        hd.setTienShip(ship);
-                    }
+            if (isOnline) {
+                // ⭐ CHỈ LẤY SHIP ĐÃ TÍNH TỪ DB, KHÔNG SET CỨNG
+                tienShip = hd.getTienShip() != null ? hd.getTienShip() : BigDecimal.ZERO;
+                if (tienShip.compareTo(BigDecimal.ZERO) > 0) {
+                    tongTien = tongTien.add(tienShip);
+                    System.out.println("Phi ship: " + tienShip);
+                } else {
+                    System.out.println("Khong co phi ship (FREE SHIP hoac chua tinh)");
                 }
-                tongTien = tongTien.add(ship);
-                System.out.println("🚚 Phí ship: " + ship);
             }
 
             // Đảm bảo không âm
@@ -1723,103 +1606,377 @@ public class BanHangController {
                 tongTien = BigDecimal.ZERO;
             }
 
-            System.out.println("💰 Tổng tiền sau khi tính: " + tongTien);
+            System.out.println("Tong tien cuoi cung: " + tongTien);
 
-            // ================================================================
-            // ⭐⭐ KIỂM TRA TIỀN KHÁCH ĐƯA ⭐⭐
-            // ================================================================
-            if ("cash".equalsIgnoreCase(method) || "tienmat".equalsIgnoreCase(method)) {
-                if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
-                    response.put("success", false);
-                    response.put("message", "Vui lòng nhập số tiền khách đưa!");
-                    return ResponseEntity.ok(response);
+            // 7. Xác định loại thanh toán
+            boolean isCOD = "cod".equalsIgnoreCase(method);
+
+            // ⭐ LƯU THÔNG TIN NGƯỜI NHẬN (CHỈ KHI ONLINE)
+            if (isOnline) {
+                if (tenNguoiNhan != null && !tenNguoiNhan.trim().isEmpty()) {
+                    hd.setTenNguoiNhan(tenNguoiNhan.trim());
+                    System.out.println("Da luu ten nguoi nhan: " + tenNguoiNhan);
                 }
-
-                if (amount.compareTo(tongTien) < 0) {
-                    BigDecimal conThieu = tongTien.subtract(amount);
-                    response.put("success", false);
-                    response.put("message", "Tiền khách đưa không đủ! Còn thiếu: " + formatCurrency(conThieu));
-                    return ResponseEntity.ok(response);
+                if (sdtNguoiNhan != null && !sdtNguoiNhan.trim().isEmpty()) {
+                    hd.setSdtNguoiNhan(sdtNguoiNhan.trim());
+                    System.out.println("Da luu SDT nguoi nhan: " + sdtNguoiNhan);
                 }
+                if (diaChiGiaoHang != null && !diaChiGiaoHang.trim().isEmpty()) {
+                    hd.setDiaChiGiaoHang(diaChiGiaoHang.trim());
+                    System.out.println("Da luu dia chi giao hang: " + diaChiGiaoHang);
+                }
+            }
 
-                // Tính tiền thừa
-                BigDecimal tienThua = amount.subtract(tongTien);
-                hd.setTienThua(tienThua);
-            } else {
-                // Chuyển khoản hoặc COD
+            // 8. Xử lý ngày thanh toán và trạng thái
+            LocalDateTime ngayThanhToan = null;
+            String trangThaiMoi = null;
+            String successMessage = "";
+
+            if (isOnline && isCOD) {
+                // ONLINE + COD: Chưa thanh toán
+                ngayThanhToan = null;
+                trangThaiMoi = "Đã xác nhận";
+                hd.setTienKhachDua(BigDecimal.ZERO);
                 hd.setTienThua(BigDecimal.ZERO);
-            }
+                successMessage = "Đơn hàng đã xác nhận! Khách sẽ thanh toán khi nhận hàng.";
+                System.out.println("Online COD - Chua thanh toan");
 
-            // ================================================================
-            // ⭐⭐ GIẢM SỐ LƯỢNG VOUCHER ⭐⭐
-            // ================================================================
-            if (hd.getMaGiamGia() != null) {
-                GiamGia gg = hd.getMaGiamGia();
-                if (gg.getIsVoHan() == null || !gg.getIsVoHan()) {
-                    if (gg.getSoLuong() != null && gg.getSoLuong() > 0) {
-                        giamGiaService.giamSoLuongVoucher(gg.getMaGiamGia());
-                        System.out.println("📉 Đã giảm số lượng voucher: " + gg.getMaGiamGia());
+            } else if (isOnline && !isCOD) {
+                // ONLINE + Chuyển khoản/Tiền mặt: Đã thanh toán
+                ngayThanhToan = LocalDateTime.now();
+                trangThaiMoi = "Đã xác nhận";
+                successMessage = "Đơn hàng đã thanh toán online thành công!";
+                System.out.println("Online da thanh toan qua: " + method);
+
+                if ("cash".equalsIgnoreCase(method) || "tienmat".equalsIgnoreCase(method)) {
+                    if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+                        response.put("success", false);
+                        response.put("message", "Vui lòng nhập số tiền khách đưa!");
+                        return ResponseEntity.ok(response);
                     }
+
+                    if (amount.compareTo(tongTien) < 0) {
+                        BigDecimal conThieu = tongTien.subtract(amount);
+                        response.put("success", false);
+                        response.put("message", "Tiền khách đưa không đủ! Còn thiếu: " + formatCurrency(conThieu));
+                        return ResponseEntity.ok(response);
+                    }
+
+                    hd.setTienKhachDua(amount);
+                    hd.setTienThua(amount.subtract(tongTien));
+                } else {
+                    hd.setTienKhachDua(tongTien);
+                    hd.setTienThua(BigDecimal.ZERO);
+                }
+
+            } else {
+                // TẠI QUÁN: Đã thanh toán
+                ngayThanhToan = LocalDateTime.now();
+                trangThaiMoi = "Đã thanh toán";
+                successMessage = "Thanh toán thành công!";
+                System.out.println("Tai quan da thanh toan");
+
+                if ("cash".equalsIgnoreCase(method) || "tienmat".equalsIgnoreCase(method)) {
+                    if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+                        response.put("success", false);
+                        response.put("message", "Vui lòng nhập số tiền khách đưa!");
+                        return ResponseEntity.ok(response);
+                    }
+
+                    if (amount.compareTo(tongTien) < 0) {
+                        BigDecimal conThieu = tongTien.subtract(amount);
+                        response.put("success", false);
+                        response.put("message", "Tiền khách đưa không đủ! Còn thiếu: " + formatCurrency(conThieu));
+                        return ResponseEntity.ok(response);
+                    }
+
+                    hd.setTienKhachDua(amount);
+                    hd.setTienThua(amount.subtract(tongTien));
+                } else {
+                    hd.setTienKhachDua(tongTien);
+                    hd.setTienThua(BigDecimal.ZERO);
                 }
             }
 
-            // ================================================================
-            // ⭐⭐ CẬP NHẬT HÓA ĐƠN ⭐⭐
-            // ================================================================
-            hd.setTongTien(tongTien);
-            hd.setTienKhachDua(amount);
-            hd.setPhuongThucThanhToan(getPhuongThucText(method));
-            hd.setNgayThanhToan(LocalDateTime.now());
-
-            // Cập nhật trạng thái theo loại bán
-            if ("Online".equalsIgnoreCase(hd.getLoaiBan())) {
-                // Đơn hàng online -> Đã xác nhận
-                hd.setTrangThai("Đã xác nhận");
-                System.out.println("✅ Đơn hàng Online đã xác nhận!");
-            } else {
-                // Đơn hàng tại quầy -> Đã thanh toán
-                hd.setTrangThai("Đã thanh toán");
-                System.out.println("✅ Đơn hàng tại quầy đã thanh toán!");
+            // 9. Giảm số lượng voucher
+            if (voucher != null) {
+                try {
+                    giamGiaService.giamSoLuongVoucherChoThanhToan(
+                            voucher.getMaGiamGia(), maKhachHang);
+                    System.out.println("Da xu ly giam so luong voucher: " + voucher.getMaGiamGia());
+                } catch (Exception e) {
+                    System.out.println("Loi giam so luong voucher (bo qua): " + e.getMessage());
+                }
             }
+
+            // 10. Cập nhật hóa đơn
+            hd.setTongTien(tongTien);
+            hd.setPhuongThucThanhToan(getPhuongThucText(method));
+            hd.setNgayThanhToan(ngayThanhToan);
+            hd.setTrangThai(trangThaiMoi);
 
             hoaDonService.save(hd);
 
-            System.out.println("✅ Thanh toan thanh cong!");
+            System.out.println("Thanh toan thanh cong!");
             System.out.println("Trang thai: " + hd.getTrangThai());
+            System.out.println("Ngay thanh toan: " + (ngayThanhToan != null ? ngayThanhToan : "Chua thanh toan"));
             System.out.println("========== END THANH TOAN ==========");
 
-            // ================================================================
-            // ⭐⭐ TRẢ VỀ RESPONSE ⭐⭐
-            // ================================================================
+            // 11. Trả về response
             response.put("success", true);
-            response.put("message", "Thanh toán thành công!");
+            response.put("message", successMessage);
             response.put("maHoaDon", mahd);
             response.put("trangThai", hd.getTrangThai());
             response.put("tongTien", tongTien);
-            response.put("tienThua", hd.getTienThua());
+            response.put("tienThua", hd.getTienThua() != null ? hd.getTienThua() : BigDecimal.ZERO);
+            response.put("daThanhToan", ngayThanhToan != null);
+            response.put("ngayThanhToan", ngayThanhToan != null ? ngayThanhToan.toString() : "Chưa thanh toán");
+            response.put("tienShip", tienShip);
+            response.put("tenNguoiNhan", hd.getTenNguoiNhan() != null ? hd.getTenNguoiNhan() : "");
+            response.put("sdtNguoiNhan", hd.getSdtNguoiNhan() != null ? hd.getSdtNguoiNhan() : "");
+            response.put("diaChiGiaoHang", hd.getDiaChiGiaoHang() != null ? hd.getDiaChiGiaoHang() : "");
 
-            // Thêm thông tin về voucher
-            if (voucherChanged) {
-                response.put("voucherChanged", true);
-                response.put("voucherMessage", voucherMessage);
-            }
-            if (voucherRemoved) {
-                response.put("voucherRemoved", true);
-                response.put("voucherMessage", voucherMessage);
-            }
-            if (hd.getMaGiamGia() != null) {
-                response.put("voucherApplied", hd.getMaGiamGia().getMaGiamGia());
-                response.put("voucherName", hd.getMaGiamGia().getTenGiamGia());
+            if (voucher != null) {
+                response.put("voucherUsed", voucher.getMaGiamGia());
+                response.put("tienGiam", tienGiam);
             }
 
             return ResponseEntity.ok(response);
 
         } catch (Exception e) {
+            System.out.println("LOI: " + e.getMessage());
             e.printStackTrace();
             response.put("success", false);
             response.put("message", "Lỗi thanh toán: " + e.getMessage());
             return ResponseEntity.ok(response);
         }
+    }
+
+    @PostMapping("/thanhtoanhd")
+    public String thanhToanHoaDon(
+            @RequestParam("mahd") String mahd,
+            @RequestParam(value = "tienkhachdua", required = false) BigDecimal tienkhachdua,
+            @RequestParam("phuongthuc") String phuongthuc,
+            @RequestParam(value = "tenNguoiNhan", required = false) String tenNguoiNhan,
+            @RequestParam(value = "sdtNguoiNhan", required = false) String sdtNguoiNhan,
+            @RequestParam(value = "diaChiGiaoHang", required = false) String diaChiGiaoHang,
+            RedirectAttributes redirectAttributes) {
+
+        try {
+            System.out.println("========== THANH TOAN (MVC) ==========");
+            System.out.println("Ma HD: " + mahd);
+            System.out.println("Phuong thuc: " + phuongthuc);
+            System.out.println("Tien khach dua: " + tienkhachdua);
+            System.out.println("Ten nguoi nhan: " + tenNguoiNhan);
+            System.out.println("SDT nguoi nhan: " + sdtNguoiNhan);
+            System.out.println("Dia chi giao hang: " + diaChiGiaoHang);
+
+            // 1. Kiểm tra hóa đơn
+            HoaDon hd = hoaDonService.findById(mahd);
+            if (hd == null) {
+                redirectAttributes.addFlashAttribute("mess", "Hóa đơn không tồn tại!");
+                redirectAttributes.addFlashAttribute("messageType", "error");
+                return "redirect:/banhang/index";
+            }
+
+            if ("Đã thanh toán".equals(hd.getTrangThai())) {
+                redirectAttributes.addFlashAttribute("mess", "Hóa đơn đã được thanh toán!");
+                redirectAttributes.addFlashAttribute("messageType", "warning");
+                return "redirect:/banhang/index?mahd=" + mahd;
+            }
+
+            if ("Đã huỷ".equals(hd.getTrangThai())) {
+                redirectAttributes.addFlashAttribute("mess", "Hóa đơn đã bị hủy!");
+                redirectAttributes.addFlashAttribute("messageType", "warning");
+                return "redirect:/banhang/index";
+            }
+
+            // 2. Kiểm tra sản phẩm
+            List<HoaDonChiTiet> listhdct = hoaDonChiTietService.findById(mahd);
+            if (listhdct == null || listhdct.isEmpty()) {
+                redirectAttributes.addFlashAttribute("mess", "Hóa đơn chưa có sản phẩm!");
+                redirectAttributes.addFlashAttribute("messageType", "warning");
+                return "redirect:/banhang/index?mahd=" + mahd;
+            }
+
+            // 3. Tính tổng tiền hàng
+            BigDecimal tongTienHang = BigDecimal.ZERO;
+            for (HoaDonChiTiet ct : listhdct) {
+                if (ct.getThanhTien() != null) {
+                    tongTienHang = tongTienHang.add(ct.getThanhTien());
+                }
+            }
+
+            // 4. Xử lý voucher
+            GiamGia voucher = hd.getMaGiamGia();
+            BigDecimal tienGiam = BigDecimal.ZERO;
+            String maKhachHang = null;
+
+            if (hd.getMaKhachHang() != null) {
+                maKhachHang = hd.getMaKhachHang().getMaKH();
+            }
+
+            if (voucher != null) {
+                try {
+                    boolean isValid = giamGiaService.kiemTraVoucherHopLeChoThanhToan(
+                            voucher.getMaGiamGia(), maKhachHang);
+
+                    if (isValid) {
+                        tienGiam = giamGiaService.tinhSoTienGiam(voucher, tongTienHang);
+                        System.out.println("Giam voucher: " + tienGiam);
+                    } else {
+                        hd.setMaGiamGia(null);
+                        voucher = null;
+                        System.out.println("Da bo voucher khong hop le");
+                    }
+                } catch (Exception e) {
+                    System.out.println("Loi xu ly voucher: " + e.getMessage());
+                    hd.setMaGiamGia(null);
+                    voucher = null;
+                }
+            }
+
+            // 5. Tính tổng tiền
+            BigDecimal tongTien = tongTienHang.subtract(tienGiam);
+
+            // 6. Xác định phương thức thanh toán
+            boolean isCOD = "COD".equalsIgnoreCase(phuongthuc);
+            boolean isChuyenKhoan = "Chuyển khoản".equalsIgnoreCase(phuongthuc);
+
+            if (isCOD) {
+                tienkhachdua = BigDecimal.ZERO;
+            }
+            if (isChuyenKhoan) {
+                tienkhachdua = tongTien;
+            }
+
+            // 7. Kiểm tra tiền khách đưa
+            if (!isCOD && !isChuyenKhoan) {
+                if (tienkhachdua == null || tienkhachdua.compareTo(tongTien) < 0) {
+                    BigDecimal conThieu = tongTien.subtract(tienkhachdua != null ? tienkhachdua : BigDecimal.ZERO);
+                    redirectAttributes.addFlashAttribute("mess",
+                            "Tiền khách đưa không đủ! Còn thiếu: " + formatCurrency(conThieu));
+                    redirectAttributes.addFlashAttribute("messageType", "warning");
+                    return "redirect:/banhang/index?mahd=" + mahd;
+                }
+            }
+
+            // 8. Xử lý phí ship (KHÔNG SET CỨNG 30k)
+            boolean isOnline = "Online".equalsIgnoreCase(hd.getLoaiBan());
+            BigDecimal tienShip = BigDecimal.ZERO;
+
+            if (isOnline && !isCOD) {
+                // ⭐ CHỈ LẤY SHIP ĐÃ TÍNH TỪ DB, KHÔNG SET CỨNG
+                tienShip = hd.getTienShip() != null ? hd.getTienShip() : BigDecimal.ZERO;
+                if (tienShip.compareTo(BigDecimal.ZERO) > 0) {
+                    tongTien = tongTien.add(tienShip);
+                    System.out.println("Phi ship: " + tienShip);
+                } else {
+                    System.out.println("Khong co phi ship (FREE SHIP hoac chua tinh)");
+                }
+            }
+
+            // Đảm bảo không âm
+            if (tongTien.compareTo(BigDecimal.ZERO) < 0) {
+                tongTien = BigDecimal.ZERO;
+            }
+
+            // 9. Lưu thông tin người nhận (CHỈ KHI ONLINE)
+            if (isOnline) {
+                if (tenNguoiNhan != null && !tenNguoiNhan.trim().isEmpty()) {
+                    hd.setTenNguoiNhan(tenNguoiNhan.trim());
+                }
+                if (sdtNguoiNhan != null && !sdtNguoiNhan.trim().isEmpty()) {
+                    hd.setSdtNguoiNhan(sdtNguoiNhan.trim());
+                }
+                if (diaChiGiaoHang != null && !diaChiGiaoHang.trim().isEmpty()) {
+                    hd.setDiaChiGiaoHang(diaChiGiaoHang.trim());
+                }
+            }
+
+            // 10. Xử lý ngày thanh toán và trạng thái
+            LocalDateTime ngayThanhToan = null;
+            String trangThaiMoi = null;
+            String successMessage = "";
+
+            if (isOnline && isCOD) {
+                ngayThanhToan = null;
+                trangThaiMoi = "Đã xác nhận";
+                hd.setTienKhachDua(BigDecimal.ZERO);
+                hd.setTienThua(BigDecimal.ZERO);
+                successMessage = "Đơn hàng đã xác nhận! Khách sẽ thanh toán khi nhận hàng.";
+                System.out.println("Online COD - Chua thanh toan");
+
+            } else if (isOnline && !isCOD) {
+                ngayThanhToan = LocalDateTime.now();
+                trangThaiMoi = "Đã xác nhận";
+
+                if (isChuyenKhoan) {
+                    hd.setTienKhachDua(tongTien);
+                    hd.setTienThua(BigDecimal.ZERO);
+                    successMessage = "Đơn hàng đã thanh toán qua chuyển khoản!";
+                } else {
+                    hd.setTienKhachDua(tienkhachdua);
+                    hd.setTienThua(tienkhachdua.subtract(tongTien));
+                    successMessage = "Thanh toán thành công! Tiền thừa: " + formatCurrency(hd.getTienThua());
+                }
+                System.out.println("Online da thanh toan");
+
+            } else {
+                ngayThanhToan = LocalDateTime.now();
+                trangThaiMoi = "Đã thanh toán";
+
+                if (isCOD) {
+                    hd.setTienKhachDua(BigDecimal.ZERO);
+                    hd.setTienThua(BigDecimal.ZERO);
+                    successMessage = "Đơn hàng đã xác nhận!";
+                } else {
+                    hd.setTienKhachDua(tienkhachdua);
+                    hd.setTienThua(tienkhachdua.subtract(tongTien));
+                    successMessage = "Thanh toán thành công! Tiền thừa: " + formatCurrency(hd.getTienThua());
+                }
+                System.out.println("Tai quan da thanh toan");
+            }
+
+            // 11. Giảm số lượng voucher
+            if (voucher != null) {
+                try {
+                    giamGiaService.giamSoLuongVoucherChoThanhToan(
+                            voucher.getMaGiamGia(), maKhachHang);
+                    System.out.println("Da xu ly giam so luong voucher: " + voucher.getMaGiamGia());
+                } catch (Exception e) {
+                    System.out.println("Loi giam so luong voucher (bo qua): " + e.getMessage());
+                }
+            }
+
+            // 12. Cập nhật hóa đơn
+            hd.setTongTien(tongTien);
+            hd.setPhuongThucThanhToan(phuongthuc);
+            hd.setNgayThanhToan(ngayThanhToan);
+            hd.setTrangThai(trangThaiMoi);
+
+            hoaDonService.save(hd);
+
+            System.out.println("Thanh toan MVC thanh cong!");
+            System.out.println("Trang thai: " + hd.getTrangThai());
+            System.out.println("Ngay thanh toan: " + (ngayThanhToan != null ? ngayThanhToan : "Chua thanh toan"));
+            System.out.println("========== END THANH TOAN MVC ==========");
+
+            redirectAttributes.addFlashAttribute("mess", successMessage);
+            redirectAttributes.addFlashAttribute("messageType", "success");
+            redirectAttributes.addFlashAttribute("daThanhToan", ngayThanhToan != null);
+            redirectAttributes.addFlashAttribute("ngayThanhToan",
+                    ngayThanhToan != null ? ngayThanhToan.toString() : "Chưa thanh toán");
+
+        } catch (Exception e) {
+            System.out.println("LOI: " + e.getMessage());
+            e.printStackTrace();
+            redirectAttributes.addFlashAttribute("mess", "Lỗi thanh toán: " + e.getMessage());
+            redirectAttributes.addFlashAttribute("messageType", "error");
+            return "redirect:/banhang/index?mahd=" + mahd;
+        }
+
+        return "redirect:/banhang/index";
     }
 
     private String getPhuongThucText(String method) {
@@ -1831,120 +1988,6 @@ public class BanHangController {
             return "COD";
         }
         return method;
-    }
-
-    @PostMapping("/thanhtoanhd")
-    public String thanhToanHoaDon(@RequestParam("mahd") String mahd,
-                                  @RequestParam(value = "tienkhachdua", required = false) BigDecimal tienkhachdua,
-                                  @RequestParam("phuongthuc") String phuongthuc,
-                                  RedirectAttributes redirectAttributes) {
-
-        HoaDon hd = hoaDonService.findById(mahd);
-        if (hd == null) {
-            redirectAttributes.addFlashAttribute("mess", "Hóa đơn không tồn tại!");
-            redirectAttributes.addFlashAttribute("messageType", "error");
-            return "redirect:/banhang/index";
-        }
-
-        if ("Đã thanh toán".equals(hd.getTrangThai())) {
-            redirectAttributes.addFlashAttribute("mess", "Hóa đơn này đã được thanh toán!");
-            redirectAttributes.addFlashAttribute("messageType", "warning");
-            return "redirect:/banhang/index?mahd=" + mahd;
-        }
-
-        if ("Đã huỷ".equals(hd.getTrangThai())) {
-            redirectAttributes.addFlashAttribute("mess", "Hóa đơn đã bị hủy, không thể thanh toán!");
-            redirectAttributes.addFlashAttribute("messageType", "warning");
-            return "redirect:/banhang/index";
-        }
-
-        if ("Online".equalsIgnoreCase(hd.getLoaiBan()) && hd.getMaKhachHang() == null) {
-            redirectAttributes.addFlashAttribute("mess",
-                    "Hóa đơn Online bắt buộc phải có thông tin khách hàng!");
-            redirectAttributes.addFlashAttribute("messageType", "warning");
-            return "redirect:/banhang/index?mahd=" + mahd;
-        }
-
-        List<HoaDonChiTiet> listhdct = hoaDonChiTietService.findById(mahd);
-        if (listhdct == null || listhdct.isEmpty()) {
-            redirectAttributes.addFlashAttribute("mess",
-                    "Hóa đơn chưa có sản phẩm! Không thể thanh toán.");
-            redirectAttributes.addFlashAttribute("messageType", "warning");
-            return "redirect:/banhang/index?mahd=" + mahd;
-        }
-
-        if ("COD".equalsIgnoreCase(phuongthuc)) {
-            tienkhachdua = BigDecimal.ZERO;
-        }
-
-        BigDecimal tongTien = tinhTongTienHoaDon(hd, listhdct);
-
-        if ("Chuyển khoản".equalsIgnoreCase(phuongthuc)) {
-            tienkhachdua = tongTien;
-        }
-
-        if (!"COD".equalsIgnoreCase(phuongthuc)) {
-            if (tienkhachdua == null || tienkhachdua.compareTo(tongTien) < 0) {
-                BigDecimal conThieu = tongTien.subtract(tienkhachdua != null ? tienkhachdua : BigDecimal.ZERO);
-                redirectAttributes.addFlashAttribute("mess",
-                        "Tiền khách đưa không đủ! Còn thiếu: " + formatCurrency(conThieu));
-                redirectAttributes.addFlashAttribute("messageType", "warning");
-                return "redirect:/banhang/index?mahd=" + mahd;
-            }
-        }
-
-        try {
-            if (hd.getMaGiamGia() != null) {
-                GiamGia gg = hd.getMaGiamGia();
-                if (gg.getSoLuong() != null && gg.getSoLuong() > 0) {
-                    giamGiaService.giamSoLuongVoucher(gg.getMaGiamGia());
-                }
-            }
-
-            if ("Online".equalsIgnoreCase(hd.getLoaiBan()) && !"COD".equalsIgnoreCase(phuongthuc)) {
-                BigDecimal ship = tinhPhiShipGHN(hd);
-                if (ship != null && ship.compareTo(BigDecimal.ZERO) > 0) {
-                    hd.setTienShip(ship);
-                    tongTien = tongTien.add(ship);
-                }
-            } else if ("COD".equalsIgnoreCase(phuongthuc)) {
-                hd.setTienShip(BigDecimal.ZERO);
-            }
-
-            hd.setTongTien(tongTien);
-            hd.setTienKhachDua(tienkhachdua);
-
-            if ("COD".equalsIgnoreCase(phuongthuc)) {
-                hd.setTienThua(BigDecimal.ZERO);
-            } else {
-                hd.setTienThua(tienkhachdua.subtract(tongTien));
-            }
-
-            hd.setPhuongThucThanhToan(phuongthuc);
-            hd.setNgayThanhToan(LocalDateTime.now());
-
-            // ⭐ SỬA: Cập nhật trạng thái theo loại bán
-            if ("Online".equalsIgnoreCase(hd.getLoaiBan())) {
-                // Đơn hàng online -> Đã xác nhận
-                hd.setTrangThai("Đã xác nhận");
-                redirectAttributes.addFlashAttribute("mess",
-                        "Đơn hàng HD" + mahd + " đã xác nhận thành công!");
-            } else {
-                // Đơn hàng tại quầy -> Đã thanh toán
-                hd.setTrangThai("Đã thanh toán");
-                redirectAttributes.addFlashAttribute("mess",
-                        "Thanh toán thành công! Tiền thừa: " + formatCurrency(hd.getTienThua()));
-            }
-            redirectAttributes.addFlashAttribute("messageType", "success");
-            hoaDonService.save(hd);
-
-        } catch (Exception e) {
-            redirectAttributes.addFlashAttribute("mess", "Lỗi thanh toán: " + e.getMessage());
-            redirectAttributes.addFlashAttribute("messageType", "error");
-            return "redirect:/banhang/index?mahd=" + mahd;
-        }
-
-        return "redirect:/banhang/index";
     }
 
     @PostMapping("/huyhd")
@@ -2020,16 +2063,37 @@ public class BanHangController {
                 return ResponseEntity.badRequest().body(response);
             }
 
-            // Hoàn lại tồn kho
+            // Hoàn lại tồn kho và cập nhật trạng thái
             List<HoaDonChiTiet> listhdct = hoaDonChiTietService.findById(mahd);
             int tongSPHoanLai = 0;
+            List<String> danhSachMaSpHoan = new ArrayList<>();
+
             if (listhdct != null && !listhdct.isEmpty()) {
                 for (HoaDonChiTiet dc : listhdct) {
                     SanPhamChiTiet spct = dc.getSanPhamChiTiet();
-                    spct.setSoLuongTon(spct.getSoLuongTon() + dc.getSoLuong());
-                    sanPhamChiTietService.capNhatTrangThaii(spct);
+                    int soLuongHoan = dc.getSoLuong();
+
+                    // Hoàn lại tồn kho
+                    spct.setSoLuongTon(spct.getSoLuongTon() + soLuongHoan);
                     sanPhamChiTietService.them(spct);
-                    tongSPHoanLai += dc.getSoLuong();
+
+                    // Lưu mã sản phẩm để cập nhật trạng thái sau
+                    danhSachMaSpHoan.add(spct.getMaSanPhamChiTiet());
+                    tongSPHoanLai += soLuongHoan;
+
+                    System.out.println("🔄 Hoàn " + soLuongHoan + " SP " + spct.getMaSanPhamChiTiet() +
+                            ", tồn kho mới: " + spct.getSoLuongTon());
+                }
+            }
+
+            // ⭐ CẬP NHẬT TRẠNG THÁI CHO TẤT CẢ SẢN PHẨM ĐÃ HOÀN
+            // (Có thể từ "Hết hàng" -> "Còn hàng" nếu tồn kho > 0)
+            if (!danhSachMaSpHoan.isEmpty()) {
+                for (String maSpct : danhSachMaSpHoan) {
+                    SanPhamChiTiet spct = sanPhamChiTietService.kiemTraVaCapNhatTrangThaiSauKhiBan(maSpct);
+                    if (spct != null) {
+                        System.out.println("📦 Trạng thái sản phẩm " + maSpct + ": " + spct.getTrangThai());
+                    }
                 }
             }
 
@@ -2042,6 +2106,11 @@ public class BanHangController {
             response.put("message", "Hủy hóa đơn thành công! Đã hoàn " + tongSPHoanLai + " SP vào kho.");
             response.put("tongSPHoanLai", tongSPHoanLai);
             response.put("maHD", mahd);
+            response.put("soSanPhamDaHoan", danhSachMaSpHoan.size());
+
+            System.out.println("✅ Hủy hóa đơn " + mahd + " thành công!");
+            System.out.println("   Đã hoàn " + tongSPHoanLai + " sản phẩm");
+            System.out.println("   Cập nhật trạng thái cho " + danhSachMaSpHoan.size() + " sản phẩm");
 
             return ResponseEntity.ok(response);
 
@@ -2228,16 +2297,6 @@ public class BanHangController {
     }
 
 
-
-
-
-
-
-
-
-
-
-
     @GetMapping("/inhoadon/{id}")
     public String inHoaDon(@PathVariable("id") String id, Model model) {
         HoaDon hoaDon = hoaDonService.findById(id);
@@ -2293,24 +2352,6 @@ public class BanHangController {
 
         return "inhoadon";
     }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
     @GetMapping("/khachhang")
     public String khachhang(@RequestParam(value = "sdt", required = false) String sdt, Model model) {
@@ -2435,11 +2476,6 @@ public class BanHangController {
         return ResponseEntity.ok(response);
     }
 
-    // Trong BanHangController.java
-
-    /**
-     * Cập nhật địa chỉ giao hàng cho hóa đơn
-     */
     @PostMapping("/update-shipping-address")
     @ResponseBody
     public ResponseEntity<?> updateShippingAddress(
@@ -2533,9 +2569,6 @@ public class BanHangController {
         return result;
     }
 
-    /**
-     * Lấy danh sách quận/huyện từ GHN
-     */
     @GetMapping("/ghn/districts")
     @ResponseBody
     public Map<String, Object> getGHNDistricts(@RequestParam(defaultValue = "1") int provinceId) {
@@ -2576,7 +2609,7 @@ public class BanHangController {
     public Map<String, Object> testShipFee(
             @RequestParam(defaultValue = "Ba Đình") String toDistrict,
             @RequestParam(defaultValue = "Trúc Bạch") String toWard,
-            @RequestParam(defaultValue = "Hà Nội") String toProvince,  // ⭐ THÊM PROVINCE
+            @RequestParam(defaultValue = "Hà Nội") String toProvince,
             @RequestParam(defaultValue = "1000") int weight,
             @RequestParam(defaultValue = "500000") int amount) {
 
@@ -2606,17 +2639,12 @@ public class BanHangController {
                     BigDecimal.valueOf(amount)
             );
 
-            BigDecimal fallbackFee = ghnShippingService.calculateFallbackShippingFee(
-                    BigDecimal.valueOf(amount), weight
-            );
 
             result.put("ghnShippingFee", ghnFee);
-            result.put("fallbackFee", fallbackFee);
             result.put("success", true);
             result.put("message", "Tính phí ship thành công!");
 
             System.out.println("🚚 GHN Fee: " + ghnFee);
-            System.out.println("🔄 Fallback Fee: " + fallbackFee);
             System.out.println("========== END TEST ==========");
 
         } catch (Exception e) {
@@ -2702,11 +2730,7 @@ public class BanHangController {
                 response.put("message", "Không tìm thấy hóa đơn!");
                 return ResponseEntity.badRequest().body(response);
             }
-
-            // ⭐ TÍNH PHÍ SHIP (HÀM NÀY ĐÃ LƯU VÀO DB)
             BigDecimal shippingFee = tinhPhiShipGHN(hoaDon);
-
-            // ⭐ LẤY LẠI HÓA ĐƠN ĐỂ CÓ DỮ LIỆU MỚI NHẤT
             HoaDon hoaDonMoi = hoaDonService.findById(mahd);
             BigDecimal tienShip = hoaDonMoi.getTienShip() != null ? hoaDonMoi.getTienShip() : BigDecimal.ZERO;
 
@@ -2721,8 +2745,6 @@ public class BanHangController {
             } else {
                 response.put("shippingFeeFormatted", formatCurrency(tienShip) + "đ");
             }
-
-            // ⭐ CẬP NHẬT TỔNG TIỀN
             capNhatTongTienHoaDon(mahd);
             HoaDon hoaDonCapNhat = hoaDonService.findById(mahd);
             response.put("tongTien", hoaDonCapNhat.getTongTien());
@@ -2771,8 +2793,6 @@ public class BanHangController {
                 }
                 diaChiMacDinh = danhSachDiaChi.get(0);
             }
-
-            // Lấy sản phẩm
             List<HoaDonChiTiet> listhdct = hoaDonChiTietService.findById(hoaDon.getMaHoaDon());
             if (listhdct == null || listhdct.isEmpty()) {
                 System.out.println("⚠️ Hóa đơn không có sản phẩm");
@@ -2780,14 +2800,11 @@ public class BanHangController {
                 hoaDonService.save(hoaDon);
                 return BigDecimal.ZERO;
             }
-
-            // TÍNH TỔNG TIỀN HÀNG
             BigDecimal tongTienHang = listhdct.stream()
                     .map(HoaDonChiTiet::getThanhTien)
                     .filter(Objects::nonNull)
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-            // ⭐ KIỂM TRA FREE SHIP (>= 500.000đ)
             BigDecimal FREE_SHIP_THRESHOLD = new BigDecimal("500000");
             if (tongTienHang.compareTo(FREE_SHIP_THRESHOLD) >= 0) {
                 System.out.println("🎉 Đơn hàng trên 500.000đ -> FREE SHIP!");
@@ -2796,7 +2813,6 @@ public class BanHangController {
                 return BigDecimal.ZERO;
             }
 
-            // TÍNH CÂN NẶNG
             int totalWeight = listhdct.stream()
                     .mapToInt(HoaDonChiTiet::getSoLuong)
                     .sum() * 500;
@@ -2811,7 +2827,6 @@ public class BanHangController {
             System.out.println("⚖️ Tổng cân nặng: " + totalWeight + "g");
             System.out.println("💰 Tổng tiền: " + tongTienHang);
 
-            // ⭐ TÍNH PHÍ SHIP TỪ GHN (KHÔNG FALLBACK 30k)
             BigDecimal shippingFee = ghnShippingService.calculateShippingFee(
                     quanHuyen,
                     phuongXa,
@@ -2820,12 +2835,10 @@ public class BanHangController {
                     tongTienHang
             );
 
-            // ⭐ NẾU KHÔNG TÍNH ĐƯỢC, SET = 0 (KHÔNG DÙNG 30k)
             if (shippingFee == null || shippingFee.compareTo(BigDecimal.ZERO) < 0) {
                 shippingFee = BigDecimal.ZERO;
             }
 
-            // ⭐ LƯU VÀO DATABASE
             hoaDon.setTienShip(shippingFee);
             hoaDonService.save(hoaDon);
 
@@ -2904,7 +2917,13 @@ public class BanHangController {
             item.put("soLuong", ct.getSoLuong());
             item.put("donGia", ct.getDonGia());
             item.put("thanhTien", ct.getThanhTien());
-            item.put("tonKho", spct.getSoLuongTon() != null ? spct.getSoLuongTon() : 0);
+
+            // ⭐ THÊM TỒN KHO VÀ TRẠNG THÁI
+            int tonKho = spct.getSoLuongTon() != null ? spct.getSoLuongTon() : 0;
+            item.put("tonKho", tonKho);
+            item.put("trangThai", spct.getTrangThai() != null ? spct.getTrangThai() : "Còn hàng");
+            item.put("hetHang", tonKho <= 0);
+
             danhSach.add(item);
             tongTienHang = tongTienHang.add(ct.getThanhTien());
         }
@@ -2917,7 +2936,7 @@ public class BanHangController {
             tienGiamVoucher = tinhMucGiamVoucher(voucher, tongTienHang);
         }
 
-        // ⭐ TIỀN SHIP (LẤY TỪ DATABASE)
+        // Tiền ship (lấy từ database)
         BigDecimal tienShip = hoaDon.getTienShip() != null ? hoaDon.getTienShip() : BigDecimal.ZERO;
 
         // Tính tổng tiền
@@ -2930,10 +2949,20 @@ public class BanHangController {
         data.put("danhSachSanPham", danhSach);
         data.put("tongTienHang", tongTienHang);
         data.put("tienGiamVoucher", tienGiamVoucher);
-        data.put("tienShip", tienShip);  // ⭐ TRẢ VỀ TIỀN SHIP
+        data.put("tienShip", tienShip);
         data.put("tongTien", tongTien);
         data.put("tongTienMoi", tongTien);
         data.put("maHoaDon", mahd);
+
+        // ⭐ THÊM DANH SÁCH SẢN PHẨM HẾT HÀNG (ĐỂ FE XỬ LÝ)
+        List<String> sanPhamHetHang = new ArrayList<>();
+        for (Map<String, Object> item : danhSach) {
+            Boolean hetHang = (Boolean) item.get("hetHang");
+            if (hetHang != null && hetHang) {
+                sanPhamHetHang.add((String) item.get("maSanPhamChiTiet"));
+            }
+        }
+        data.put("sanPhamHetHang", sanPhamHetHang);
 
         if (voucher != null) {
             Map<String, Object> voucherInfo = new HashMap<>();
@@ -2944,22 +2973,6 @@ public class BanHangController {
         }
 
         return data;
-    }
-
-    private List<GiamGia> timVoucherTotNhat(BigDecimal tongTien) {
-        List<GiamGia> allVouchers = giamGiaService.getGiamGia1();
-        if (allVouchers == null || allVouchers.isEmpty()) return new ArrayList<>();
-
-        return allVouchers.stream()
-                .filter(gg -> gg.getSoLuong() != null && gg.getSoLuong() > 0)
-                .filter(gg -> "Hoạt động".equals(giamGiaService.tinhToanTrangThai(gg)))
-                .sorted((a, b) -> {
-                    BigDecimal giamA = tinhMucGiamVoucher(a, tongTien);
-                    BigDecimal giamB = tinhMucGiamVoucher(b, tongTien);
-                    return giamB.compareTo(giamA);
-                })
-                .limit(3)
-                .collect(Collectors.toList());
     }
 
     private BigDecimal timGiamGiaTotNhat(String maSanPham) {
@@ -3120,7 +3133,6 @@ public class BanHangController {
         return ResponseEntity.ok(result);
     }
 
-    // ⭐ API XÓA CACHE
     @PostMapping("/clear-cache")
     @ResponseBody
     public ResponseEntity<?> clearCache() {
@@ -3133,7 +3145,7 @@ public class BanHangController {
     public Map<String, Object> tinhPhiShip(
             @RequestParam String district,
             @RequestParam String ward,
-            @RequestParam String province,  // ⭐ THÊM PROVINCE
+            @RequestParam String province,
             @RequestParam BigDecimal tongTien,
             @RequestParam(defaultValue = "1000") int weight) {
 
@@ -3161,40 +3173,6 @@ public class BanHangController {
         return map;
     }
 
-
-    private List<GiamGia> getVoucherDangHoatDong() {
-        List<GiamGia> allVouchers = giamGiaService.getGiamGia1();
-        if (allVouchers == null || allVouchers.isEmpty()) {
-            return new ArrayList<>();
-        }
-
-        return allVouchers.stream()
-                .filter(gg -> {
-                    if (gg.getIsVoHan() != null && gg.getIsVoHan()) {
-                        return true;
-                    }
-                    return gg.getSoLuong() != null && gg.getSoLuong() > 0;
-                })
-                .filter(gg -> "Hoạt động".equals(giamGiaService.tinhToanTrangThai(gg)))
-                .sorted((a, b) -> {
-                    BigDecimal giamA = a.getGiaTriGiam() != null ? a.getGiaTriGiam() : BigDecimal.ZERO;
-                    BigDecimal giamB = b.getGiaTriGiam() != null ? b.getGiaTriGiam() : BigDecimal.ZERO;
-
-                    if (a.getLoaiGiamGia().equals(b.getLoaiGiamGia())) {
-                        return giamB.compareTo(giamA);
-                    }
-                    if ("Tien".equalsIgnoreCase(a.getLoaiGiamGia())) {
-                        return -1;
-                    }
-                    if ("Tien".equalsIgnoreCase(b.getLoaiGiamGia())) {
-                        return 1;
-                    }
-                    return giamB.compareTo(giamA);
-                })
-                .collect(Collectors.toList());
-    }
-
-
     private GiamGia timVoucherTotNhatChoHoaDon(HoaDon hoaDon, BigDecimal tongTien) {
         List<GiamGia> vouchers;
         KhachHang khachHang = hoaDon != null ? hoaDon.getMaKhachHang() : null;
@@ -3209,35 +3187,66 @@ public class BanHangController {
             return null;
         }
 
+        System.out.println("=== TIM VOUCHER TOT NHAT ===");
+        System.out.println("👤 Khach hang: " + (khachHang != null ? khachHang.getMaKH() : "null"));
+        System.out.println("💰 Tong tien: " + tongTien);
+        System.out.println("📋 So voucher: " + vouchers.size());
+
         GiamGia bestVoucher = null;
         BigDecimal maxGiam = BigDecimal.ZERO;
         GiamGia currentVoucher = hoaDon != null ? hoaDon.getMaGiamGia() : null;
 
+        // ⭐ LƯU TIỀN GIẢM CỦA VOUCHER HIỆN TẠI
+        BigDecimal currentDiscount = BigDecimal.ZERO;
+        if (currentVoucher != null) {
+            currentDiscount = tinhMucGiamVoucher(currentVoucher, tongTien);
+            System.out.println("📌 Voucher hien tai: " + currentVoucher.getMaGiamGia() +
+                    " - Tien giam: " + currentDiscount);
+        }
+
         for (GiamGia gg : vouchers) {
-            // Bỏ qua voucher hiện tại
-            if (currentVoucher != null && currentVoucher.getMaGiamGia().equals(gg.getMaGiamGia())) {
-                continue;
-            }
+            System.out.println("--- Kiem tra voucher: " + gg.getMaGiamGia() + " - " + gg.getTenGiamGia());
 
-            // ⭐ KIỂM TRA TRẠNG THÁI: Chỉ lấy "Hoạt động"
-            String trangThai = giamGiaService.tinhToanTrangThai(gg);
-            if (!"Hoạt động".equals(trangThai)) {
-                continue;
-            }
+            // ⭐⭐⭐ KHÔNG BỎ QUA VOUCHER HIỆN TẠI NỮA
+            // Bỏ comment dòng này đi
+            // if (currentVoucher != null && currentVoucher.getMaGiamGia().equals(gg.getMaGiamGia())) {
+            //     System.out.println("  ❌ Da la voucher hien tai, bo qua");
+            //     continue;
+            // }
 
-            // Kiểm tra đơn tối thiểu
-            if (gg.getDonToiThieu() != null && gg.getDonToiThieu().compareTo(BigDecimal.ZERO) > 0
-                    && tongTien.compareTo(gg.getDonToiThieu()) < 0) {
+            // Kiểm tra trạng thái
+            Map<String, Object> checkResult = kiemTraVoucherHienTai(gg, tongTien, hoaDon);
+            if (checkResult != null) {
+                System.out.println("  ❌ " + checkResult.get("message"));
                 continue;
             }
 
             BigDecimal giam = tinhMucGiamVoucher(gg, tongTien);
+            System.out.println("  ✅ Voucher hop le, tien giam: " + giam);
+
+            // ⭐ SO SÁNH VỚI TIỀN GIẢM HIỆN TẠI
             if (giam.compareTo(maxGiam) > 0) {
                 maxGiam = giam;
                 bestVoucher = gg;
+                System.out.println("  ⭐ Voucher nay dang tot nhat!");
             }
         }
 
+        // ⭐ NẾU KHÔNG TÌM THẤY VOUCHER NÀO TỐT HƠN HOẶC BẰNG VOUCHER HIỆN TẠI,
+        // TRẢ VỀ VOUCHER HIỆN TẠI NẾU NÓ VẪN HỢP LỆ
+        if (bestVoucher == null && currentVoucher != null) {
+            // Kiểm tra voucher hiện tại vẫn hợp lệ
+            Map<String, Object> checkResult = kiemTraVoucherHienTai(currentVoucher, tongTien, hoaDon);
+            if (checkResult == null) {
+                System.out.println("📌 Giu voucher hien tai: " + currentVoucher.getMaGiamGia());
+                return currentVoucher;
+            } else {
+                System.out.println("⚠️ Voucher hien tai khong con hop le: " + checkResult.get("message"));
+                return null;
+            }
+        }
+
+        System.out.println("=== KET QUA: " + (bestVoucher != null ? bestVoucher.getMaGiamGia() : "KHONG CO") + " ===");
         return bestVoucher;
     }
 
@@ -3248,28 +3257,60 @@ public class BanHangController {
         }
 
         List<GiamGia> result = new ArrayList<>();
+        LocalDateTime now = LocalDateTime.now();
+
+        // ⭐ Lấy danh sách voucher cá nhân đã sử dụng của khách hàng
+        List<String> usedPersonalVoucherIds = new ArrayList<>();
+        if (khachHang != null) {
+            try {
+                List<GiamGiaChiTiet> personalVouchers = giamGiaChiTietRepository.findByKhachHang_MaKH(khachHang.getMaKH());
+                if (personalVouchers != null) {
+                    usedPersonalVoucherIds = personalVouchers.stream()
+                            .filter(ct -> ct.getTrangThaiSuDung() != null && ct.getTrangThaiSuDung() == 1)
+                            .map(ct -> ct.getGiamGia().getMaGiamGia())
+                            .collect(Collectors.toList());
+                }
+            } catch (Exception e) {
+                System.out.println("⚠️ Khong the lay danh sach voucher da su dung: " + e.getMessage());
+            }
+        }
 
         for (GiamGia gg : allVouchers) {
-            // ⭐ KIỂM TRA TRẠNG THÁI: Chỉ lấy "Hoạt động"
+            // Kiểm tra trạng thái
             String trangThai = giamGiaService.tinhToanTrangThai(gg);
             if (!"Hoạt động".equals(trangThai)) {
                 continue;
             }
 
-            // 1. Kiểm tra số lượng
+            // Kiểm tra ngày hiệu lực
+            if (gg.getNgayBatDau() != null && gg.getNgayBatDau().isAfter(now)) {
+                continue;
+            }
+            if (gg.getNgayKetThuc() != null && gg.getNgayKetThuc().isBefore(now)) {
+                continue;
+            }
+
+            // Kiểm tra số lượng
             if (gg.getIsVoHan() == null || !gg.getIsVoHan()) {
                 if (gg.getSoLuong() == null || gg.getSoLuong() <= 0) {
                     continue;
                 }
             }
 
-            // 2. Kiểm tra loại áp dụng
+            // Loại 1 = Công khai
             if (gg.getLoaiApDung() != null && gg.getLoaiApDung() == 1) {
-                // Loại công khai
                 result.add(gg);
-            } else if (gg.getLoaiApDung() != null && gg.getLoaiApDung() == 2) {
-                // Loại cá nhân - Chỉ hiển thị nếu khách hàng được áp dụng
+            }
+            // Loại 2 = Cá nhân
+            else if (gg.getLoaiApDung() != null && gg.getLoaiApDung() == 2) {
                 if (khachHang != null && !"0000000000".equals(khachHang.getSdt())) {
+                    // ⭐ BỎ QUA VOUCHER ĐÃ SỬ DỤNG
+                    if (usedPersonalVoucherIds.contains(gg.getMaGiamGia())) {
+                        System.out.println("⏭️ Bo qua voucher ca nhan da su dung: " + gg.getMaGiamGia());
+                        continue;
+                    }
+
+                    // ⭐ KIỂM TRA KHÁCH HÀNG CÓ ĐƯỢC ÁP DỤNG KHÔNG
                     boolean isEligible = kiemTraVoucherChoKhachHang(gg, khachHang);
                     if (isEligible) {
                         result.add(gg);
@@ -3304,40 +3345,54 @@ public class BanHangController {
             return new ArrayList<>();
         }
 
-        return allVouchers.stream()
-                .filter(gg -> {
-                    // ⭐ KIỂM TRA TRẠNG THÁI: Chỉ lấy "Hoạt động"
-                    String trangThai = giamGiaService.tinhToanTrangThai(gg);
-                    if (!"Hoạt động".equals(trangThai)) {
-                        return false;
-                    }
+        List<GiamGia> result = new ArrayList<>();
+        LocalDateTime now = LocalDateTime.now();
 
-                    // Kiểm tra số lượng
-                    if (gg.getIsVoHan() == null || !gg.getIsVoHan()) {
-                        if (gg.getSoLuong() == null || gg.getSoLuong() <= 0) {
-                            return false;
-                        }
-                    }
+        for (GiamGia gg : allVouchers) {
+            // ⭐ KIỂM TRA TRẠNG THÁI: Chỉ lấy "Hoạt động"
+            String trangThai = giamGiaService.tinhToanTrangThai(gg);
+            if (!"Hoạt động".equals(trangThai)) {
+                continue;
+            }
 
-                    // Chỉ lấy voucher công khai (loại 1) hoặc không xác định
-                    return gg.getLoaiApDung() == null || gg.getLoaiApDung() == 1;
-                })
-                .sorted((a, b) -> {
-                    BigDecimal giamA = a.getGiaTriGiam() != null ? a.getGiaTriGiam() : BigDecimal.ZERO;
-                    BigDecimal giamB = b.getGiaTriGiam() != null ? b.getGiaTriGiam() : BigDecimal.ZERO;
+            // Kiểm tra ngày hiệu lực
+            if (gg.getNgayBatDau() != null && gg.getNgayBatDau().isAfter(now)) {
+                continue;
+            }
+            if (gg.getNgayKetThuc() != null && gg.getNgayKetThuc().isBefore(now)) {
+                continue;
+            }
 
-                    if ("Tien".equalsIgnoreCase(a.getLoaiGiamGia()) && !"Tien".equalsIgnoreCase(b.getLoaiGiamGia())) {
-                        return -1;
-                    }
-                    if (!"Tien".equalsIgnoreCase(a.getLoaiGiamGia()) && "Tien".equalsIgnoreCase(b.getLoaiGiamGia())) {
-                        return 1;
-                    }
-                    return giamB.compareTo(giamA);
-                })
-                .collect(Collectors.toList());
+            // Kiểm tra số lượng
+            if (gg.getIsVoHan() == null || !gg.getIsVoHan()) {
+                if (gg.getSoLuong() == null || gg.getSoLuong() <= 0) {
+                    continue;
+                }
+            }
+
+            // Chỉ lấy voucher công khai (loại 1) hoặc không xác định
+            if (gg.getLoaiApDung() == null || gg.getLoaiApDung() == 1) {
+                result.add(gg);
+            }
+        }
+
+        // Sắp xếp
+        result.sort((a, b) -> {
+            BigDecimal giamA = a.getGiaTriGiam() != null ? a.getGiaTriGiam() : BigDecimal.ZERO;
+            BigDecimal giamB = b.getGiaTriGiam() != null ? b.getGiaTriGiam() : BigDecimal.ZERO;
+
+            if ("Tien".equalsIgnoreCase(a.getLoaiGiamGia()) && !"Tien".equalsIgnoreCase(b.getLoaiGiamGia())) {
+                return -1;
+            }
+            if (!"Tien".equalsIgnoreCase(a.getLoaiGiamGia()) && "Tien".equalsIgnoreCase(b.getLoaiGiamGia())) {
+                return 1;
+            }
+            return giamB.compareTo(giamA);
+        });
+
+        return result;
     }
 
-    // ===== KIỂM TRA VOUCHER CÓ ÁP DỤNG CHO KHÁCH HÀNG KHÔNG =====
     private boolean kiemTraVoucherChoKhachHang(GiamGia voucher, KhachHang khachHang) {
         if (voucher == null || khachHang == null) {
             return false;
@@ -3371,6 +3426,9 @@ public class BanHangController {
     public Map<String, Object> getVoucherGoiY(@RequestParam("mahd") String mahd) {
         Map<String, Object> response = new HashMap<>();
         try {
+            System.out.println("========== GET VOUCHER GOI Y ==========");
+            System.out.println("📋 mahd: " + mahd);
+
             HoaDon hoaDon = hoaDonService.findById(mahd);
             if (hoaDon == null) {
                 response.put("success", false);
@@ -3394,11 +3452,17 @@ public class BanHangController {
             List<GiamGia> allVouchers = giamGiaService.getGiamGia1();
             KhachHang khachHang = hoaDon.getMaKhachHang();
 
-            // ⭐ PHÂN LOẠI VOUCHER
-            List<GiamGia> publicVouchers = new ArrayList<>();  // Công khai
-            List<GiamGia> personalVouchers = new ArrayList<>(); // Cá nhân
+            // ⭐ LẤY DANH SÁCH VOUCHER CÁ NHÂN CỦA KHÁCH HÀNG (ĐỂ CHECK daSuDung)
+            List<GiamGiaChiTiet> personalVoucherDetails = new ArrayList<>();
+            if (khachHang != null && !"0000000000".equals(khachHang.getSdt())) {
+                personalVoucherDetails = giamGiaChiTietRepository.findByKhachHang_MaKH(khachHang.getMaKH());
+                System.out.println("📌 Số voucher cá nhân của KH: " + personalVoucherDetails.size());
+            }
 
-            // ⭐ FORMATTER CHO LocalDateTime
+            // ⭐ PHÂN LOẠI VOUCHER
+            List<GiamGia> publicVouchers = new ArrayList<>();
+            List<GiamGia> personalVouchers = new ArrayList<>();
+
             DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
             for (GiamGia gg : allVouchers) {
@@ -3449,7 +3513,6 @@ public class BanHangController {
                 item.put("isVoHan", gg.getIsVoHan());
                 item.put("donToiThieu", gg.getDonToiThieu());
 
-                // ⭐ SỬA: Format LocalDateTime sang String
                 if (gg.getNgayKetThuc() != null) {
                     item.put("ngayKetThuc", gg.getNgayKetThuc().format(formatter));
                 } else {
@@ -3462,11 +3525,9 @@ public class BanHangController {
                     item.put("ngayBatDau", null);
                 }
 
-                // ⭐ THÊM THÔNG TIN LOẠI ÁP DỤNG
                 item.put("loaiApDung", gg.getLoaiApDung());
                 item.put("loaiApDungText", gg.getLoaiApDung() != null && gg.getLoaiApDung() == 1 ? "Công khai" : "Cá nhân");
 
-                // ⭐ THÊM BADGE PHÂN LOẠI
                 String typeBadge = "";
                 if (gg.getLoaiApDung() != null && gg.getLoaiApDung() == 2) {
                     typeBadge = "<span class='badge bg-danger ms-1' style='font-size:8px;'>👤 Cá nhân</span>";
@@ -3478,28 +3539,54 @@ public class BanHangController {
                 BigDecimal tienGiam = tinhMucGiamVoucher(gg, tongTien);
                 item.put("tienGiam", tienGiam);
 
+                // ⭐⭐ QUAN TRỌNG: KIỂM TRA VOUCHER CÁ NHÂN ĐÃ SỬ DỤNG
+                boolean daSuDung = false;
                 boolean isEligible = true;
                 String status = "Sẵn sàng áp dụng";
                 String statusClass = "success";
                 BigDecimal canThem = BigDecimal.ZERO;
 
-                // Kiểm tra đơn tối thiểu
-                if (gg.getDonToiThieu() != null && gg.getDonToiThieu().compareTo(BigDecimal.ZERO) > 0
-                        && tongTien.compareTo(gg.getDonToiThieu()) < 0) {
-                    isEligible = false;
-                    canThem = gg.getDonToiThieu().subtract(tongTien);
-                    status = "Cần thêm " + formatCurrency(canThem);
-                    statusClass = "warning";
-                    item.put("canThem", canThem);
+                // ⭐ NẾU LÀ VOUCHER CÁ NHÂN, KIỂM TRA ĐÃ SỬ DỤNG
+                if (gg.getLoaiApDung() != null && gg.getLoaiApDung() == 2) {
+                    // Tìm trong danh sách voucher cá nhân của khách hàng
+                    for (GiamGiaChiTiet ct : personalVoucherDetails) {
+                        if (ct.getGiamGia() != null && ct.getGiamGia().getMaGiamGia().equals(gg.getMaGiamGia())) {
+                            // ⭐ KIỂM TRA TRẠNG THÁI SỬ DỤNG
+                            if (ct.getTrangThaiSuDung() != null && ct.getTrangThaiSuDung() == 1) {
+                                daSuDung = true;
+                                isEligible = false;
+                                status = "Đã sử dụng";
+                                statusClass = "secondary";
+                                System.out.println("⚠️ Voucher cá nhân đã sử dụng: " + gg.getMaGiamGia() + " - " + gg.getTenGiamGia());
+                            }
+                            break;
+                        }
+                    }
                 }
 
-                // Kiểm tra nếu đang áp dụng
-                if (currentVoucher != null && currentVoucher.getMaGiamGia().equals(gg.getMaGiamGia())) {
-                    status = "✅ Đang áp dụng";
-                    statusClass = "info";
-                    isEligible = true;
-                    item.put("isApplied", true);
+                // ⭐ NẾU CHƯA SỬ DỤNG, KIỂM TRA ĐIỀU KIỆN KHÁC
+                if (!daSuDung) {
+                    // Kiểm tra đơn tối thiểu
+                    if (gg.getDonToiThieu() != null && gg.getDonToiThieu().compareTo(BigDecimal.ZERO) > 0
+                            && tongTien.compareTo(gg.getDonToiThieu()) < 0) {
+                        isEligible = false;
+                        canThem = gg.getDonToiThieu().subtract(tongTien);
+                        status = "Cần thêm " + formatCurrency(canThem);
+                        statusClass = "warning";
+                        item.put("canThem", canThem);
+                    }
+
+                    // Kiểm tra nếu đang áp dụng
+                    if (currentVoucher != null && currentVoucher.getMaGiamGia().equals(gg.getMaGiamGia())) {
+                        status = "✅ Đang áp dụng";
+                        statusClass = "info";
+                        isEligible = true;
+                        item.put("isApplied", true);
+                    } else {
+                        item.put("isApplied", false);
+                    }
                 } else {
+                    // Đã sử dụng -> không thể áp dụng
                     item.put("isApplied", false);
                 }
 
@@ -3513,6 +3600,9 @@ public class BanHangController {
                 item.put("isEligible", isEligible);
                 item.put("status", status);
                 item.put("statusClass", statusClass);
+
+                // ⭐⭐ QUAN TRỌNG: THÊM FIELD daSuDung VÀO RESPONSE
+                item.put("daSuDung", daSuDung);
 
                 voucherList.add(item);
             }
@@ -3533,20 +3623,26 @@ public class BanHangController {
                     if (aLoai == 2 && bLoai == 1) return 1;
                 }
 
-                // 3. Có thể áp dụng lên sau
+                // 3. Đã sử dụng xuống cuối
+                boolean aUsed = (boolean) a.getOrDefault("daSuDung", false);
+                boolean bUsed = (boolean) b.getOrDefault("daSuDung", false);
+                if (aUsed && !bUsed) return 1;
+                if (!aUsed && bUsed) return -1;
+
+                // 4. Có thể áp dụng lên sau
                 boolean aEligible = (boolean) a.get("isEligible");
                 boolean bEligible = (boolean) b.get("isEligible");
                 if (aEligible && !bEligible) return -1;
                 if (!aEligible && bEligible) return 1;
 
-                // 4. Chưa đủ điều kiện: sắp xếp theo số tiền thiếu
+                // 5. Chưa đủ điều kiện: sắp xếp theo số tiền thiếu
                 if (!aEligible && !bEligible) {
                     BigDecimal aCanThem = (BigDecimal) a.getOrDefault("canThem", BigDecimal.ZERO);
                     BigDecimal bCanThem = (BigDecimal) b.getOrDefault("canThem", BigDecimal.ZERO);
                     return aCanThem.compareTo(bCanThem);
                 }
 
-                // 5. Cả 2 đều đủ điều kiện: sắp xếp theo tiền giảm
+                // 6. Cả 2 đều đủ điều kiện: sắp xếp theo tiền giảm
                 BigDecimal aGiam = (BigDecimal) a.get("tienGiam");
                 BigDecimal bGiam = (BigDecimal) b.get("tienGiam");
                 return bGiam.compareTo(aGiam);
@@ -3561,11 +3657,29 @@ public class BanHangController {
             response.put("publicCount", publicVouchers.size());
             response.put("personalCount", personalVouchers.size());
 
-            // ⭐ Tìm voucher tốt nhất
+            // ⭐ LOG KẾT QUẢ
+            long usedCount = voucherList.stream().filter(v -> (Boolean) v.get("daSuDung")).count();
+            System.out.println("📊 Voucher đã sử dụng (bị ẩn): " + usedCount);
+            System.out.println("========== END GET VOUCHER GOI Y ==========");
+
+            // ⭐ Tìm voucher tốt nhất (bỏ qua voucher đã sử dụng)
             GiamGia bestVoucher = null;
             BigDecimal maxGiam = BigDecimal.ZERO;
 
             for (GiamGia gg : combinedVouchers) {
+                // ⭐ BỎ QUA VOUCHER ĐÃ SỬ DỤNG
+                boolean isUsed = false;
+                for (GiamGiaChiTiet ct : personalVoucherDetails) {
+                    if (ct.getGiamGia() != null &&
+                            ct.getGiamGia().getMaGiamGia().equals(gg.getMaGiamGia()) &&
+                            ct.getTrangThaiSuDung() != null &&
+                            ct.getTrangThaiSuDung() == 1) {
+                        isUsed = true;
+                        break;
+                    }
+                }
+                if (isUsed) continue;
+
                 if (gg.getDonToiThieu() != null && gg.getDonToiThieu().compareTo(BigDecimal.ZERO) > 0
                         && tongTien.compareTo(gg.getDonToiThieu()) < 0) {
                     continue;
@@ -3597,25 +3711,16 @@ public class BanHangController {
         return response;
     }
 
-    // Trong controller - tạo QR cho sản phẩm
     @GetMapping("/tao-qr-sanpham")
     @ResponseBody
     public Map<String, Object> taoQRSanPham(@RequestParam("mactsp") String mactsp,
                                             @RequestParam(value = "sluong", defaultValue = "1") int sluong) {
         Map<String, Object> response = new HashMap<>();
         try {
-            // Tạo dữ liệu QR: mã sản phẩm|số lượng
             String qrData = mactsp + "|" + sluong;
-
-            // Mã hóa Base64 để an toàn
             String encoded = java.util.Base64.getEncoder().encodeToString(qrData.getBytes());
-
-            // Tạo URL QR
             String qrUrl = "http://localhost:8080/banhang/quet-qr?data=" + encoded;
-
-            // Tạo QR code dạng base64
             String qrBase64 = generateQRCodeBase64(qrUrl);
-
             response.put("success", true);
             response.put("qrData", qrData);
             response.put("qrCode", qrBase64);
@@ -3630,8 +3735,6 @@ public class BanHangController {
         return response;
     }
 
-
-    // Thêm vào BanHangController.java
     @GetMapping("/getInvoiceTotal/{mahd}")
     @ResponseBody
     public Map<String, Object> getInvoiceTotal(@PathVariable("mahd") String mahd) {
@@ -3680,10 +3783,6 @@ public class BanHangController {
         return response;
     }
 
-
-
-
-    // ===== KIỂM TRA VOUCHER TRƯỚC KHI THANH TOÁN =====
     @GetMapping("/kiemtravoucher/{maHoaDon}")
     @ResponseBody
     public Map<String, Object> kiemTraVoucher(@PathVariable("maHoaDon") String maHoaDon) {
@@ -3773,8 +3872,6 @@ public class BanHangController {
         return response;
     }
 
-
-    // ===== API CẬP NHẬT VOUCHER KHI CHỌN KHÁCH HÀNG =====
     @PostMapping("/update-vouchers")
     @ResponseBody
     public Map<String, Object> updateVouchers(
@@ -3889,7 +3986,6 @@ public class BanHangController {
         return response;
     }
 
-    // ===== LẤY VOUCHER CHO HÓA ĐƠN =====
     private List<GiamGia> getVoucherChoHoaDon(HoaDon hoaDon) {
         if (hoaDon == null) {
             return getVoucherCongKhai();
@@ -3901,7 +3997,6 @@ public class BanHangController {
         }
         return getVoucherCongKhai();
     }
-
 
     @PostMapping("/chonkh-ajax")
     @ResponseBody
@@ -4024,7 +4119,6 @@ public class BanHangController {
         }
         return response;
     }
-    // Trong BanHangController.java
 
     @GetMapping("/get-vouchers")
     @ResponseBody
@@ -4220,9 +4314,6 @@ public class BanHangController {
         }
     }
 
-    // ============================================================
-    // 2. API SỬA ĐỊA CHỈ
-    // ============================================================
     @PutMapping("/suadiachi/{maDiaChi}")
     @ResponseBody
     public ResponseEntity<?> suaDiaChi(@PathVariable("maDiaChi") Integer maDiaChi,
@@ -4302,9 +4393,6 @@ public class BanHangController {
         }
     }
 
-    // ============================================================
-    // 3. API XÓA ĐỊA CHỈ
-    // ============================================================
     @DeleteMapping("/xoadiachi/{maDiaChi}")
     @ResponseBody
     public ResponseEntity<?> xoaDiaChi(@PathVariable("maDiaChi") Integer maDiaChi) {
@@ -4497,9 +4585,6 @@ public class BanHangController {
         }
     }
 
-    // ============================================================
-    // 6. API LẤY CHI TIẾT ĐỊA CHỈ
-    // ============================================================
     @GetMapping("/diachi/detail/{maDiaChi}")
     @ResponseBody
     public ResponseEntity<?> getDiaChiDetail(@PathVariable("maDiaChi") Integer maDiaChi) {
@@ -4531,9 +4616,6 @@ public class BanHangController {
         }
     }
 
-    // ============================================================
-    // 7. API CHỌN ĐỊA CHỈ CHO HÓA ĐƠN
-    // ============================================================
     @PostMapping("/chondiachi")
     @ResponseBody
     public ResponseEntity<?> chonDiaChi(@RequestBody Map<String, Object> payload) {
@@ -4592,9 +4674,6 @@ public class BanHangController {
         }
     }
 
-    // ============================================================
-    // 8. UTILITY - TẠO ĐỊA CHỈ ĐẦY ĐỦ
-    // ============================================================
     private String buildFullAddress(DiaChi diaChi) {
         if (diaChi == null) return "";
 
@@ -4617,7 +4696,6 @@ public class BanHangController {
         return sb.toString();
     }
 
-    // ============ API CẬP NHẬT HÓA ĐƠN ============
     @PostMapping("/update/{mahd}")
     @ResponseBody
     public ResponseEntity<?> updateHoaDon(@PathVariable("mahd") String mahd) {
@@ -4665,32 +4743,86 @@ public class BanHangController {
         }
     }
 
-    // Trong GiamGiaController.java
-
     @GetMapping("/api/voucher-ca-nhan")
     @ResponseBody
     public ResponseEntity<?> getVoucherCaNhan(@RequestParam String maKhachHang) {
         try {
-            System.out.println("=== GET VOUCHER CÁ NHÂN ===");
-            System.out.println("maKhachHang: " + maKhachHang);
+            System.out.println("========== GET VOUCHER CÁ NHÂN ==========");
+            System.out.println("📋 maKhachHang: " + maKhachHang);
 
             if (maKhachHang == null || maKhachHang.trim().isEmpty()) {
+                System.out.println("⚠️ maKhachHang rỗng hoặc null");
                 return ResponseEntity.ok(Collections.emptyList());
             }
 
             List<GiamGiaChiTiet> chiTietList = giamGiaChiTietRepository.findByKhachHang_MaKH(maKhachHang);
 
-            System.out.println("Số chi tiết tìm thấy: " + (chiTietList != null ? chiTietList.size() : 0));
+            System.out.println("📊 Số chi tiết tìm thấy: " + (chiTietList != null ? chiTietList.size() : 0));
+
+            // ⭐ LOG CHI TIẾT TỪNG VOUCHER
+            if (chiTietList != null && !chiTietList.isEmpty()) {
+                System.out.println("📌 DANH SÁCH VOUCHER CÁ NHÂN:");
+                for (int i = 0; i < chiTietList.size(); i++) {
+                    GiamGiaChiTiet ct = chiTietList.get(i);
+                    GiamGia giamGia = ct.getGiamGia();
+                    if (giamGia != null) {
+                        System.out.println("  [" + (i + 1) + "] Ma: " + giamGia.getMaGiamGia());
+                        System.out.println("      Ten: " + giamGia.getTenGiamGia());
+                        System.out.println("      TrangThaiSuDung: " + ct.getTrangThaiSuDung() +
+                                (ct.getTrangThaiSuDung() != null && ct.getTrangThaiSuDung() == 1 ? " ⚠️ ĐÃ SỬ DỤNG" : " ✅ CHƯA DÙNG"));
+                        System.out.println("      TrangThai: " + giamGia.getTrangThai());
+                        System.out.println("      NgayKetThuc: " + giamGia.getNgayKetThuc());
+                        System.out.println("      -----------------------------------");
+                    }
+                }
+            } else {
+                System.out.println("📌 Không có voucher cá nhân nào");
+            }
 
             List<VoucherDTO> result = new ArrayList<>();
             LocalDate today = LocalDate.now();
+            int countDaSuDung = 0;
+            int countChuaSuDung = 0;
+            int countExpired = 0;
+            int countInactive = 0;
 
             for (GiamGiaChiTiet ct : chiTietList) {
                 GiamGia giamGia = ct.getGiamGia();
-                if (giamGia == null) continue;
+                if (giamGia == null) {
+                    System.out.println("⏭️ Bỏ qua: GiamGia null");
+                    continue;
+                }
 
-                if (!"Hoạt động".equals(giamGia.getTrangThai())) continue;
-                if (giamGia.getNgayKetThuc() != null && giamGia.getNgayKetThuc().toLocalDate().isBefore(today)) continue;
+                // ⭐ LẤY TRẠNG THÁI SỬ DỤNG
+                Integer trangThaiSuDung = ct.getTrangThaiSuDung() != null ? ct.getTrangThaiSuDung() : 0;
+
+                // Kiểm tra trạng thái hoạt động
+                if (!"Hoạt động".equals(giamGia.getTrangThai())) {
+                    countInactive++;
+                    System.out.println("⏭️ Bỏ qua voucher không hoạt động: " + giamGia.getMaGiamGia() +
+                            " | TrangThai: " + giamGia.getTrangThai());
+                    continue;
+                }
+
+                // Kiểm tra ngày hết hạn
+                if (giamGia.getNgayKetThuc() != null &&
+                        giamGia.getNgayKetThuc().toLocalDate().isBefore(today)) {
+                    countExpired++;
+                    System.out.println("⏭️ Bỏ qua voucher đã hết hạn: " + giamGia.getMaGiamGia() +
+                            " | NgayKetThuc: " + giamGia.getNgayKetThuc());
+                    continue;
+                }
+
+                // ⭐ ĐẾM VOUCHER ĐÃ SỬ DỤNG
+                if (trangThaiSuDung == 1) {
+                    countDaSuDung++;
+                    System.out.println("📌 Voucher đã sử dụng: " + giamGia.getMaGiamGia() +
+                            " - " + giamGia.getTenGiamGia());
+                } else {
+                    countChuaSuDung++;
+                    System.out.println("✅ Voucher chưa sử dụng: " + giamGia.getMaGiamGia() +
+                            " - " + giamGia.getTenGiamGia());
+                }
 
                 VoucherDTO dto = new VoucherDTO();
                 dto.setMaGiamGia(giamGia.getMaGiamGia());
@@ -4699,25 +4831,32 @@ public class BanHangController {
                 dto.setGiaTriGiam(giamGia.getGiaTriGiam());
                 dto.setDonToiThieu(giamGia.getDonToiThieu());
                 dto.setGiamToiDa(giamGia.getGiamToiDa());
-
-                // ⭐ GIỮ NGUYÊN LocalDateTime
                 dto.setNgayBatDau(giamGia.getNgayBatDau());
                 dto.setNgayKetThuc(giamGia.getNgayKetThuc());
-
                 dto.setLoaiApDung(giamGia.getLoaiApDung());
-
-                Integer trangThaiSuDung = ct.getTrangThaiSuDung() != null ? ct.getTrangThaiSuDung() : 0;
                 dto.setTrangThaiSuDung(trangThaiSuDung);
+
+                // ⭐ QUAN TRỌNG: Đánh dấu đã sử dụng
                 dto.setDaSuDung(trangThaiSuDung == 1);
 
                 result.add(dto);
             }
 
-            System.out.println("Số voucher hợp lệ: " + result.size());
+            // ⭐ LOG TỔNG KẾT
+            System.out.println("========== TỔNG KẾT ==========");
+            System.out.println("📊 Tổng số chi tiết: " + chiTietList.size());
+            System.out.println("✅ Voucher chưa sử dụng: " + countChuaSuDung);
+            System.out.println("⚠️ Voucher đã sử dụng: " + countDaSuDung);
+            System.out.println("⏰ Voucher hết hạn (bỏ qua): " + countExpired);
+            System.out.println("⛔ Voucher không hoạt động (bỏ qua): " + countInactive);
+            System.out.println("📦 Voucher trả về FE: " + result.size());
+            System.out.println("================================");
+
             return ResponseEntity.ok(result);
 
         } catch (Exception e) {
             e.printStackTrace();
+            System.out.println("❌ LỖI: " + e.getMessage());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(Map.of(
                             "success", false,
@@ -4726,7 +4865,6 @@ public class BanHangController {
         }
     }
 
-    // ===== KIỂM TRA KHÁCH HÀNG ĐÃ DÙNG VOUCHER CHƯA =====
     @GetMapping("/api/check-voucher-used")
     @ResponseBody
     public ResponseEntity<Map<String, Object>> checkVoucherUsed(
@@ -4756,8 +4894,6 @@ public class BanHangController {
             return ResponseEntity.badRequest().body(response);
         }
     }
-
-    // Trong GiamGiaController.java
 
     @PostMapping("/api/mark-voucher-used")
     @ResponseBody
@@ -4792,12 +4928,9 @@ public class BanHangController {
                 response.put("message", "Không tìm thấy hóa đơn!");
                 return response;
             }
-
-            // ⭐ LẤY CHI TIẾT HÓA ĐƠN
             List<HoaDonChiTiet> listhdct = hoaDonChiTietService.findById(mahd);
             if (listhdct == null) listhdct = new ArrayList<>();
 
-            // ⭐ TÍNH TỔNG TIỀN HÀNG
             BigDecimal tongTienHang = listhdct.stream()
                     .map(HoaDonChiTiet::getThanhTien)
                     .filter(Objects::nonNull)
@@ -4858,9 +4991,6 @@ public class BanHangController {
         return response;
     }
 
-
-
-
     @GetMapping("/kiemtra-voucher-thanhtoan/{mahd}")
     @ResponseBody
     public ResponseEntity<?> kiemTraVoucherThanhToan(@PathVariable("mahd") String mahd) {
@@ -4894,109 +5024,116 @@ public class BanHangController {
             result.put("success", true);
             result.put("hasVoucher", currentVoucher != null);
             result.put("tongTien", tongTien);
-            result.put("voucherChanged", false);
             result.put("voucherRemoved", false);
+            result.put("hasBetterVoucher", false);
+            result.put("isValid", false);
+            result.put("voucherInfo", null);
+            result.put("removedVoucher", null);
+            result.put("replacementVoucher", null);
+            result.put("bestVoucher", null);
             result.put("autoApplied", false);
-            result.put("hasBetterVoucher", false); // ⭐ THÊM FLAG
+            result.put("voucherChanged", false);
 
-            // ⭐ TÌM VOUCHER TỐT NHẤT
-            GiamGia bestVoucher = timVoucherTotNhatChoHoaDon(hoaDon, tongTien);
-            System.out.println("🔍 Best Voucher: " + (bestVoucher != null ? bestVoucher.getMaGiamGia() + " - " + bestVoucher.getTenGiamGia() : "KHÔNG CÓ"));
-
-            // ===== TRƯỜNG HỢP 1: KHÔNG CÓ VOUCHER =====
             if (currentVoucher == null) {
+                result.put("message", "Không có voucher");
+                result.put("tongTienMoi", tongTien);
+                result.put("isValid", false);
+
+                GiamGia bestVoucher = timVoucherTotNhatChoHoaDon(hoaDon, tongTien);
                 if (bestVoucher != null) {
-                    hoaDon.setMaGiamGia(bestVoucher);
-                    hoaDonService.save(hoaDon);
-
-                    BigDecimal tienGiam = tinhMucGiamVoucher(bestVoucher, tongTien);
-                    BigDecimal tongTienMoi = tongTien.subtract(tienGiam);
-
-                    result.put("autoApplied", true);
                     result.put("bestVoucher", Map.of(
                             "maGiamGia", bestVoucher.getMaGiamGia(),
                             "tenGiamGia", bestVoucher.getTenGiamGia(),
-                            "loaiGiamGia", bestVoucher.getLoaiGiamGia(),
-                            "giaTriGiam", bestVoucher.getGiaTriGiam(),
-                            "tienGiam", tienGiam
+                            "tienGiam", tinhMucGiamVoucher(bestVoucher, tongTien)
                     ));
-                    result.put("tongTienMoi", tongTienMoi);
-                    result.put("message", "Đã tự động áp dụng voucher tốt nhất: " + bestVoucher.getTenGiamGia());
-                } else {
-                    result.put("message", "Không có voucher khả dụng");
-                    result.put("tongTienMoi", tongTien);
+                    result.put("autoApplied", true);
+                    result.put("message", "Đã tự động áp dụng voucher tốt nhất!");
+
+                    hoaDon.setMaGiamGia(bestVoucher);
+                    hoaDonService.save(hoaDon);
+
+                    result.put("voucherChanged", true);
+                    result.put("replacementVoucher", Map.of(
+                            "maGiamGia", bestVoucher.getMaGiamGia(),
+                            "tenGiamGia", bestVoucher.getTenGiamGia(),
+                            "tienGiam", tinhMucGiamVoucher(bestVoucher, tongTien)
+                    ));
+                    result.put("tongTienMoi", tongTien.subtract(tinhMucGiamVoucher(bestVoucher, tongTien)));
                 }
                 return ResponseEntity.ok(result);
             }
 
-            // ===== KIỂM TRA VOUCHER HIỆN TẠI =====
-            Map<String, Object> voucherCheck = kiemTraVoucherHienTai(currentVoucher, tongTien, hoaDon);
+            // ⭐ DÙNG CHUNG HÀM KIỂM TRA
+            Map<String, Object> checkResult = kiemTraVoucherHienTai(currentVoucher, tongTien, hoaDon);
 
-            // ===== VOUCHER HIỆN TẠI KHÔNG HỢP LỆ =====
-            if (voucherCheck != null) {
-                System.out.println("⚠️ Voucher không hợp lệ: " + voucherCheck.get("message"));
+            if (checkResult != null) {
+                // Voucher không hợp lệ
+                System.out.println("⚠️ Voucher không hợp lệ: " + checkResult.get("message"));
 
+                // ⭐ LƯU THÔNG TIN VOUCHER BỊ XÓA
+                Map<String, Object> removedInfo = new HashMap<>();
+                removedInfo.put("maGiamGia", currentVoucher.getMaGiamGia());
+                removedInfo.put("tenGiamGia", currentVoucher.getTenGiamGia());
+                removedInfo.put("reason", checkResult.get("message"));
+                removedInfo.put("type", checkResult.get("type"));
+                result.put("removedVoucher", removedInfo);
+
+                // ⭐ XÓA VOUCHER KHỎI HÓA ĐƠN
                 hoaDon.setMaGiamGia(null);
                 hoaDonService.save(hoaDon);
-                result.put("voucherRemoved", true);
-                result.put("removedVoucher", Map.of(
-                        "maGiamGia", currentVoucher.getMaGiamGia(),
-                        "tenGiamGia", currentVoucher.getTenGiamGia(),
-                        "reason", voucherCheck.get("message")
-                ));
 
-                if (bestVoucher != null && !bestVoucher.getMaGiamGia().equals(currentVoucher.getMaGiamGia())) {
+                result.put("isValid", false);
+                result.put("voucherRemoved", true);
+                result.put("message", "Voucher không hợp lệ: " + checkResult.get("message"));
+
+                // ⭐⭐⭐ TÌM VOUCHER THAY THẾ TỐT NHẤT
+                GiamGia bestVoucher = timVoucherTotNhatChoHoaDon(hoaDon, tongTien);
+                BigDecimal tongTienMoi = tongTien;
+
+                if (bestVoucher != null) {
+                    System.out.println("⭐ Tìm thấy voucher thay thế: " + bestVoucher.getMaGiamGia() + " - " + bestVoucher.getTenGiamGia());
+
+                    // ⭐ ÁP DỤNG VOUCHER THAY THẾ
                     hoaDon.setMaGiamGia(bestVoucher);
                     hoaDonService.save(hoaDon);
 
                     BigDecimal tienGiam = tinhMucGiamVoucher(bestVoucher, tongTien);
-                    BigDecimal tongTienMoi = tongTien.subtract(tienGiam);
+                    tongTienMoi = tongTien.subtract(tienGiam);
 
                     result.put("hasReplacement", true);
-                    result.put("voucherChanged", true);
                     result.put("replacementVoucher", Map.of(
                             "maGiamGia", bestVoucher.getMaGiamGia(),
                             "tenGiamGia", bestVoucher.getTenGiamGia(),
                             "tienGiam", tienGiam
                     ));
-                    result.put("tongTienMoi", tongTienMoi);
+                    result.put("voucherChanged", true);
+                    result.put("message", "Voucher không hợp lệ! Đã áp dụng voucher thay thế: " + bestVoucher.getTenGiamGia());
+
                 } else {
                     result.put("hasReplacement", false);
-                    result.put("tongTienMoi", tongTien);
+                    result.put("voucherChanged", false);
+                    result.put("message", "Voucher không hợp lệ! Không có voucher thay thế.");
                 }
+
+                // Cộng phí ship nếu Online
+                if ("Online".equalsIgnoreCase(hoaDon.getLoaiBan())) {
+                    BigDecimal ship = hoaDon.getTienShip() != null ? hoaDon.getTienShip() : BigDecimal.ZERO;
+                    tongTienMoi = tongTienMoi.add(ship);
+                }
+
+                result.put("tongTienMoi", tongTienMoi);
+
                 return ResponseEntity.ok(result);
             }
 
-            // ===== ⭐ VOUCHER HIỆN TẠI HỢP LỆ - KIỂM TRA VOUCHER TỐT HƠN =====
-            BigDecimal currentDiscount = tinhMucGiamVoucher(currentVoucher, tongTien);
-            System.out.println("💰 Voucher hiện tại giảm: " + currentDiscount);
-
-            // ⭐ VOUCHER TỐT NHẤT KHÁC VỚI VOUCHER HIỆN TẠI
-            if (bestVoucher != null && !bestVoucher.getMaGiamGia().equals(currentVoucher.getMaGiamGia())) {
-                BigDecimal bestDiscount = tinhMucGiamVoucher(bestVoucher, tongTien);
-                System.out.println("💰 Voucher tốt nhất giảm: " + bestDiscount);
-
-                // ⭐ SO SÁNH: VOUCHER TỐT HƠN NẾU GIẢM NHIỀU HƠN
-                if (bestDiscount.compareTo(currentDiscount) > 0) {
-                    System.out.println("✅ PHÁT HIỆN VOUCHER TỐT HƠN! Chênh lệch: " + (bestDiscount.subtract(currentDiscount)));
-
-                    result.put("hasBetterVoucher", true);
-                    result.put("betterVoucher", Map.of(
-                            "maGiamGia", bestVoucher.getMaGiamGia(),
-                            "tenGiamGia", bestVoucher.getTenGiamGia(),
-                            "loaiGiamGia", bestVoucher.getLoaiGiamGia(),
-                            "giaTriGiam", bestVoucher.getGiaTriGiam(),
-                            "tienGiamHienTai", currentDiscount,
-                            "tienGiamMoi", bestDiscount,
-                            "chenhLech", bestDiscount.subtract(currentDiscount)
-                    ));
-                    result.put("message", "Có voucher tốt hơn! " + bestVoucher.getTenGiamGia());
-                }
-            }
-
-            // Trả về voucher hiện tại nếu hợp lệ
+            // Voucher hợp lệ
             BigDecimal tienGiam = tinhMucGiamVoucher(currentVoucher, tongTien);
             BigDecimal tongTienMoi = tongTien.subtract(tienGiam);
+
+            if ("Online".equalsIgnoreCase(hoaDon.getLoaiBan())) {
+                BigDecimal ship = hoaDon.getTienShip() != null ? hoaDon.getTienShip() : BigDecimal.ZERO;
+                tongTienMoi = tongTienMoi.add(ship);
+            }
 
             result.put("isValid", true);
             result.put("voucherInfo", Map.of(
@@ -5007,6 +5144,24 @@ public class BanHangController {
             result.put("tongTienMoi", tongTienMoi);
             result.put("message", "Voucher hợp lệ");
 
+            // ⭐ KIỂM TRA VOUCHER TỐT HƠN
+            GiamGia bestVoucher = timVoucherTotNhatChoHoaDon(hoaDon, tongTien);
+            if (bestVoucher != null && !bestVoucher.getMaGiamGia().equals(currentVoucher.getMaGiamGia())) {
+                BigDecimal bestDiscount = tinhMucGiamVoucher(bestVoucher, tongTien);
+                if (bestDiscount.compareTo(tienGiam) > 0) {
+                    result.put("hasBetterVoucher", true);
+                    result.put("betterVoucher", Map.of(
+                            "maGiamGia", bestVoucher.getMaGiamGia(),
+                            "tenGiamGia", bestVoucher.getTenGiamGia(),
+                            "tienGiamHienTai", tienGiam,
+                            "tienGiamMoi", bestDiscount,
+                            "chenhLech", bestDiscount.subtract(tienGiam)
+                    ));
+                    result.put("message", "Có voucher tốt hơn: " + bestVoucher.getTenGiamGia());
+                }
+            }
+
+            System.out.println("=== END KIỂM TRA VOUCHER ===");
             return ResponseEntity.ok(result);
 
         } catch (Exception e) {
@@ -5017,8 +5172,6 @@ public class BanHangController {
             ));
         }
     }
-
-
 
     @PostMapping("/apdungvouchertotnhat-ajax")
     @ResponseBody
@@ -5040,29 +5193,49 @@ public class BanHangController {
 
             GiamGia bestVoucher = timVoucherTotNhatChoHoaDon(hoaDon, tongTien);
 
-            if (bestVoucher != null) {
-                hoaDon.setMaGiamGia(bestVoucher);
-                hoaDonService.save(hoaDon);
-
-                BigDecimal tienGiam = tinhMucGiamVoucher(bestVoucher, tongTien);
-                BigDecimal tongTienMoi = tongTien.subtract(tienGiam);
-
-                return ResponseEntity.ok(Map.of(
-                        "success", true,
-                        "message", "Đã áp dụng voucher: " + bestVoucher.getTenGiamGia(),
-                        "voucher", Map.of(
-                                "maGiamGia", bestVoucher.getMaGiamGia(),
-                                "tenGiamGia", bestVoucher.getTenGiamGia(),
-                                "tienGiam", tienGiam
-                        ),
-                        "tongTienMoi", tongTienMoi
-                ));
-            } else {
+            if (bestVoucher == null) {
+                // Không có voucher nào hợp lệ
                 return ResponseEntity.ok(Map.of(
                         "success", false,
                         "message", "Không có voucher nào để áp dụng!"
                 ));
             }
+
+            // ⭐ KIỂM TRA NẾU ĐÃ ÁP DỤNG VOUCHER NÀY RỒI
+            if (hoaDon.getMaGiamGia() != null &&
+                    hoaDon.getMaGiamGia().getMaGiamGia().equals(bestVoucher.getMaGiamGia())) {
+                BigDecimal tienGiam = tinhMucGiamVoucher(bestVoucher, tongTien);
+                return ResponseEntity.ok(Map.of(
+                        "success", true,
+                        "message", "✅ Đã áp dụng voucher tốt nhất: " + bestVoucher.getTenGiamGia(),
+                        "voucher", Map.of(
+                                "maGiamGia", bestVoucher.getMaGiamGia(),
+                                "tenGiamGia", bestVoucher.getTenGiamGia(),
+                                "tienGiam", tienGiam
+                        ),
+                        "tongTienMoi", tongTien.subtract(tienGiam),
+                        "alreadyApplied", true // ⭐ Đánh dấu đã áp dụng
+                ));
+            }
+
+            // Áp dụng voucher mới
+            hoaDon.setMaGiamGia(bestVoucher);
+            hoaDonService.save(hoaDon);
+
+            BigDecimal tienGiam = tinhMucGiamVoucher(bestVoucher, tongTien);
+            BigDecimal tongTienMoi = tongTien.subtract(tienGiam);
+
+            return ResponseEntity.ok(Map.of(
+                    "success", true,
+                    "message", "Đã áp dụng voucher: " + bestVoucher.getTenGiamGia(),
+                    "voucher", Map.of(
+                            "maGiamGia", bestVoucher.getMaGiamGia(),
+                            "tenGiamGia", bestVoucher.getTenGiamGia(),
+                            "tienGiam", tienGiam
+                    ),
+                    "tongTienMoi", tongTienMoi,
+                    "alreadyApplied", false
+            ));
         } catch (Exception e) {
             e.printStackTrace();
             return ResponseEntity.badRequest().body(Map.of(
@@ -5072,15 +5245,75 @@ public class BanHangController {
         }
     }
 
-    // ⭐ Hàm format số tiền cho message
-    private String formatSoTien(BigDecimal amount) {
-        if (amount == null) return "0";
-        NumberFormat formatter = NumberFormat.getNumberInstance(new Locale("vi", "VN"));
-        return formatter.format(amount);
+    @PostMapping("/apdungvouchertotnhat")
+    public String apDungVoucherTotNhat(@RequestParam("mahd") String mahd,
+                                       RedirectAttributes redirectAttributes) {
+        try {
+            HoaDon hoaDon = hoaDonService.findById(mahd);
+            if (hoaDon == null) {
+                redirectAttributes.addFlashAttribute("mess", "Không tìm thấy hóa đơn!");
+                redirectAttributes.addFlashAttribute("messageType", "error");
+                return "redirect:/banhang/index";
+            }
+
+            List<HoaDonChiTiet> listhdct = hoaDonChiTietService.findById(mahd);
+            if (listhdct == null || listhdct.isEmpty()) {
+                redirectAttributes.addFlashAttribute("mess", "Hóa đơn chưa có sản phẩm!");
+                redirectAttributes.addFlashAttribute("messageType", "warning");
+                return "redirect:/banhang/index?mahd=" + mahd;
+            }
+
+            BigDecimal tongTien = listhdct.stream()
+                    .map(HoaDonChiTiet::getThanhTien)
+                    .filter(Objects::nonNull)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+            // Tìm voucher tốt nhất (KHÔNG bỏ qua voucher hiện tại)
+            GiamGia voucherTotNhat = timVoucherTotNhatChoHoaDon(hoaDon, tongTien);
+
+            if (voucherTotNhat == null) {
+                // Không có voucher nào hợp lệ
+                if (hoaDon.getMaGiamGia() != null) {
+                    hoaDon.setMaGiamGia(null);
+                    hoaDonService.save(hoaDon);
+                    redirectAttributes.addFlashAttribute("mess", "Đã bỏ mã giảm giá. Không có voucher nào phù hợp!");
+                } else {
+                    redirectAttributes.addFlashAttribute("mess", "Không có voucher nào phù hợp với hóa đơn!");
+                }
+                redirectAttributes.addFlashAttribute("messageType", "warning");
+                return "redirect:/banhang/index?mahd=" + mahd;
+            }
+
+            // ⭐ KIỂM TRA NẾU VOUCHER TỐT NHẤT CHÍNH LÀ VOUCHER HIỆN TẠI
+            if (hoaDon.getMaGiamGia() != null &&
+                    hoaDon.getMaGiamGia().getMaGiamGia().equals(voucherTotNhat.getMaGiamGia())) {
+                // Vẫn giữ nguyên voucher hiện tại, chỉ thông báo
+                BigDecimal tienGiam = tinhMucGiamVoucher(voucherTotNhat, tongTien);
+                redirectAttributes.addFlashAttribute("mess",
+                        "✅ Đã áp dụng voucher tốt nhất: " + voucherTotNhat.getTenGiamGia() +
+                                " (Giảm " + formatCurrency(tienGiam) + ")");
+                redirectAttributes.addFlashAttribute("messageType", "success");
+                return "redirect:/banhang/index?mahd=" + mahd;
+            }
+
+            // Áp dụng voucher mới (khác với voucher hiện tại)
+            hoaDon.setMaGiamGia(voucherTotNhat);
+            hoaDonService.save(hoaDon);
+
+            BigDecimal tienGiam = tinhMucGiamVoucher(voucherTotNhat, tongTien);
+            redirectAttributes.addFlashAttribute("mess",
+                    "✅ Đã áp dụng voucher tốt nhất: " + voucherTotNhat.getTenGiamGia() +
+                            " (Giảm " + formatCurrency(tienGiam) + ")");
+            redirectAttributes.addFlashAttribute("messageType", "success");
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            redirectAttributes.addFlashAttribute("mess", "Lỗi áp dụng voucher: " + e.getMessage());
+            redirectAttributes.addFlashAttribute("messageType", "error");
+        }
+        return "redirect:/banhang/index?mahd=" + mahd;
     }
-    // ============================================================
-// KIỂM TRA VOUCHER HIỆN TẠI (GIỮ NGUYÊN)
-// ============================================================
+
     private Map<String, Object> kiemTraVoucherHienTai(GiamGia voucher, BigDecimal tongTien, HoaDon hoaDon) {
         if (voucher == null) return null;
 
@@ -5091,7 +5324,8 @@ public class BanHangController {
         if (!"Hoạt động".equals(trangThai)) {
             result.put("type", "VOUCHER_STOPPED");
             result.put("message", "Voucher đã bị ngừng hoạt động!");
-            result.put("status", trangThai);
+            result.put("voucherName", voucher.getTenGiamGia());
+            result.put("voucherCode", voucher.getMaGiamGia());
             return result;
         }
 
@@ -5100,7 +5334,8 @@ public class BanHangController {
             if (voucher.getSoLuong() == null || voucher.getSoLuong() <= 0) {
                 result.put("type", "VOUCHER_OUT_OF_STOCK");
                 result.put("message", "Voucher đã hết số lượng!");
-                result.put("quantity", voucher.getSoLuong());
+                result.put("voucherName", voucher.getTenGiamGia());
+                result.put("voucherCode", voucher.getMaGiamGia());
                 return result;
             }
         }
@@ -5109,53 +5344,73 @@ public class BanHangController {
         if (voucher.getDonToiThieu() != null &&
                 voucher.getDonToiThieu().compareTo(BigDecimal.ZERO) > 0 &&
                 tongTien.compareTo(voucher.getDonToiThieu()) < 0) {
+            BigDecimal needMore = voucher.getDonToiThieu().subtract(tongTien);
             result.put("type", "VOUCHER_MIN_ORDER");
-            result.put("message", "Đơn hàng chưa đạt giá trị tối thiểu!");
-            result.put("minOrder", voucher.getDonToiThieu());
-            result.put("currentTotal", tongTien);
-            result.put("needMore", voucher.getDonToiThieu().subtract(tongTien));
+            result.put("message", "Đơn hàng cần thêm " + formatCurrency(needMore));
+            result.put("voucherName", voucher.getTenGiamGia());
+            result.put("voucherCode", voucher.getMaGiamGia());
+            result.put("needMore", needMore);
             return result;
         }
 
-        // 4. Kiểm tra ngày hết hạn
+        // 4. Kiểm tra ngày
         if (voucher.getNgayKetThuc() != null &&
                 voucher.getNgayKetThuc().isBefore(LocalDateTime.now())) {
             result.put("type", "VOUCHER_EXPIRED");
             result.put("message", "Voucher đã hết hạn!");
-            result.put("expiredDate", voucher.getNgayKetThuc());
+            result.put("voucherName", voucher.getTenGiamGia());
+            result.put("voucherCode", voucher.getMaGiamGia());
             return result;
         }
 
-        // 5. Kiểm tra ngày bắt đầu
         if (voucher.getNgayBatDau() != null &&
                 voucher.getNgayBatDau().isAfter(LocalDateTime.now())) {
             result.put("type", "VOUCHER_NOT_STARTED");
             result.put("message", "Voucher chưa đến ngày áp dụng!");
-            result.put("startDate", voucher.getNgayBatDau());
+            result.put("voucherName", voucher.getTenGiamGia());
+            result.put("voucherCode", voucher.getMaGiamGia());
             return result;
         }
 
-        // 6. Kiểm tra loại áp dụng
+        // 5. ⭐ QUAN TRỌNG: KIỂM TRA VOUCHER CÁ NHÂN - ĐÃ SỬ DỤNG
         if (voucher.getLoaiApDung() != null && voucher.getLoaiApDung() == 2) {
             KhachHang khachHang = hoaDon.getMaKhachHang();
             if (khachHang == null) {
                 result.put("type", "VOUCHER_CUSTOMER_ONLY");
-                result.put("message", "Voucher này chỉ dành cho khách hàng cụ thể! Vui lòng chọn khách hàng trước.");
+                result.put("message", "Voucher chỉ dành cho khách hàng cụ thể!");
+                result.put("voucherName", voucher.getTenGiamGia());
+                result.put("voucherCode", voucher.getMaGiamGia());
                 return result;
             }
 
-            boolean isEligible = kiemTraVoucherChoKhachHang(voucher, khachHang);
-            if (!isEligible) {
+            // ⭐ KIỂM TRA TRONG BẢNG KHACHHANG_VOUCHER
+            GiamGiaChiTiet ct = giamGiaChiTietRepository
+                    .findByKhachHang_MaKHAndGiamGia_MaGiamGia(
+                            khachHang.getMaKH(),
+                            voucher.getMaGiamGia()
+                    ).orElse(null);
+
+            if (ct == null) {
                 result.put("type", "VOUCHER_NOT_FOR_CUSTOMER");
-                result.put("message", "Voucher này không áp dụng cho khách hàng " + khachHang.getHoTen() + "!");
+                result.put("message", "Khách hàng không có voucher này!");
+                result.put("voucherName", voucher.getTenGiamGia());
+                result.put("voucherCode", voucher.getMaGiamGia());
                 return result;
             }
+            if (ct.getTrangThaiSuDung() != null && ct.getTrangThaiSuDung() == 1) {
+                result.put("type", "VOUCHER_ALREADY_USED");
+                result.put("message", "Voucher này đã được sử dụng!");
+                result.put("voucherName", voucher.getTenGiamGia());
+                result.put("voucherCode", voucher.getMaGiamGia());
+                System.out.println("⚠️ Voucher đã được sử dụng: " + voucher.getMaGiamGia());
+                return result;
+            }
+
+            System.out.println("✅ Voucher cá nhân hợp lệ, chưa sử dụng");
         }
 
         return null; // Voucher hợp lệ
     }
-
-
 
     @GetMapping("/kiem-tra-san-pham-ngung")
     @ResponseBody
@@ -5402,88 +5657,120 @@ public class BanHangController {
     }
 
 
-
     @GetMapping("/get-invoice-totals")
     @ResponseBody
     public ResponseEntity<?> getInvoiceTotals(@RequestParam String mahd) {
         try {
+            System.out.println("=== GET INVOICE TOTALS ===");
+            System.out.println("📋 mahd: " + mahd);
+
+            // 1. Lấy hóa đơn
             HoaDon hoaDon = hoaDonService.findById(mahd);
             if (hoaDon == null) {
                 return ResponseEntity.ok(Map.of("success", false, "message", "Không tìm thấy hóa đơn"));
             }
 
-            // ⭐ LẤY CHI TIẾT HÓA ĐƠN
+            // 2. Lấy chi tiết hóa đơn
             List<HoaDonChiTiet> listhdct = hoaDonChiTietService.findById(mahd);
             if (listhdct == null) listhdct = new ArrayList<>();
 
-            // ⭐ TÍNH TỔNG TIỀN HÀNG
+            // 3. Tính tổng tiền hàng
             BigDecimal tongTienHang = listhdct.stream()
                     .map(HoaDonChiTiet::getThanhTien)
                     .filter(Objects::nonNull)
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
+            System.out.println("💰 Tổng tiền hàng: " + tongTienHang);
 
-            // ⭐ TÍNH TIỀN GIẢM VOUCHER
+            // 4. Xử lý voucher - CHỈ KIỂM TRA, KHÔNG XÓA
             BigDecimal tienGiamVoucher = BigDecimal.ZERO;
             GiamGia voucher = hoaDon.getMaGiamGia();
+            boolean voucherHopLe = false;
+            String voucherMessage = "";
 
             if (voucher != null) {
-                // KIỂM TRA VOUCHER CÒN HỢP LỆ KHÔNG
-                boolean isValid = kiemTraVoucherHienTai(voucher, tongTienHang, hoaDon) == null;
+                String maKhachHang = hoaDon.getMaKhachHang() != null ?
+                        hoaDon.getMaKhachHang().getMaKH() : null;
+
+                System.out.println("🔍 Kiểm tra voucher: " + voucher.getMaGiamGia() + " - " + voucher.getTenGiamGia());
+                System.out.println("👤 Mã KH: " + maKhachHang);
+
+                // ⭐ CHỈ KIỂM TRA, KHÔNG XÓA
+                boolean isValid = giamGiaService.kiemTraVoucherHopLeChoThanhToan(
+                        voucher.getMaGiamGia(), maKhachHang);
+
                 if (isValid) {
-                    tienGiamVoucher = tinhMucGiamVoucher(voucher, tongTienHang);
+                    tienGiamVoucher = giamGiaService.tinhSoTienGiam(voucher, tongTienHang);
+                    voucherHopLe = true;
+                    voucherMessage = "Voucher hợp lệ";
+                    System.out.println("✅ Voucher hợp lệ, tiền giảm: " + tienGiamVoucher);
                 } else {
-                    // VOUCHER KHÔNG HỢP LỆ -> TỰ ĐỘNG BỎ
-                    hoaDon.setMaGiamGia(null);
-                    hoaDonService.save(hoaDon);
-                    voucher = null;
+                    voucherHopLe = false;
+                    voucherMessage = "Voucher không hợp lệ! (Sẽ được xử lý khi thanh toán hoặc áp dụng lại)";
+                    System.out.println("⚠️ Voucher không hợp lệ: " + voucher.getMaGiamGia());
+                    // ⭐ KHÔNG XÓA VOUCHER TẠI ĐÂY
+                    // Chỉ đánh dấu là không hợp lệ, không set null
                 }
+            } else {
+                System.out.println("ℹ️ Không có voucher đang áp dụng");
             }
 
-            // ⭐ TÍNH TỔNG TIỀN SAU VOUCHER
+            // 5. Tính tổng tiền sau voucher
             BigDecimal tongTien = tongTienHang.subtract(tienGiamVoucher);
 
-            // ⭐ CỘNG PHÍ SHIP NẾU LÀ ONLINE
-            if ("Online".equalsIgnoreCase(hoaDon.getLoaiBan())) {
-                BigDecimal ship = hoaDon.getTienShip() != null ? hoaDon.getTienShip() : BigDecimal.ZERO;
-                if (ship.compareTo(BigDecimal.ZERO) == 0) {
-                    ship = tinhPhiShipGHN(hoaDon);
-                    if (ship == null || ship.compareTo(BigDecimal.ZERO) <= 0) {
-                        ship = PHI_SHIP_MAC_DINH;
-                    }
-                    hoaDon.setTienShip(ship);
-                }
-                tongTien = tongTien.add(ship);
+            // 6. Xử lý phí ship (KHÔNG SET CỨNG 30k)
+            BigDecimal tienShip = hoaDon.getTienShip() != null ? hoaDon.getTienShip() : BigDecimal.ZERO;
+            System.out.println("🚚 Tiền ship trong DB: " + tienShip);
+
+            if ("Online".equalsIgnoreCase(hoaDon.getLoaiBan()) && tienShip.compareTo(BigDecimal.ZERO) > 0) {
+                tongTien = tongTien.add(tienShip);
+                System.out.println("📦 Đã cộng phí ship: " + tienShip);
+            } else if ("Online".equalsIgnoreCase(hoaDon.getLoaiBan())) {
+                System.out.println("📦 Chưa có phí ship (FREE SHIP hoặc chưa tính)");
             }
 
-            // ⭐ ĐẢM BẢO KHÔNG ÂM
+            // 7. Đảm bảo không âm
             if (tongTien.compareTo(BigDecimal.ZERO) < 0) {
                 tongTien = BigDecimal.ZERO;
             }
 
-            // ⭐ CẬP NHẬT VÀO HÓA ĐƠN
+            // 8. Cập nhật tổng tiền vào hóa đơn
             hoaDon.setTongTien(tongTien);
             hoaDonService.save(hoaDon);
 
-            // ⭐ TRẢ VỀ RESPONSE
+            System.out.println("💰 Tổng tiền sau cùng: " + tongTien);
+
+            // 9. Trả về response
             Map<String, Object> result = new HashMap<>();
             result.put("success", true);
+            result.put("loaiBan", hoaDon.getLoaiBan());
             result.put("tongTienHang", tongTienHang);
             result.put("tienGiamVoucher", tienGiamVoucher);
             result.put("tongTien", tongTien);
-            result.put("tienShip", hoaDon.getTienShip() != null ? hoaDon.getTienShip() : BigDecimal.ZERO);
+            result.put("tienShip", tienShip);
+            result.put("voucherHopLe", voucherHopLe);
+            result.put("voucherMessage", voucherMessage);
 
+            // Thông tin người nhận
+            result.put("tenNguoiNhan", hoaDon.getTenNguoiNhan() != null ? hoaDon.getTenNguoiNhan() : "");
+            result.put("sdtNguoiNhan", hoaDon.getSdtNguoiNhan() != null ? hoaDon.getSdtNguoiNhan() : "");
+            result.put("diaChiGiaoHang", hoaDon.getDiaChiGiaoHang() != null ? hoaDon.getDiaChiGiaoHang() : "");
+
+            // Thông tin voucher (nếu có)
             if (voucher != null) {
                 Map<String, Object> voucherInfo = new HashMap<>();
                 voucherInfo.put("maGiamGia", voucher.getMaGiamGia());
                 voucherInfo.put("tenGiamGia", voucher.getTenGiamGia());
                 voucherInfo.put("tienGiam", tienGiamVoucher);
+                voucherInfo.put("hopLe", voucherHopLe);
                 result.put("voucher", voucherInfo);
             }
 
+            System.out.println("=== END GET INVOICE TOTALS ===");
             return ResponseEntity.ok(result);
 
         } catch (Exception e) {
             e.printStackTrace();
+            System.out.println("❌ Lỗi: " + e.getMessage());
             return ResponseEntity.ok(Map.of(
                     "success", false,
                     "message", "Lỗi: " + e.getMessage()
@@ -5491,7 +5778,6 @@ public class BanHangController {
         }
     }
 
-    // Lấy thông tin giảm giá của voucher
     @GetMapping("/get-voucher-discount")
     @ResponseBody
     public ResponseEntity<?> getVoucherDiscount(@RequestParam String mahd) {
@@ -5610,7 +5896,6 @@ public class BanHangController {
         }
     }
 
-    // Kiểm tra voucher còn hợp lệ không
     @GetMapping("/check-voucher-valid")
     @ResponseBody
     public ResponseEntity<?> checkVoucherValid(
@@ -5813,16 +6098,11 @@ public class BanHangController {
         }
     }
 
-    /**
-     * Lấy danh sách sản phẩm để bán (có phân trang và lọc)
-     */
     @GetMapping("/get-san-pham-list")
     @ResponseBody
     public ResponseEntity<?> getSanPhamList() {
         try {
             System.out.println("📦 [API] getSanPhamList called");
-
-            // Lấy danh sách sản phẩm từ database (chỉ lấy hàng còn bán)
             List<SanPhamChiTiet> sanPhamList = sanPhamChiTietService.getallll();
 
             if (sanPhamList == null) {

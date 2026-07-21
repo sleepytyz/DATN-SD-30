@@ -8,13 +8,10 @@
     <link rel="stylesheet" th:href="@{/css/style.css}">
     <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
     <style>
-        /* Đảm bảo dropdown không bị che */
         .content-body {
             position: relative;
             z-index: 1;
         }
-
-        /* Đảm bảo card filter không bị overflow hidden */
         .card-body.bg-white.p-4 {
             overflow: visible !important;
         }
@@ -898,10 +895,7 @@
 
         <div class="content-body px-3 py-3">
 
-            <!-- Toast Container -->
             <div class="toast-container-custom" id="toastContainer"></div>
-
-            <!-- Filter Card -->
             <div class="card card-custom mb-4 shadow-sm border-0">
                 <div class="card-header-custom">
                     <h5 class="mb-0 d-flex align-items-center gap-2 py-1">
@@ -915,7 +909,7 @@
                         <div class="row g-3">
                             <div class="col-lg-2 col-md-4 col-sm-6">
                                 <label class="form-label">
-                                    <i class="bi bi-tag-fill text-danger me-1"></i>Thương hiệu
+                                    Thương hiệu
                                 </label>
                                 <select name="maTH" class="form-select select2-search" onchange="this.form.submit()">
                                     <option value="">-- Tất cả --</option>
@@ -943,7 +937,7 @@
 
                             <div class="col-lg-2 col-md-4 col-sm-6">
                                 <label class="form-label">
-                                    <i class="bi bi-grid-3x3-gap-fill text-danger me-1"></i>Danh mục
+                                    Danh mục
                                 </label>
                                 <select name="maDanhMuc" class="form-select select2-search" onchange="this.form.submit()">
                                     <option value="">-- Tất cả --</option>
@@ -957,7 +951,7 @@
 
                             <div class="col-lg-2 col-md-4 col-sm-6">
                                 <label class="form-label">
-                                    <i class="bi bi-circle-fill text-danger me-1"></i>Trạng thái
+                                   Trạng thái
                                 </label>
                                 <select name="tt" class="form-select select2-search" onchange="this.form.submit()">
                                     <option value="">-- Tất cả --</option>
@@ -967,7 +961,7 @@
                             </div>
                             <div class="col-lg-3 col-md-6 col-sm-12">
                                 <label class="form-label">
-                                    <i class="bi bi-search text-danger me-1"></i>Từ khóa
+                                     Từ khóa
                                 </label>
                                 <div class="search-wrapper">
                                     <div class="input-group">
@@ -982,7 +976,6 @@
                                             <i class="bi bi-search me-1"></i>Tìm
                                         </button>
                                     </div>
-                                    <!-- Dropdown gợi ý -->
                                     <div class="suggestions-dropdown" id="suggestionsDropdown">
                                         <div class="suggestion-loading" style="display: none;">
                                             <div class="spinner-border text-danger spinner-border-sm" role="status">
@@ -999,23 +992,7 @@
                 </div>
             </div>
 
-            <!-- Stats -->
-            <div class="stats-bar">
-                <div class="stats-item">
-                    <i class="bi bi-box-seam-fill text-danger"></i>
-                    Tổng sản phẩm: <span class="num" th:text="${totalItems}">0</span>
-                </div>
-                <div class="stats-item">
-                    <i class="bi bi-check-circle-fill text-success"></i>
-                    Đang bán: <span class="num" th:text="${totalActive}">0</span>
-                </div>
-                <div class="stats-item">
-                    <i class="bi bi-x-circle-fill text-danger"></i>
-                    Ngừng bán: <span class="num" th:text="${totalInactive}">0</span>
-                </div>
-            </div>
 
-            <!-- ===== TOOLBAR - NÚT CHỨC NĂNG ===== -->
             <div class="toolbar">
                 <div class="toolbar-left">
                     <a th:href="@{/sanpham/add-view}" class="btn-toolbar btn-add" title="Thêm sản phẩm mới">
@@ -1199,7 +1176,6 @@
     </div>
 </div>
 
-<!-- Edit Modal -->
 <div class="modal fade" id="editModal" tabindex="-1" th:classappend="${showModal} ? 'show d-block'" style="background: rgba(0,0,0,0.5);" th:if="${showModal}">
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <form th:action="@{/sanpham/update}" method="post" id="editForm">
@@ -1304,7 +1280,6 @@
     </div>
 </div>
 
-<!-- ===== MODAL CONFIRM CHUNG ===== -->
 <div class="modal fade" id="confirmActionModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg" style="border-radius: 20px; overflow: hidden;">
@@ -1344,7 +1319,6 @@
     </div>
 </div>
 
-<!-- Scripts -->
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>

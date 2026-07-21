@@ -16,10 +16,6 @@ import java.util.List;
 @Repository
 public interface GiamGiaRepository extends JpaRepository<GiamGia, String> {
 
-    @Query("SELECT g FROM GiamGia g ORDER BY g.ngayTao DESC")
-    List<GiamGia> findAllOrderByNgayTaoDesc();
-
-    // ===== FILTER WITH LOAI_AP_DUNG =====
     @Query(value = """
         SELECT * FROM GiamGia 
         WHERE (:keyword IS NULL OR :keyword = '' OR TenChuongTrinh LIKE %:keyword% OR CAST(MaGiamGia AS VARCHAR(30)) LIKE %:keyword%)
@@ -48,19 +44,9 @@ public interface GiamGiaRepository extends JpaRepository<GiamGia, String> {
             Pageable pageable
     );
 
-    // ⭐ Lấy TẤT CẢ voucher (không filter gì cả) - Dùng cho admin
     @Query(value = "SELECT * FROM GiamGia ORDER BY NgayTao DESC", nativeQuery = true)
     List<GiamGia> findAllVouchers();
 
-    // ⭐ Lấy voucher đang hoạt động (TrangThai = 'Hoạt động')
-    @Query(value = "SELECT * FROM GiamGia WHERE TrangThai = N'Hoạt động' ORDER BY NgayTao DESC", nativeQuery = true)
-    List<GiamGia> findActiveVouchers();
-
-    // ⭐ Lấy voucher đang hoạt động và còn số lượng (hoặc vô hạn)
-    @Query(value = "SELECT * FROM GiamGia WHERE TrangThai = N'Hoạt động' AND (IsVoHan = 1 OR SoLuong > 0) ORDER BY NgayTao DESC", nativeQuery = true)
-    List<GiamGia> findAvailableVouchers();
-
-    // ⭐ Lấy voucher đang hoạt động, còn số lượng, và còn hạn
     @Query(value = """
         SELECT * FROM GiamGia 
         WHERE TrangThai = N'Hoạt động' 
@@ -71,7 +57,6 @@ public interface GiamGiaRepository extends JpaRepository<GiamGia, String> {
     """, nativeQuery = true)
     List<GiamGia> findVoucherDangHoatDong();
 
-    // ⭐ GIỮ LẠI: Lấy voucher cho khách hàng (công khai + cá nhân)
     @Query(value = "SELECT * FROM GiamGia WHERE TrangThai = N'Hoạt động' AND (IsVoHan = 1 OR SoLuong > 0) ORDER BY NgayTao DESC", nativeQuery = true)
     List<GiamGia> findSoLuongVoucher();
 
@@ -79,11 +64,6 @@ public interface GiamGiaRepository extends JpaRepository<GiamGia, String> {
     @Transactional
     @Query("UPDATE GiamGia g SET g.soLuong = g.soLuong - 1 WHERE g.maGiamGia = :id AND g.soLuong > 0")
     int giamSoLuongVoucher(@Param("id") String id);
-
-    @Modifying
-    @Transactional
-    @Query(value = "update GiamGia set TrangThai = N'Ngừng hoạt động' where MaGiamGia = ?", nativeQuery = true)
-    void updateGiamGiaaa(String id);
 
     @Query(value = "select * from GiamGia where LoaiGiamGia = ?", nativeQuery = true)
     List<GiamGia> getGiamGia(String loaiGia);
@@ -96,8 +76,6 @@ public interface GiamGiaRepository extends JpaRepository<GiamGia, String> {
 
     @Query(value = "select * from GiamGia where NgayBatDau > ? and NgayKetThuc < ?", nativeQuery = true)
     List<GiamGia> timkiemngay(LocalDateTime ngaybd, LocalDateTime ngayketthuc);
-
-    boolean existsByTenGiamGia(String tenChuongTrinh);
 
     java.util.Optional<GiamGia> findByTenGiamGiaIgnoreCase(String tenGiamGia);
 
@@ -137,4 +115,10 @@ public interface GiamGiaRepository extends JpaRepository<GiamGia, String> {
     @Transactional
     @Query(value = "UPDATE GiamGia SET NgayBatDau = GETDATE(), TrangThai = N'Hoạt động' WHERE MaGiamGia = :id", nativeQuery = true)
     void activateVoucher(@Param("id") String id);
+
+    @Query("SELECT gg FROM GiamGia gg WHERE " +
+            "LOWER(gg.maGiamGia) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+            "LOWER(gg.tenGiamGia) LIKE LOWER(CONCAT('%', :keyword, '%'))")
+    List<GiamGia> findTop10ByMaGiamGiaContainingOrTenGiamGiaContaining(
+            @Param("keyword") String keyword, Pageable pageable);
 }

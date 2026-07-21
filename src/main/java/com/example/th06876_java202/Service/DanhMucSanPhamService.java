@@ -32,13 +32,6 @@ public class DanhMucSanPhamService {
         return danhMucSanPhamRepository.findById(id);
     }
 
-    public void updatett(String id) {
-        danhMucSanPhamRepository.updateTrangThai(id);
-    }
-
-    /**
-     * Tạo mã danh mục tự động: DM + 4 số ngẫu nhiên
-     */
     public String generateMaDanhMuc() {
         String code;
         boolean exists;
@@ -50,9 +43,6 @@ public class DanhMucSanPhamService {
         return code;
     }
 
-    /**
-     * Chuẩn hóa tên: loại bỏ khoảng trắng thừa, viết hoa chữ cái đầu
-     */
     public String normalizeTenDanhMuc(String ten) {
         if (ten == null) return "";
         ten = ten.trim();
@@ -69,9 +59,6 @@ public class DanhMucSanPhamService {
         return result.toString().trim();
     }
 
-    /**
-     * Chuẩn hóa tên để so sánh
-     */
     private String normalizeForCompare(String ten) {
         if (ten == null) return "";
         ten = ten.trim();
@@ -79,9 +66,6 @@ public class DanhMucSanPhamService {
         return ten;
     }
 
-    /**
-     * Kiểm tra tên đã tồn tại
-     */
     public boolean existsByTenDanhMuc(String tenDanhMuc) {
         if (tenDanhMuc == null) return false;
 
@@ -108,18 +92,10 @@ public class DanhMucSanPhamService {
     }
 
     public Page<DanhMucSanPham> getallpage(Pageable pageable) {
-        return danhMucSanPhamRepository.findAllByOrderByNgayTaoDesc(pageable);
+        return danhMucSanPhamRepository.findAll(pageable);
     }
 
-    public boolean ktratenIgnoreCase(String ten) {
-        return existsByTenDanhMuc(ten);
-    }
-
-    // ===== THÊM CÁC METHOD MỚI =====
-
-    /**
-     * Tìm kiếm và lọc kết hợp từ khóa và trạng thái
-     */
+    // SỬA: KHÔNG dùng Sort ở đây, để Controller xử lý Sort
     public Page<DanhMucSanPham> searchAndFilter(String keyword, Boolean trangThai, Pageable pageable) {
         if (keyword != null && !keyword.isEmpty() && trangThai != null) {
             return danhMucSanPhamRepository.findByMaDanhMucContainingOrTenDanhMucContainingAndTrangThai(
@@ -132,13 +108,10 @@ public class DanhMucSanPhamService {
         } else if (trangThai != null) {
             return danhMucSanPhamRepository.findByTrangThai(trangThai, pageable);
         } else {
-            return danhMucSanPhamRepository.findAllByOrderByNgayTaoDesc(pageable);
+            return danhMucSanPhamRepository.findAll(pageable);
         }
     }
 
-    /**
-     * Gợi ý tìm kiếm - lấy tối đa 20 kết quả
-     */
     public List<DanhMucSanPham> searchSuggestions(String keyword) {
         if (keyword == null || keyword.trim().isEmpty()) {
             return List.of();
@@ -149,16 +122,10 @@ public class DanhMucSanPhamService {
         );
     }
 
-    /**
-     * Đếm số lượng theo trạng thái
-     */
     public long countByTrangThai(boolean trangThai) {
         return danhMucSanPhamRepository.countByTrangThai(trangThai);
     }
 
-    /**
-     * Tìm tất cả theo từ khóa và trạng thái (không phân trang) - Dùng cho export Excel
-     */
     public List<DanhMucSanPham> searchAll(String keyword, Boolean trangThai) {
         if (keyword != null && !keyword.isEmpty() && trangThai != null) {
             return danhMucSanPhamRepository.findByMaDanhMucContainingOrTenDanhMucContainingAndTrangThai(
@@ -171,7 +138,7 @@ public class DanhMucSanPhamService {
         } else if (trangThai != null) {
             return danhMucSanPhamRepository.findByTrangThai(trangThai);
         } else {
-            return danhMucSanPhamRepository.findAll();
+            return danhMucSanPhamRepository.findAllByOrderByNgayTaoDesc();
         }
     }
 }

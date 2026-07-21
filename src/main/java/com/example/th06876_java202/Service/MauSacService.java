@@ -2,6 +2,7 @@ package com.example.th06876_java202.Service;
 
 import com.example.th06876_java202.Entity.MauSac;
 import com.example.th06876_java202.Repository.MauSacRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -13,12 +14,10 @@ import java.util.Random;
 @Service
 public class MauSacService {
 
-    private final MauSacRepository mauSacRepository;
-    private final Random random = new Random();
+    @Autowired
+    private MauSacRepository mauSacRepository;
 
-    public MauSacService(MauSacRepository mauSacRepository) {
-        this.mauSacRepository = mauSacRepository;
-    }
+    private final Random random = new Random();
 
     public List<MauSac> findAll() {
         return mauSacRepository.findAll();
@@ -32,12 +31,11 @@ public class MauSacService {
         return mauSacRepository.findById(id);
     }
 
-
     public String generateMaMauSac() {
         String code;
         boolean exists;
         do {
-            int randomNumber = 1000 + random.nextInt(9000); // Tạo số từ 1000-9999
+            int randomNumber = 1000 + random.nextInt(9000);
             code = "MS" + randomNumber;
             exists = mauSacRepository.existsById(code);
         } while (exists);
@@ -46,11 +44,8 @@ public class MauSacService {
 
     public String normalizeTenMauSac(String ten) {
         if (ten == null) return "";
-        // 1. Xóa khoảng trắng đầu và cuối
         ten = ten.trim();
-        // 2. Giữa các từ chỉ 1 khoảng trắng
         ten = ten.replaceAll("\\s+", " ");
-        // 3. Viết hoa chữ cái đầu mỗi từ
         String[] words = ten.split(" ");
         StringBuilder result = new StringBuilder();
         for (String word : words) {
@@ -96,6 +91,57 @@ public class MauSacService {
     }
 
     public Page<MauSac> getallpage(Pageable pageable) {
-        return mauSacRepository.findAllByOrderByNgayTaoDesc(pageable);
+        return mauSacRepository.findAll(pageable);
+    }
+
+    public Page<MauSac> searchAndFilter(String keyword, Boolean trangThai, Pageable pageable) {
+        try {
+            if (keyword != null && !keyword.isEmpty() && trangThai != null) {
+                return mauSacRepository.findByMaMauSacContainingOrTenMauSacContainingAndTrangThai(
+                        keyword, keyword, trangThai, pageable
+                );
+            } else if (keyword != null && !keyword.isEmpty()) {
+                return mauSacRepository.findByMaMauSacContainingOrTenMauSacContaining(
+                        keyword, keyword, pageable
+                );
+            } else if (trangThai != null) {
+                return mauSacRepository.findByTrangThai(trangThai, pageable);
+            } else {
+                return mauSacRepository.findAll(pageable);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+            return mauSacRepository.findAll(pageable);
+        }
+    }
+
+    public List<MauSac> searchSuggestions(String keyword) {
+        if (keyword == null || keyword.trim().isEmpty()) {
+            return List.of();
+        }
+        String searchTerm = keyword.trim();
+        return mauSacRepository.findTop20ByMaMauSacContainingOrTenMauSacContainingOrderByTenMauSacAsc(
+                searchTerm, searchTerm
+        );
+    }
+
+    public long countByTrangThai(boolean trangThai) {
+        return mauSacRepository.countByTrangThai(trangThai);
+    }
+
+    public List<MauSac> searchAll(String keyword, Boolean trangThai) {
+        if (keyword != null && !keyword.isEmpty() && trangThai != null) {
+            return mauSacRepository.findByMaMauSacContainingOrTenMauSacContainingAndTrangThai(
+                    keyword, keyword, trangThai
+            );
+        } else if (keyword != null && !keyword.isEmpty()) {
+            return mauSacRepository.findByMaMauSacContainingOrTenMauSacContaining(
+                    keyword, keyword
+            );
+        } else if (trangThai != null) {
+            return mauSacRepository.findByTrangThai(trangThai);
+        } else {
+            return mauSacRepository.findAll();
+        }
     }
 }

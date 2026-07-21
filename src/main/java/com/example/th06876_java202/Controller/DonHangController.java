@@ -33,12 +33,8 @@ public class DonHangController {
 
     private static final int PAGE_SIZE = 5;
 
-    // ===== DANH SÁCH TRẠNG THÁI ĐƯỢC HIỂN THỊ =====
     private static final List<String> ACTIVE_STATUSES = Arrays.asList("Chờ xác nhận", "Đã xác nhận", "Đang giao");
 
-    // =============================================
-    // DANH SÁCH ĐƠN HÀNG - CHỈ HIỂN THỊ 3 TRẠNG THÁI: Chờ xác nhận, Đã xác nhận, Đang giao
-    // =============================================
     @GetMapping("/index")
     public String index(
             @PageableDefault(size = PAGE_SIZE, sort = "ngayTao", direction = Sort.Direction.DESC) Pageable pageable,
