@@ -310,12 +310,20 @@ public class ThanhToanController {
                     "VNPay xác nhận thanh toán THÀNH CÔNG (GD " + p.getOrDefault("vnp_TransactionNo", "-")
                     + ") — đơn hàng đã chuyển sang ĐÃ XÁC NHẬN và sẽ sớm được giao.");
         } catch (DatHangException ex) {
-            // Hết hàng đúng lúc thanh toán (khách khác đã mua hết) -> HUỶ đơn + báo lỗi rõ ràng
-            donHangOnlineService.huyDonHetHangSauThanhToan(hoaDon);
-            ra.addFlashAttribute("loiThanhToan",
-                    "ĐẶT HÀNG KHÔNG THÀNH CÔNG: " + ex.getMessage()
-                    + " Sản phẩm đã được khách khác mua hết trong lúc bạn thanh toán nên đơn đã bị HUỶ. "
-                    + "(Môi trường sandbox không trừ tiền thật; ở môi trường thật, giao dịch VNPay này sẽ được hoàn tiền.)");
+            // Phân biệt 2 tình huống nhờ đọc lại trạng thái MỚI NHẤT:
+            //  - Request song song (IPN) vừa xác nhận xong -> coi là thành công (idempotent).
+            //  - Hết hàng thật (đơn khác đã lấy hết tồn) -> HUỶ đơn + báo lỗi rõ ràng.
+            HoaDon kiemTraLai = hoaDonService.findById(maHoaDon);
+            String ttMoi = kiemTraLai != null ? kiemTraLai.getTrangThai() : null;
+            if (ttMoi != null && !"Chờ thanh toán".equals(ttMoi) && !"Đã huỷ".equals(ttMoi)) {
+                ra.addFlashAttribute("thongBaoThanhToan", "Đơn hàng đã được xác nhận thanh toán.");
+            } else {
+                donHangOnlineService.huyDonHetHangSauThanhToan(kiemTraLai != null ? kiemTraLai : hoaDon);
+                ra.addFlashAttribute("loiThanhToan",
+                        "ĐẶT HÀNG KHÔNG THÀNH CÔNG: " + ex.getMessage()
+                        + " Sản phẩm đã được khách khác mua hết trong lúc bạn thanh toán nên đơn đã bị HUỶ. "
+                        + "(Môi trường sandbox không trừ tiền thật; ở môi trường thật, giao dịch VNPay này sẽ được hoàn tiền.)");
+            }
         }
         return ve;
     }
@@ -346,7 +354,12 @@ public class ThanhToanController {
         try {
             donHangOnlineService.thanhToanOnlineThanhCong(hoaDon);
         } catch (DatHangException ex) {
-            donHangOnlineService.huyDonHetHangSauThanhToan(hoaDon);
+            HoaDon kiemTraLai = hoaDonService.findById(maHoaDon);
+            String ttMoi = kiemTraLai != null ? kiemTraLai.getTrangThai() : null;
+            if (ttMoi != null && !"Chờ thanh toán".equals(ttMoi) && !"Đã huỷ".equals(ttMoi)) {
+                return java.util.Map.of("RspCode", "02", "Message", "Order already confirmed");
+            }
+            donHangOnlineService.huyDonHetHangSauThanhToan(kiemTraLai != null ? kiemTraLai : hoaDon);
         }
         return java.util.Map.of("RspCode", "00", "Message", "Confirm success");
     }

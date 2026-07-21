@@ -5,10 +5,17 @@
 <header th:replace="~{fragments/client-layout :: header}"></header>
 
 <!-- ============ HERO ============ -->
-<section class="fs-hero fs-hero-dong">
-    <span class="fs-hero-wm" aria-hidden="true">FS</span>
+<section class="fs-hero fs-hero-full" id="fsHeroCarousel" aria-label="Ảnh quảng cáo sản phẩm">
+    <!-- Ảnh nền phủ trọn khối — kéo ngang / tự chuyển / đè giữ để tạm dừng -->
+    <div class="fs-hc-track" id="fsHcTrack">
+        <div class="fs-hc-slide"><img th:src="@{/storefront/img/hero/hero-1.png}" alt="FS Shoes — Bộ sưu tập 2026"></div>
+        <div class="fs-hc-slide"><img th:src="@{/storefront/img/hero/hero-2.png}" alt="FS Shoes — Flash Sale giảm đến 50%"></div>
+        <div class="fs-hc-slide"><img th:src="@{/storefront/img/hero/hero-3.png}" alt="FS Shoes — Freeship đơn từ 500K"></div>
+    </div>
+    <div class="fs-hero-lop" aria-hidden="true"></div>
+
     <div class="fs-container fs-hero-inner">
-        <div>
+        <div class="fs-hero-noidung">
             <span class="fs-hero-kicker"><i class="bi bi-stars"></i> Bộ sưu tập 2026 đã có mặt</span>
             <h1>Bứt phá mọi bước chạy cùng <em>FS Shoes</em></h1>
             <p>Giày thể thao nam chính hãng từ các thương hiệu hàng đầu.
@@ -26,19 +33,11 @@
                 <div><b>24h</b><span>Xác nhận đơn</span></div>
             </div>
         </div>
-        <div class="fs-hero-art">
-            <div class="fs-hero-carousel" id="fsHeroCarousel" aria-label="Ảnh quảng cáo sản phẩm">
-                <div class="fs-hc-track" id="fsHcTrack">
-                    <div class="fs-hc-slide"><img th:src="@{/storefront/img/hero/hero-1.png}" alt="FS Shoes — Bộ sưu tập 2026"></div>
-                    <div class="fs-hc-slide"><img th:src="@{/storefront/img/hero/hero-2.png}" alt="FS Shoes — Flash Sale giảm đến 50%"></div>
-                    <div class="fs-hc-slide"><img th:src="@{/storefront/img/hero/hero-3.png}" alt="FS Shoes — Freeship đơn từ 500K"></div>
-                </div>
-                <div class="fs-hc-dots" id="fsHcDots"></div>
-            </div>
-            <div class="fs-hero-chip c1"><i class="bi bi-truck"></i> Freeship đơn từ 500K</div>
-            <div class="fs-hero-chip c2"><i class="bi bi-qr-code-scan"></i> Thanh toán VietQR</div>
-        </div>
     </div>
+
+    <button type="button" class="fs-hc-arrow prev" id="fsHcPrev" aria-label="Ảnh trước"><i class="bi bi-chevron-left"></i></button>
+    <button type="button" class="fs-hc-arrow next" id="fsHcNext" aria-label="Ảnh sau"><i class="bi bi-chevron-right"></i></button>
+    <div class="fs-hc-dots" id="fsHcDots"></div>
 </section>
 
 
@@ -332,6 +331,10 @@
             d.addEventListener('click', function () { toi(+this.dataset.i); henLai(); });
             khungDots.appendChild(d);
         }
+        var nutTruoc = document.getElementById('fsHcPrev');
+        var nutSau = document.getElementById('fsHcNext');
+        if (nutTruoc) nutTruoc.addEventListener('click', function () { toi(idx - 1); henLai(); });
+        if (nutSau) nutSau.addEventListener('click', function () { toi(idx + 1); henLai(); });
         function ve() {
             track.style.transform = 'translateX(' + (-idx * 100) + '%)';
             [].forEach.call(khungDots.children, function (d, i) {

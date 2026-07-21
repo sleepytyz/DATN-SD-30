@@ -52,6 +52,11 @@ public class SanPhamChiTiet {
     @Column(name = "SoLuongTon")
     private Integer soLuongTon;
 
+    /** Số đang được GIỮ CHỖ bởi các đơn online chờ xử lý (Chờ thanh toán/Chờ xác nhận).
+     *  Khả dụng để bán = soLuongTon - soLuongDangGiu. */
+    @Column(name = "SoLuongDangGiu")
+    private Integer soLuongDangGiu;
+
     @Column(name = "NgayTao")
     private LocalDateTime ngayTao;
 

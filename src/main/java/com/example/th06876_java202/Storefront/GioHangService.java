@@ -21,6 +21,13 @@ import java.util.Map;
 @Transactional(readOnly = true)
 public class GioHangService {
 
+    /** Khả dụng để bán = tồn thật - đang giữ chỗ bởi đơn chờ xử lý (không âm). */
+    private static int khaDung(SanPhamChiTiet s) {
+        int ton = s.getSoLuongTon() != null ? s.getSoLuongTon() : 0;
+        int giu = s.getSoLuongDangGiu() != null ? s.getSoLuongDangGiu() : 0;
+        return Math.max(0, ton - giu);
+    }
+
     /** Đơn từ 500.000đ (sau voucher) được miễn phí vận chuyển. */
     public static final BigDecimal NGUONG_FREESHIP = BigDecimal.valueOf(500_000);
     public static final BigDecimal PHI_SHIP_MAC_DINH = BigDecimal.valueOf(30_000);
@@ -38,13 +45,13 @@ public class GioHangService {
         if (spct == null) return "Sản phẩm không tồn tại.";
         String tt = spct.getTrangThai();
         if ("Ngừng bán".equals(tt) || "Ngừng kinh doanh".equals(tt)) return "Sản phẩm này đã ngừng kinh doanh.";
-        if (spct.getSoLuongTon() == null || spct.getSoLuongTon() <= 0) return "Sản phẩm đã hết hàng.";
+        if (khaDung(spct) <= 0) return "Sản phẩm đã hết hàng.";
 
         int daCo = gioHang.getDanhSach().containsKey(maSPCT)
                 ? gioHang.getDanhSach().get(maSPCT).getSoLuong() : 0;
         int soLuongMong = Math.min(soLuong, SO_LUONG_TOI_DA_MOI_LAN);
-        if (daCo + soLuongMong > spct.getSoLuongTon()) {
-            int conLai = spct.getSoLuongTon() - daCo;
+        if (daCo + soLuongMong > khaDung(spct)) {
+            int conLai = khaDung(spct) - daCo;
             if (conLai <= 0) return "Bạn đã thêm tối đa số lượng còn lại của sản phẩm này vào giỏ.";
             gioHang.themSanPham(maSPCT, conLai);
             return "Chỉ còn " + conLai + " sản phẩm, đã thêm tối đa có thể vào giỏ hàng.";
@@ -64,7 +71,7 @@ public class GioHangService {
             gioHang.xoaSanPham(maSPCT);
             return "Sản phẩm không còn tồn tại, đã xoá khỏi giỏ hàng.";
         }
-        int soLuongTon = spct.getSoLuongTon() != null ? spct.getSoLuongTon() : 0;
+        int soLuongTon = khaDung(spct);   // KHẢ DỤNG = tồn thật - đang giữ chỗ
         if (soLuong > soLuongTon) {
             gioHang.capNhatSoLuong(maSPCT, soLuongTon);
             return soLuongTon == 0 ? "Sản phẩm đã hết hàng." : "Chỉ còn " + soLuongTon + " sản phẩm trong kho.";
@@ -96,7 +103,7 @@ public class GioHangService {
                 continue;
             }
 
-            int soLuongTon = spct.getSoLuongTon() != null ? spct.getSoLuongTon() : 0;
+            int soLuongTon = khaDung(spct);   // KHẢ DỤNG = tồn thật - đang giữ chỗ
             int soLuongTinh = Math.min(soLuongTrongGio, soLuongTon);
             if (soLuongTinh != soLuongTrongGio) {
                 gioHang.capNhatSoLuong(maSPCT, soLuongTinh);

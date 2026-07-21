@@ -176,4 +176,11 @@ public interface HoaDonRepo extends JpaRepository<HoaDon, String> {
     List<HoaDon> findByTrangThaiAndLoaiBan(String trangThai, String loaiBan);
 
     Page<HoaDon> findByMaKhachHang_MaKHOrderByMaHoaDonDesc(String maKH, Pageable pageable);
+
+    /** KHOÁ DÒNG ĐƠN (PESSIMISTIC_WRITE): chặn 2 request xử lý cùng MỘT đơn song song
+     *  (vd VNPay Return + webhook IPN tới cùng lúc, hay bấm nút 2 lần ở 2 tab). */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("SELECT h FROM HoaDon h WHERE h.maHoaDon = :ma")
+    java.util.Optional<HoaDon> khoaDonDeXuLy(
+            @org.springframework.data.repository.query.Param("ma") String ma);
 }
