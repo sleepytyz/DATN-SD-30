@@ -18,6 +18,17 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+
+/**
+ * Xử lý đặt hàng online — TRÁI TIM của kết nối Website bán hàng ⇄ Quản lý bán hàng:
+ *  1. Kiểm tra lại tồn kho & giá tại đúng thời điểm đặt (khoá dòng biến thể bằng
+ *     PESSIMISTIC_WRITE để 2 khách đặt cùng lúc không thể bán vượt tồn).
+ *  2. Tạo HoaDon (LoaiBan = "Online"; COD -> "Chờ xác nhận", Chuyển khoản -> "Chờ thanh toán").
+ *     KHÔNG trừ tồn kho ở bước này — chỉ trừ khi Quản lý bấm "Xác nhận" (xacNhanDonTruTonKho).
+ *  3. Phát thông báo THỜI GIAN THỰC (sau khi commit) để màn Quản lý đơn hàng nhận
+ *     "hoá đơn chờ xác nhận" ngay lập tức kèm số lượng, tổng tiền; đồng thời cảnh báo
+ *     tồn kho và cập nhật bảng trạng thái module.
+ */
 @Service
 @RequiredArgsConstructor
 public class DonHangOnlineService {
@@ -31,8 +42,8 @@ public class DonHangOnlineService {
     private final ThongBaoRealtimeService thongBaoRealtimeService;
     private final TrangThaiModuleService trangThaiModuleService;
 
-    @Transactional
-    public int khaDung(SanPhamChiTiet s) {
+    /** Khả dụng để bán = tồn thật - đang giữ chỗ (không âm). */
+    private static int khaDung(SanPhamChiTiet s) {
         int ton = s.getSoLuongTon() != null ? s.getSoLuongTon() : 0;
         int giu = s.getSoLuongDangGiu() != null ? s.getSoLuongDangGiu() : 0;
         return Math.max(0, ton - giu);
@@ -52,11 +63,15 @@ public class DonHangOnlineService {
         List<HoaDonChiTiet> dsChiTiet = new ArrayList<>();
         List<SanPhamChiTiet> dsCanLuuLaiTon = new ArrayList<>();
         BigDecimal tongTienHang = BigDecimal.ZERO;
+
+        // Bản sao để tránh ConcurrentModification khi đọc qua session bean
         Map<String, GioHangItem> banSao = new LinkedHashMap<>(gioHang.getDanhSach());
 
         for (Map.Entry<String, GioHangItem> entry : banSao.entrySet()) {
             String maSPCT = entry.getKey();
             int soLuong = entry.getValue().getSoLuong();
+
+            // KHOÁ dòng biến thể tới khi giao dịch kết thúc — chống 2 đơn cùng lúc bán vượt tồn
             SanPhamChiTiet spct = sanPhamChiTietRepository.khoaBienTheDeDatHang(maSPCT)
                     .orElseThrow(() -> new DatHangException(
                             "Một sản phẩm trong giỏ hàng không còn tồn tại, vui lòng kiểm tra lại giỏ hàng."));
@@ -70,6 +85,7 @@ public class DonHangOnlineService {
             int dangGiu = spct.getSoLuongDangGiu() != null ? spct.getSoLuongDangGiu() : 0;
             int soKhaDung = khaDung(spct);
             if (soKhaDung < soLuong) {
+                // Khách khác đã ĐẶT TRƯỚC (giữ chỗ) hoặc tồn không đủ -> chặn NGAY LÚC ĐẶT
                 throw new DatHangException("Rất tiếc, sản phẩm \"" + tenSp + "\" hiện chỉ còn "
                         + soKhaDung + " sản phẩm có thể đặt"
                         + (dangGiu > 0 ? " (một phần tồn kho đang được khách khác giữ chỗ)" : "")
@@ -265,6 +281,11 @@ public class DonHangOnlineService {
         return hoaDon;
     }
 
+    /**
+     * KHÁCH BÁO ĐÃ CHUYỂN KHOẢN (đơn VietQR): Chờ thanh toán -> Chờ xác nhận.
+     * CHƯA trừ kho, CHƯA coi là đã thanh toán chắc chắn — chỉ ghi thời điểm khách báo
+     * và đưa đơn vào hàng đợi để QUẦY ĐỐI SOÁT sao kê; quầy bấm Xác nhận mới trừ kho.
+     */
     @Transactional
     public HoaDon khachXacNhanChuyenKhoan(HoaDon hoaDon, KhachHang khach) {
         if (hoaDon == null || khach == null || hoaDon.getMaKhachHang() == null
@@ -284,6 +305,11 @@ public class DonHangOnlineService {
         return hoaDon;
     }
 
+    /**
+     * CỔNG THANH TOÁN (VNPay...) BÁO THÀNH CÔNG — chữ ký đã được kiểm ở tầng gọi.
+     * Chờ thanh toán -> Đã xác nhận + TRỪ TỒN KHO. Thiếu hàng -> ném DatHangException
+     * để tầng gọi chuyển đơn sang hàng đợi quầy xử lý (ghiNhanChuyenKhoanChoXuLy).
+     */
     @Transactional
     public HoaDon thanhToanOnlineThanhCong(HoaDon hoaDon) {
         if (hoaDon == null) {
@@ -299,6 +325,11 @@ public class DonHangOnlineService {
         return xacNhanDonTruTonKho(donKhoa);
     }
 
+    /**
+     * GHI NHẬN KHÁCH BÁO ĐÃ CHUYỂN KHOẢN: lưu thời điểm báo và chuyển đơn sang
+     * "Chờ xác nhận" (CHƯA trừ kho) để quầy đối soát sao kê rồi mới duyệt.
+     * Idempotent: khoá dòng đơn — bấm trùng/chạy song song chỉ ghi nhận MỘT lần.
+     */
     @Transactional
     public void ghiNhanChuyenKhoanChoXuLy(HoaDon hoaDon) {
         if (hoaDon == null) return;
@@ -311,13 +342,21 @@ public class DonHangOnlineService {
         trangThaiModuleService.phatNgay();
     }
 
+    /**
+     * THANH TOÁN CỔNG THÀNH CÔNG NHƯNG HẾT HÀNG (2 khách cùng thanh toán lượng tồn cuối):
+     * người thanh toán SAU không thể được xác nhận — đơn bị HUỶ ngay, khách nhận thông
+     * báo lỗi rõ ràng (môi trường thật sẽ hoàn tiền giao dịch). Voucher được hoàn lượt;
+     * tồn kho KHÔNG hoàn vì đơn này chưa từng trừ.
+     */
     @Transactional
     public void huyDonHetHangSauThanhToan(HoaDon hoaDon) {
         if (hoaDon == null) return;
+        // Khoá dòng đơn + đọc trạng thái mới nhất: nếu một request song song VỪA xác
+        // nhận thành công đơn này thì tuyệt đối không huỷ đè.
         hoaDon = hoaDonRepo.khoaDonDeXuLy(hoaDon.getMaHoaDon()).orElse(null);
         if (hoaDon == null || !"Chờ thanh toán".equals(hoaDon.getTrangThai())) return;
         hoaDon.setNgayThanhToan(java.time.LocalDateTime.now());
-        hoanTonKhoVaVoucher(hoaDon);
+        hoanTonKhoVaVoucher(hoaDon);   // trạng thái đang "Chờ thanh toán" -> chỉ hoàn voucher
         hoaDon.setTrangThai("Đã huỷ");
         hoaDonRepo.save(hoaDon);
         thongBaoRealtimeService.trangThaiDonThayDoi(hoaDon, "Chờ thanh toán",
@@ -325,6 +364,10 @@ public class DonHangOnlineService {
         trangThaiModuleService.phatNgay();
     }
 
+    /**
+     * Khách tự huỷ đơn khi đơn còn ở trạng thái "Chờ xác nhận" (chưa được nhân viên xử lý).
+     * Hoàn lại voucher (và tồn kho nếu đơn đã được xác nhận), đồng thời báo realtime cho Quản lý.
+     */
     @Transactional
     public void khachHuyDon(HoaDon hoaDon) {
         String ttKhach = hoaDon != null ? hoaDon.getTrangThai() : null;
@@ -343,6 +386,11 @@ public class DonHangOnlineService {
         trangThaiModuleService.phatNgay();
     }
 
+    /**
+     * Nhân viên/Quản lý huỷ đơn online khi đơn CHƯA giao xong
+     * (Chờ xác nhận / Đã xác nhận / Đang giao). Hoàn lại tồn kho và voucher đã trừ.
+     * Không cho huỷ đơn đã ở trạng thái kết thúc (Đã giao / Đã huỷ / Đã trả hàng).
+     */
     @Transactional
     public void huyDonAdmin(HoaDon hoaDon) {
         if (hoaDon == null) {
@@ -364,6 +412,12 @@ public class DonHangOnlineService {
         trangThaiModuleService.phatNgay();
     }
 
+    /**
+     * Hoàn voucher của một đơn sắp huỷ, và hoàn TỒN KHO **chỉ khi** tồn đã thực sự bị trừ.
+     * Tồn kho chỉ bị trừ sau khi đơn được Quản lý xác nhận, nên:
+     *   - Đơn còn "Chờ xác nhận"  -> CHƯA trừ tồn -> KHÔNG hoàn (tránh cộng khống tồn kho).
+     *   - Đơn "Đã xác nhận"/"Đang giao" -> ĐÃ trừ tồn -> hoàn lại.
+     */
     private void hoanTonKhoVaVoucher(HoaDon hoaDon) {
         String ttTruocHuy = hoaDon.getTrangThai();
         boolean daTruTon = !"Chờ xác nhận".equals(ttTruocHuy) && !"Chờ thanh toán".equals(ttTruocHuy);
