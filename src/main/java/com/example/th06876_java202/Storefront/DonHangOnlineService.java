@@ -52,15 +52,11 @@ public class DonHangOnlineService {
         List<HoaDonChiTiet> dsChiTiet = new ArrayList<>();
         List<SanPhamChiTiet> dsCanLuuLaiTon = new ArrayList<>();
         BigDecimal tongTienHang = BigDecimal.ZERO;
-
-        // Bản sao để tránh ConcurrentModification khi đọc qua session bean
         Map<String, GioHangItem> banSao = new LinkedHashMap<>(gioHang.getDanhSach());
 
         for (Map.Entry<String, GioHangItem> entry : banSao.entrySet()) {
             String maSPCT = entry.getKey();
             int soLuong = entry.getValue().getSoLuong();
-
-            // KHOÁ dòng biến thể tới khi giao dịch kết thúc — chống 2 đơn cùng lúc bán vượt tồn
             SanPhamChiTiet spct = sanPhamChiTietRepository.khoaBienTheDeDatHang(maSPCT)
                     .orElseThrow(() -> new DatHangException(
                             "Một sản phẩm trong giỏ hàng không còn tồn tại, vui lòng kiểm tra lại giỏ hàng."));
@@ -74,7 +70,6 @@ public class DonHangOnlineService {
             int dangGiu = spct.getSoLuongDangGiu() != null ? spct.getSoLuongDangGiu() : 0;
             int soKhaDung = khaDung(spct);
             if (soKhaDung < soLuong) {
-                // Khách khác đã ĐẶT TRƯỚC (giữ chỗ) hoặc tồn không đủ -> chặn NGAY LÚC ĐẶT
                 throw new DatHangException("Rất tiếc, sản phẩm \"" + tenSp + "\" hiện chỉ còn "
                         + soKhaDung + " sản phẩm có thể đặt"
                         + (dangGiu > 0 ? " (một phần tồn kho đang được khách khác giữ chỗ)" : "")
