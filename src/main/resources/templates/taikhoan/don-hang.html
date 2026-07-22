@@ -52,8 +52,13 @@
                                                   (${h.trangThai == 'Đang giao'} ? ' fs-tt-giao' :
                                                   (${h.trangThai == 'Đã giao'} ? ' fs-tt-xong' : ' fs-tt-huy')))"
                                   th:text="${h.trangThai}">Chờ xác nhận</span></td>
-                            <td><a th:href="@{/ca-nhan/don-hang/{ma}(ma=${h.maHoaDon})}"
-                                   class="fs-btn fs-btn-outline fs-btn-sm">Xem</a></td>
+                            <td style="white-space:nowrap">
+                                <a th:href="@{/ca-nhan/don-hang/{ma}(ma=${h.maHoaDon})}"
+                                   class="fs-btn fs-btn-outline fs-btn-sm">Xem</a>
+                                <a th:if="${h.trangThai == 'Chờ thanh toán'}"
+                                   th:href="@{/thanh-toan/thanh-cong/{ma}(ma=${h.maHoaDon})}"
+                                   class="fs-btn fs-btn-primary fs-btn-sm" style="margin-left:6px">
+                                    <i class="bi bi-credit-card"></i> Thanh toán</a></td>
                         </tr>
                         </tbody>
                     </table>

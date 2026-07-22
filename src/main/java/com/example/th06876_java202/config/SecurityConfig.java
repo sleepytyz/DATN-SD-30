@@ -89,6 +89,8 @@ public class SecurityConfig {
                 // === Website bán hàng FS Shoes: xem sản phẩm & giỏ hàng không cần đăng nhập ===
                 .requestMatchers("/cua-hang/**", "/khuyen-mai").permitAll()
                 .requestMatchers("/gio-hang", "/gio-hang/**").permitAll()
+                // API địa giới + tính cước GHN (dữ liệu công khai, chỉ đọc)
+                .requestMatchers("/api/giao-hang/**").permitAll()
                 .requestMatchers("/api/cua-hang/**").permitAll()
 
                 // === Trang nội dung công khai: giới thiệu, liên hệ, theo dõi đơn, xem đánh giá ===

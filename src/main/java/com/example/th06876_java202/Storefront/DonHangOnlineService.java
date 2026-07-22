@@ -39,6 +39,7 @@ public class DonHangOnlineService {
     private final SanPhamChiTietRepository sanPhamChiTietRepository;
     private final KhuyenMaiService khuyenMaiService;
     private final GiamGiaService giamGiaService;
+    private final GiaoHangNhanhService giaoHangNhanhService;
     private final ThongBaoRealtimeService thongBaoRealtimeService;
     private final TrangThaiModuleService trangThaiModuleService;
 
@@ -52,6 +53,17 @@ public class DonHangOnlineService {
     @Transactional
     public HoaDon datHang(KhachHang khachHang, GioHang gioHang, String diaChiGiaoHang,
                           String phuongThucThanhToan, String ghiChu) {
+        return datHang(khachHang, gioHang, diaChiGiaoHang, phuongThucThanhToan, ghiChu, null, null);
+    }
+
+    /**
+     * Đặt hàng kèm mã địa giới Giao Hàng Nhanh của người nhận để chốt CƯỚC THẬT
+     * vào hoá đơn (khớp đúng số tiền khách nhìn thấy ở trang thanh toán).
+     */
+    @Transactional
+    public HoaDon datHang(KhachHang khachHang, GioHang gioHang, String diaChiGiaoHang,
+                          String phuongThucThanhToan, String ghiChu,
+                          Integer maQuanHuyenGHN, String maPhuongXaGHN) {
 
         if (gioHang == null || gioHang.isEmpty()) {
             throw new DatHangException("Giỏ hàng của bạn đang trống.");
@@ -130,8 +142,16 @@ public class DonHangOnlineService {
         }
 
         BigDecimal tienSauVoucher = tongTienHang.subtract(soTienGiamVoucher);
-        BigDecimal tienShip = tienSauVoucher.compareTo(GioHangService.NGUONG_FREESHIP) < 0
-                ? GioHangService.PHI_SHIP_MAC_DINH : BigDecimal.ZERO;
+        // CƯỚC VẬN CHUYỂN: ưu tiên cước THẬT từ Giao Hàng Nhanh theo tuyến người nhận;
+        // chưa cấu hình API / chưa chọn địa chỉ chuẩn / API lỗi -> biểu phí cố định.
+        BigDecimal tienShip = BigDecimal.ZERO;
+        if (tienSauVoucher.compareTo(GioHangService.NGUONG_FREESHIP) < 0) {
+            int tongSoLuongDat = banSao.values().stream()
+                    .mapToInt(it -> it.getSoLuong() != null ? it.getSoLuong() : 0).sum();
+            Integer phiGHN = giaoHangNhanhService.tinhPhi(maQuanHuyenGHN, maPhuongXaGHN,
+                    tongSoLuongDat, tienSauVoucher.longValue());
+            tienShip = phiGHN != null ? BigDecimal.valueOf(phiGHN) : GioHangService.PHI_SHIP_MAC_DINH;
+        }
         BigDecimal tongThanhToan = tienSauVoucher.add(tienShip);
         if (tongThanhToan.compareTo(BigDecimal.ZERO) < 0) tongThanhToan = BigDecimal.ZERO;
 

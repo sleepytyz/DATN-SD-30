@@ -21,6 +21,8 @@ import java.util.Map;
 @Transactional(readOnly = true)
 public class GioHangService {
 
+    private final GiaoHangNhanhService giaoHangNhanhService;
+
     /** Khả dụng để bán = tồn thật - đang giữ chỗ bởi đơn chờ xử lý (không âm). */
     private static int khaDung(SanPhamChiTiet s) {
         int ton = s.getSoLuongTon() != null ? s.getSoLuongTon() : 0;
@@ -82,6 +84,16 @@ public class GioHangService {
 
     /** Dựng toàn cảnh giỏ hàng (KM, voucher, ship) từ dữ liệu MỚI NHẤT trong CSDL. */
     public GioHangView xemGioHang(GioHang gioHang, String maKhachHangDangNhap) {
+        return xemGioHang(gioHang, maKhachHangDangNhap, null, null);
+    }
+
+    /**
+     * Dựng giỏ hàng kèm CƯỚC VẬN CHUYỂN THẬT: nếu biết quận/huyện + phường/xã người
+     * nhận (mã GHN) và API đã cấu hình -> gọi Giao Hàng Nhanh lấy cước theo tuyến;
+     * ngược lại (chưa chọn địa chỉ / chưa cấu hình / API lỗi) -> dùng biểu phí cố định.
+     */
+    public GioHangView xemGioHang(GioHang gioHang, String maKhachHangDangNhap,
+                                  Integer maQuanHuyenGHN, String maPhuongXaGHN) {
         GioHangView view = new GioHangView();
 
         for (Map.Entry<String, GioHangItem> e : new LinkedHashMap<>(gioHang.getDanhSach()).entrySet()) {
@@ -167,11 +179,33 @@ public class GioHangService {
         BigDecimal tienSauVoucher = tongTienHang.subtract(view.getSoTienGiamVoucher());
         boolean coHang = view.getDongHang().stream().anyMatch(CartLineVM::isConHopLe);
         if (coHang && tienSauVoucher.compareTo(NGUONG_FREESHIP) < 0) {
-            view.setTienShip(PHI_SHIP_MAC_DINH);
+            // Ưu tiên CƯỚC THẬT từ Giao Hàng Nhanh (theo tuyến + khối lượng + khai giá)
+            Integer phiGHN = giaoHangNhanhService.tinhPhi(
+                    maQuanHuyenGHN, maPhuongXaGHN,
+                    view.getTongSoLuong(),
+                    tienSauVoucher.longValue());
+            if (phiGHN != null) {
+                view.setTienShip(BigDecimal.valueOf(phiGHN));
+                view.setPhiShipGoc(BigDecimal.valueOf(phiGHN));
+                view.setNguonPhiShip("GHN");
+            } else {
+                view.setTienShip(PHI_SHIP_MAC_DINH);      // dự phòng: biểu phí cố định
+                view.setNguonPhiShip("CO_DINH");
+            }
             view.setConThieuDeFreeship(NGUONG_FREESHIP.subtract(tienSauVoucher));
         } else {
+            // Đạt mốc miễn phí: vẫn hỏi cước thật để HIỂN THỊ giá gạch — khách thấy rõ
+            // shop đang tài trợ bao nhiêu, đồng thời chứng minh cước GHN hoạt động.
             view.setTienShip(BigDecimal.ZERO);
+            view.setNguonPhiShip("FREESHIP");
             view.setConThieuDeFreeship(BigDecimal.ZERO);
+            if (coHang) {
+                Integer phiGoc = giaoHangNhanhService.tinhPhi(
+                        maQuanHuyenGHN, maPhuongXaGHN,
+                        view.getTongSoLuong(),
+                        tienSauVoucher.longValue());
+                if (phiGoc != null) view.setPhiShipGoc(BigDecimal.valueOf(phiGoc));
+            }
         }
 
         BigDecimal tongThanhToan = tienSauVoucher.add(view.getTienShip());

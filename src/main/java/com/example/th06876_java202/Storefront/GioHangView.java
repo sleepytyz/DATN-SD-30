@@ -20,6 +20,8 @@ public class GioHangView {
     private BigDecimal soTienGiamVoucher = BigDecimal.ZERO;
     private BigDecimal tienShip = BigDecimal.ZERO;
     private BigDecimal conThieuDeFreeship = BigDecimal.ZERO; // 0 nếu đã đạt freeship
+    private BigDecimal phiShipGoc = BigDecimal.ZERO;   // cước GHN thật, kể cả khi đơn được miễn phí
+    private String nguonPhiShip = "CO_DINH";   // GHN | CO_DINH | FREESHIP — để giao diện ghi rõ nguồn cước
     private BigDecimal tongThanhToan = BigDecimal.ZERO;
     private int tongSoLuong;
 }
