@@ -8,7 +8,6 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Thông tin 1 biến thể (màu + size) trên trang chi tiết sản phẩm. */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -22,6 +21,6 @@ public class BienTheVM {
     private BigDecimal giaSauGiam;
     private Integer phanTramGiam;
     private Integer soLuongTon;
-    private String anh;                              // ảnh đại diện của biến thể
-    private List<String> danhSachAnh = new ArrayList<>(); // bộ sưu tập ảnh của biến thể
+    private String anh;
+    private List<String> danhSachAnh = new ArrayList<>();
 }

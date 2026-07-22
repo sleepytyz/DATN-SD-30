@@ -112,7 +112,6 @@ public class SanPhamHienThiService {
             return vm;
         }
 
-        // Màu & size đang có (giữ thứ tự, không trùng)
         LinkedHashSet<String> mau = new LinkedHashSet<>();
         LinkedHashSet<String> size = new LinkedHashSet<>();
         int tongTon = 0;
@@ -124,20 +123,16 @@ public class SanPhamHienThiService {
         vm.setTenMauSacs(new ArrayList<>(mau));
         vm.setTenKichThuocs(new ArrayList<>(size));
         vm.setTongTon(tongTon);
-
-        // ===== TÍNH GIÁ HIỂN THỊ THEO TỪNG BIẾN THỂ (giá card = giá mua được THẬT) =====
-        // Nguyên tắc: % giảm của biến thể nào chỉ áp cho biến thể đó (hoặc dòng gán cả
-        // sản phẩm). TUYỆT ĐỐI không lấy % của biến thể khác gắn lên giá biến thể này.
         List<SanPhamChiTiet> conHang = bienThe.stream()
                 .filter(b -> khaDung(b) > 0)
                 .toList();
         List<SanPhamChiTiet> nguon = conHang.isEmpty() ? bienThe : conHang;
 
-        SanPhamChiTiet chon = null;          // biến thể được trưng lên card
+        SanPhamChiTiet chon = null;
         int chonPhanTram = 0;
         BigDecimal chonGiaCuoi = null;
 
-        SanPhamChiTiet chonKM = null;        // ứng viên tốt nhất TRONG NHÓM đang giảm giá
+        SanPhamChiTiet chonKM = null;
         int chonKMPhanTram = 0;
         BigDecimal chonKMGiaCuoi = null;
 
@@ -153,19 +148,15 @@ public class SanPhamHienThiService {
                 chonKM = b; chonKMPhanTram = pt; chonKMGiaCuoi = giaCuoi;
             }
         }
-        // Nếu sản phẩm CÓ biến thể đang giảm -> ưu tiên trưng biến thể đó (đúng tinh thần khu sale)
         if (chonKM != null) {
             chon = chonKM; chonPhanTram = chonKMPhanTram; chonGiaCuoi = chonKMGiaCuoi;
         }
-        if (chon == null) {                   // mọi biến thể đều thiếu giá — phòng hờ
+        if (chon == null) {
             chon = nguon.get(0);
             chonPhanTram = 0;
             chonGiaCuoi = BigDecimal.ZERO;
         }
 
-        // Ảnh card = ẢNH CỦA ĐÚNG BIẾN THỂ ĐANG TRƯNG ("chon"): bấm vào card, trang chi
-        // tiết tự chọn biến thể này nên ảnh bên ngoài không được lệch với bên trong.
-        // Biến thể ĐANG GIẢM GIÁ được ưu tiên chọn ở trên -> card tự hiển thị ảnh sale.
         String anh = (chon.getAnhDaiDien() != null && !chon.getAnhDaiDien().isBlank())
                 ? chon.getAnhDaiDien()
                 : bienThe.stream()
@@ -182,10 +173,6 @@ public class SanPhamHienThiService {
         vm.setConHang(!conHang.isEmpty());
         return vm;
     }
-
-    // =====================================================================
-    // Lọc / sắp xếp / phân trang trong bộ nhớ (áp lên danh sách card đã dựng)
-    // =====================================================================
 
     /**
      * @param cards      danh sách card đã dựng (đã lọc danh mục/thương hiệu/kiểu giày/từ khoá ở tầng repo)
@@ -230,9 +217,8 @@ public class SanPhamHienThiService {
             case "giam-sau" -> cmp = Comparator.comparingInt(
                     (SanPhamCardVM c) -> c.getPhanTramGiam() != null ? c.getPhanTramGiam() : 0).reversed();
             default -> cmp = Comparator.comparing(SanPhamCardVM::getMaSanPham,
-                    Comparator.nullsLast(Comparator.naturalOrder())).reversed(); // moi-nhat: mã lớn = mới hơn
+                    Comparator.nullsLast(Comparator.naturalOrder())).reversed();
         }
-        // Ưu tiên còn hàng lên trước trong mọi kiểu sắp xếp
         ds.sort(Comparator.comparing(SanPhamCardVM::isConHang).reversed().thenComparing(cmp));
 
         int size = Math.max(kichThuocTrang, 1);
@@ -251,11 +237,6 @@ public class SanPhamHienThiService {
         return kq;
     }
 
-    // =====================================================================
-    // Biến thể (trang chi tiết)
-    // =====================================================================
-
-    /** Danh sách biến thể đang bán của 1 sản phẩm, kèm giá khuyến mãi & bộ ảnh. */
     public List<BienTheVM> taoDanhSachBienThe(String maSanPham) {
         List<SanPhamChiTiet> bienThe = locBienTheDangBan(sanPhamChiTietService.getallsp(maSanPham));
         List<BienTheVM> list = new ArrayList<>();
@@ -335,5 +316,90 @@ public class SanPhamHienThiService {
         String t = tenFile.trim();
         if (t.startsWith("http://") || t.startsWith("https://") || t.startsWith("/")) return t;
         return "/images/" + t;
+    }
+
+    public SanPhamCardVM taoCard(SanPham sp, String maBienThe) {
+        System.out.println("========== taoCard(sp, maBienThe) ==========");
+        System.out.println("maSanPham: " + sp.getMaSanPham());
+        System.out.println("maBienThe: " + maBienThe);
+
+        if (maBienThe != null && !maBienThe.isEmpty()) {
+            System.out.println("🔍 Đang tìm biến thể: " + maBienThe);
+            Optional<SanPhamChiTiet> opt = sanPhamChiTietService.findbyId(maBienThe);
+            if (opt.isPresent()) {
+                SanPhamChiTiet bt = opt.get();
+                System.out.println("✅ Tìm thấy biến thể");
+                System.out.println("   - GiaBan: " + bt.getGiaBan());
+                System.out.println("   - SanPham: " + bt.getSanPham().getMaSanPham());
+
+                if (bt.getSanPham().getMaSanPham().equals(sp.getMaSanPham())) {
+                    System.out.println("✅ Biến thể thuộc sản phẩm này");
+                    return taoCardTuBienThe(sp, bt);
+                } else {
+                    System.out.println("❌ Biến thể KHÔNG thuộc sản phẩm này!");
+                    System.out.println("   bt.getSanPham().getMaSanPham() = " + bt.getSanPham().getMaSanPham());
+                    System.out.println("   sp.getMaSanPham() = " + sp.getMaSanPham());
+                }
+            } else {
+                System.out.println("❌ KHÔNG tìm thấy biến thể với mã: " + maBienThe);
+            }
+        } else {
+            System.out.println("📌 maBienThe null hoặc rỗng, dùng logic cũ");
+        }
+
+        System.out.println("🔄 Fallback: dùng logic cũ taoCard(sp)");
+        return taoCard(sp);
+    }
+
+    private SanPhamCardVM taoCardTuBienThe(SanPham sp, SanPhamChiTiet bt) {
+        System.out.println("========== taoCardTuBienThe() ==========");
+
+        Map<String, Long> daBan = bangDaBan();
+        Map<String, double[]> danhGia = bangDanhGia();
+
+        SanPhamCardVM vm = new SanPhamCardVM();
+        vm.setMaSanPham(sp.getMaSanPham());
+        vm.setTenSanPham(sp.getTenSanPham());
+        vm.setTenThuongHieu(sp.getThuongHieu() != null ? sp.getThuongHieu().getTenThuongHieu() : "");
+        vm.setTenDanhMuc(sp.getDanhMucSanPham() != null ? sp.getDanhMucSanPham().getTenDanhMuc() : "");
+        vm.setDaBan(daBan.getOrDefault(sp.getMaSanPham(), 0L));
+        vm.setBanChay(vm.getDaBan() >= banChayToiThieu);
+
+        double[] dg = danhGia.get(sp.getMaSanPham());
+        if (dg != null) {
+            vm.setDiemTrungBinh(dg[0]);
+            vm.setSoLuotDanhGia((long) dg[1]);
+        }
+
+        if (sp.getNgayTao() != null) {
+            vm.setMoiVe(sp.getNgayTao().isAfter(LocalDateTime.now().minusDays(SO_NGAY_COI_LA_MOI)));
+        }
+
+        // Lấy thông tin từ biến thể được chọn
+        int phanTram = khuyenMaiService.phanTramGiamChoBienThe(sp, bt.getMaSanPhamChiTiet());
+        BigDecimal giaGoc = bt.getGiaBan() != null ? bt.getGiaBan() : BigDecimal.ZERO;
+        BigDecimal giaSauGiam = khuyenMaiService.giaSauGiam(giaGoc, phanTram);
+
+        System.out.println("📊 Thông tin biến thể:");
+        System.out.println("   - maBienThe: " + bt.getMaSanPhamChiTiet());
+        System.out.println("   - giaGoc: " + giaGoc);
+        System.out.println("   - phanTramGiam: " + phanTram);
+        System.out.println("   - giaSauGiam: " + giaSauGiam);
+
+        vm.setMaBienTheHienThi(bt.getMaSanPhamChiTiet());
+        vm.setGiaGoc(giaGoc);
+        vm.setPhanTramGiam(phanTram);
+        vm.setGiaSauGiam(giaSauGiam);
+        vm.setConHang(khaDung(bt) > 0);
+        vm.setTongTon(khaDung(bt));
+
+        String anh = bt.getAnhDaiDien();
+        vm.setAnh(duongDanAnh(anh));
+
+        vm.setTenMauSacs(bt.getMauSac() != null ? List.of(bt.getMauSac().getTenMauSac()) : List.of());
+        vm.setTenKichThuocs(bt.getKichThuoc() != null ? List.of(bt.getKichThuoc().getTenKichThuoc()) : List.of());
+
+        System.out.println("✅ Card created - giaSauGiam: " + vm.getGiaSauGiam());
+        return vm;
     }
 }

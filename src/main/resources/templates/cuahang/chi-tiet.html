@@ -131,7 +131,6 @@
                 </div>
             </div>
 
-            <!-- Form gửi đánh giá -->
             <div class="fs-review-form" th:if="${coTheDanhGia}">
                 <b><i class="bi bi-pencil-square"></i> Bạn đã mua sản phẩm này — hãy chia sẻ cảm nhận!</b>
                 <form th:action="@{/danh-gia/gui}" method="post">
@@ -180,7 +179,6 @@
         </div>
     </div>
 
-    <!-- ================= SẢN PHẨM LIÊN QUAN ================= -->
     <section class="fs-section" th:if="${lienQuan != null && !lienQuan.isEmpty()}" style="padding-top:0">
         <div class="fs-section-head">
             <div><h2><i class="bi bi-collection"></i> Sản phẩm liên quan</h2>

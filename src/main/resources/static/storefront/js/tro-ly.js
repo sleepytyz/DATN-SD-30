@@ -12,10 +12,8 @@
     window.__fsTroLyInit = true;
 
     var maPhien = null;
-    var idDaHienThi = {};   // chống hiện trùng khi vừa POST vừa nhận realtime
+    var idDaHienThi = {};
     var stompClient = null;
-
-    /* ---------- CSS ---------- */
     var css = document.createElement('style');
     css.textContent = [
         '#fsChatFab{position:fixed;right:22px;bottom:22px;z-index:1400;width:60px;height:60px;border-radius:999px;',
@@ -73,20 +71,20 @@
     box.id = 'fsChatBox';
     box.innerHTML =
         '<div class="fs-chat-head">' +
-          '<div class="ava"><i class="bi bi-robot"></i></div>' +
-          '<div><b>Trợ lý FS Shoes</b><small><span class="cham"></span> Thường trả lời ngay</small></div>' +
-          '<button class="dong" type="button" title="Đóng">&times;</button>' +
+        '<div class="ava"><i class="bi bi-robot"></i></div>' +
+        '<div><b>Trợ lý FS Shoes</b><small><span class="cham"></span> Thường trả lời ngay</small></div>' +
+        '<button class="dong" type="button" title="Đóng">&times;</button>' +
         '</div>' +
         '<div class="fs-chat-body" id="fsChatBody"></div>' +
         '<div class="fs-chat-goiy" id="fsChatGoiy">' +
-          '<button type="button">Có khuyến mãi gì không?</button>' +
-          '<button type="button">Xem giày bán chạy</button>' +
-          '<button type="button">Phí ship bao nhiêu?</button>' +
-          '<button type="button">Gặp nhân viên</button>' +
+        '<button type="button">Có khuyến mãi gì không?</button>' +
+        '<button type="button">Xem giày bán chạy</button>' +
+        '<button type="button">Phí ship bao nhiêu?</button>' +
+        '<button type="button">Gặp nhân viên</button>' +
         '</div>' +
         '<div class="fs-chat-foot">' +
-          '<textarea id="fsChatInput" rows="1" placeholder="Nhập câu hỏi của bạn..."></textarea>' +
-          '<button type="button" id="fsChatSend" title="Gửi"><i class="bi bi-send-fill"></i></button>' +
+        '<textarea id="fsChatInput" rows="1" placeholder="Nhập câu hỏi của bạn..."></textarea>' +
+        '<button type="button" id="fsChatSend" title="Gửi"><i class="bi bi-send-fill"></i></button>' +
         '</div>';
     document.body.appendChild(box);
 
@@ -143,8 +141,8 @@
             if (!d.tinNhans || d.tinNhans.length === 0) {
                 themTin({ nguoiGui: 'BOT',
                     noiDung: 'Xin chào 👋 Mình là trợ lý ảo của FS Shoes. Mình có thể giúp bạn tìm giày, ' +
-                             'xem giá, kiểm tra size/màu còn hàng, khuyến mãi, hay tra cứu đơn hàng. ' +
-                             'Bạn cần hỗ trợ gì nào?' });
+                        'xem giá, kiểm tra size/màu còn hàng, khuyến mãi, hay tra cứu đơn hàng. ' +
+                        'Bạn cần hỗ trợ gì nào?' });
             } else {
                 d.tinNhans.forEach(themTin);
             }

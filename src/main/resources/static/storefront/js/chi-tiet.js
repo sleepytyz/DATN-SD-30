@@ -51,6 +51,14 @@
             btn.type = 'button';
             btn.className = 'fs-chip' + (m.ma === mauChon ? ' active' : '') + (tonTheoMau(m.ma) <= 0 ? ' het' : '');
             btn.textContent = m.ten;
+            var ptMau = DS.filter(function (b) { return b.maMauSac === m.ma; })
+                .reduce(function (mx, b) { return Math.max(mx, b.phanTramGiam || 0); }, 0);
+            if (ptMau > 0) {
+                var tag = document.createElement('span');
+                tag.className = 'fs-chip-off';
+                tag.textContent = '-' + ptMau + '%';
+                btn.appendChild(tag);
+            }
             btn.addEventListener('click', function () {
                 mauChon = m.ma;
                 if (tenMauEl) tenMauEl.textContent = m.ten;
@@ -76,6 +84,12 @@
             var het = (b.soLuongTon || 0) <= 0;
             btn.className = 'fs-chip' + (b.maKichThuoc === sizeChon ? ' active' : '') + (het ? ' het' : '');
             btn.textContent = b.tenKichThuoc;
+            if ((b.phanTramGiam || 0) > 0) {
+                var tag = document.createElement('span');
+                tag.className = 'fs-chip-off';
+                tag.textContent = '-' + b.phanTramGiam + '%';
+                btn.appendChild(tag);
+            }
             if (!het) btn.addEventListener('click', function () {
                 sizeChon = b.maKichThuoc;
                 if (tenSizeEl) tenSizeEl.textContent = b.tenKichThuoc;
@@ -108,6 +122,40 @@
                 thumbs.appendChild(d);
             });
         }
+    }
+
+    // ===== Danh sách TẤT CẢ biến thể đang được giảm giá của sản phẩm =====
+    function veSaleVariants() {
+        var khung = document.getElementById('fsSaleVariants');
+        var list = document.getElementById('fsSaleVariantList');
+        if (!khung || !list) return;
+        var dsGiam = DS.filter(function (b) { return (b.phanTramGiam || 0) > 0; })
+            .sort(function (a, b) { return (b.phanTramGiam || 0) - (a.phanTramGiam || 0); });
+        if (!dsGiam.length) { khung.style.display = 'none'; return; }
+        khung.style.display = '';
+        list.innerHTML = '';
+        dsGiam.forEach(function (b) {
+            var het = (b.soLuongTon || 0) <= 0;
+            var item = document.createElement('button');
+            item.type = 'button';
+            item.className = 'fs-sv-item'
+                + (b.maMauSac === mauChon && b.maKichThuoc === sizeChon ? ' active' : '')
+                + (het ? ' het' : '');
+            item.innerHTML =
+                '<span class="fs-sv-off">-' + b.phanTramGiam + '%</span>'
+                + '<b>' + b.tenMauSac + ' / ' + b.tenKichThuoc + '</b>'
+                + '<span class="fs-sv-gia">' + fsTien(b.giaSauGiam)
+                + ' <s>' + fsTien(b.giaGoc) + '</s></span>'
+                + '<small>' + (het ? 'Hết hàng' : 'Còn ' + b.soLuongTon) + '</small>';
+            item.addEventListener('click', function () {
+                mauChon = b.maMauSac;
+                sizeChon = b.maKichThuoc;
+                if (tenMauEl) tenMauEl.textContent = b.tenMauSac;
+                if (tenSizeEl) tenSizeEl.textContent = b.tenKichThuoc;
+                veMau(); veSize(); capNhat();
+            });
+            list.appendChild(item);
+        });
     }
 
     function capNhat() {
@@ -149,6 +197,7 @@
         }
         if (btnThem) btnThem.disabled = !sanSang;
         if (btnMua) btnMua.disabled = !sanSang;
+        veSaleVariants();
     }
 
     // Bộ đếm số lượng
@@ -193,11 +242,28 @@
         toSao(5);
     }
 
-    // Khởi tạo: chọn màu đầu còn hàng (hoặc màu đầu tiên)
-    var mauDau = dsMau.find(function (m) { return tonTheoMau(m.ma) > 0; }) || dsMau[0];
-    if (mauDau) {
-        mauChon = mauDau.ma;
-        if (tenMauEl) tenMauEl.textContent = mauDau.ten;
+    var maBienTheUuTien = window.FS_BT_CHON && typeof window.FS_BT_CHON === 'object'
+        ? window.FS_BT_CHON.maSanPhamChiTiet
+        : window.FS_BT_CHON;
+
+    console.log('🔍 maBienTheUuTien:', maBienTheUuTien);
+
+    var btUuTien = maBienTheUuTien
+        ? DS.find(function (b) { return b.maSanPhamChiTiet === maBienTheUuTien; })
+        : null;
+
+    console.log('🔍 btUuTien tìm được:', btUuTien);
+    if (btUuTien) {
+        mauChon = btUuTien.maMauSac;
+        sizeChon = btUuTien.maKichThuoc;
+        if (tenMauEl) tenMauEl.textContent = btUuTien.tenMauSac;
+        if (tenSizeEl) tenSizeEl.textContent = btUuTien.tenKichThuoc;
+    } else {
+        var mauDau = dsMau.find(function (m) { return tonTheoMau(m.ma) > 0; }) || dsMau[0];
+        if (mauDau) {
+            mauChon = mauDau.ma;
+            if (tenMauEl) tenMauEl.textContent = mauDau.ten;
+        }
     }
     veMau(); veSize(); capNhat();
 })();
