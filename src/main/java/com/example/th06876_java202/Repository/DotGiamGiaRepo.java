@@ -83,4 +83,16 @@ public interface DotGiamGiaRepo extends JpaRepository<DotGiamGia, String> {
                     "ORDER BY d.giaTriGiam DESC")
     java.util.List<DotGiamGia> dangChayHomNay(
             @org.springframework.data.repository.query.Param("today") java.time.LocalDate today);
+    // ===== LẤY TẤT CẢ ĐANG HOẠT ĐỘNG =====
+    @Query(value = "SELECT * FROM DotGiamGia WHERE TrangThai = N'Hoạt động'", nativeQuery = true)
+    List<DotGiamGia> findAllByTrangThaiHoatDong();
+
+    // ===== LẤY THEO SẢN PHẨM VỚI NHIỀU TRẠNG THÁI =====
+    @Query(value = """
+        SELECT dgg.* FROM DotGiamGia dgg 
+        INNER JOIN ChiTietDotGiamGia ctdgg ON dgg.MaGiamGia = ctdgg.MaGiamGia 
+        WHERE ctdgg.MaSanPham = ?1 
+        AND dgg.TrangThai IN (N'Hoạt động', N'Sắp hoạt động')
+        """, nativeQuery = true)
+    List<DotGiamGia> findBySanPhamAndTrangThaiActive(String maSanPham);
 }

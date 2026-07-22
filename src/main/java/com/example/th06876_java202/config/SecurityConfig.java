@@ -95,8 +95,6 @@ public class SecurityConfig {
                 // === Website bán hàng FS Shoes: xem sản phẩm & giỏ hàng không cần đăng nhập ===
                 .requestMatchers("/cua-hang/**").permitAll()
                 .requestMatchers("/gio-hang", "/gio-hang/**").permitAll()
-                // API địa giới + tính cước GHN (dữ liệu công khai, chỉ đọc)
-                .requestMatchers("/api/giao-hang/**").permitAll()
                 .requestMatchers("/api/cua-hang/**").permitAll()
 
                 // === Trang nội dung công khai: giới thiệu, liên hệ, theo dõi đơn, xem đánh giá ===
@@ -124,7 +122,15 @@ public class SecurityConfig {
                         "/detail/**", "/donhang/**", "/giamgia/**", "/hoa-don/**", "/khach-hang/**",
                         "/kichthuoc/**", "/kieugiay/**", "/mausac/**", "/nhan-vien/**", "/nhap-hang/**",
                         "/sanphamct/**", "/sanpham/**", "/tai-khoan/**", "/thong-ke/**", "/thuonghieu/**",
-                        "/cham-cong/**", "/nv-ca-nhan/**", "/staff/**"
+                        "/cham-cong/**", "/nv-ca-nhan/**", "/staff/**",
+                        // [THÊM - GIAO CA] Ca bán hàng CỦA CHÍNH NHÂN VIÊN: mở ca, đóng ca,
+                        // xem tổng kết & lịch sử ca của mình, lịch làm việc của mình.
+                        // Phải khai báo TRƯỚC rule "/giao-ca/**" hasRole(ADMIN) ở dưới, nếu không
+                        // STAFF sẽ bị chặn và rơi vào vòng lặp khi bị đẩy sang màn hình mở ca.
+                        "/giao-ca/phien", "/giao-ca/mo-ca", "/giao-ca/dong-ca",
+                        "/giao-ca/tong-ket", "/giao-ca/lich-su", "/giao-ca/lich-cua-toi",
+                        // Trang "Thống kê của tôi" (doanh số + chấm công cá nhân) cho cả STAFF
+                        "/thong-ke/ca-nhan", "/thong-ke/ca-nhan/**"
                 ).hasAnyRole("ADMIN", "STAFF")
 
                 // === Khu vực quản trị: sản phẩm, thuộc tính sản phẩm, nhân viên,

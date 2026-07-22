@@ -26,6 +26,8 @@ public class ThongKeService {
     private final HoaDonRepo hoaDonRepository;
     private final ChamCongRepository chamCongRepository;
     private final HoaDonChiTietRepository hoaDonChiTietRepository;
+    // [THÊM] Dùng cho báo cáo "Sản phẩm sắp hết hàng" ở trang Thống kê
+    private final com.example.th06876_java202.Repository.SanPhamChiTietRepository sanPhamChiTietRepository;
 
     // [THÊM] Top sản phẩm bán chạy nhất trong khoảng thời gian (dùng cho dashboard trang chủ)
     public List<SanPhamBanChayDTO> layTopSanPhamBanChay(LocalDateTime startDate, LocalDateTime endDate, int soLuong) {
@@ -276,5 +278,76 @@ public class ThongKeService {
         if (value instanceof BigDecimal) return (BigDecimal) value;
         if (value instanceof Number) return BigDecimal.valueOf(((Number) value).doubleValue());
         return new BigDecimal(value.toString());
+    }
+
+    // ==================================================================
+    // THỐNG KÊ NÂNG CAO
+    // ==================================================================
+
+    /** Ngưỡng cảnh báo sắp hết hàng (tồn <= 10) */
+    public static final int NGUONG_SAP_HET = 10;
+
+    /**
+     * DOANH THU THỰC TẾ: tiền đã thực sự thu được
+     * ('Đã thanh toán' tại quầy + 'Đã giao' online thành công).
+     */
+    public BigDecimal doanhThuThucTe(LocalDateTime tuNgay, LocalDateTime denNgay) {
+        try {
+            BigDecimal v = hoaDonRepository.doanhThuThucTe(tuNgay, denNgay);
+            return v == null ? BigDecimal.ZERO : v;
+        } catch (Exception e) {
+            return BigDecimal.ZERO;
+        }
+    }
+
+    /**
+     * DOANH THU DỰ KIẾN: tiền sắp thu, đơn còn đang chạy
+     * ('Chờ xác nhận', 'Đã xác nhận', 'Đang giao', 'Đang xử lý').
+     * KHÔNG tính đơn đã huỷ / đã trả hàng.
+     */
+    public BigDecimal doanhThuDuKien(LocalDateTime tuNgay, LocalDateTime denNgay) {
+        try {
+            BigDecimal v = hoaDonRepository.doanhThuDuKien(tuNgay, denNgay);
+            return v == null ? BigDecimal.ZERO : v;
+        } catch (Exception e) {
+            return BigDecimal.ZERO;
+        }
+    }
+
+    /**
+     * PHÂN BỔ TRẠNG THÁI ĐƠN HÀNG -> danh sách Map để vẽ biểu đồ tròn.
+     * Mỗi phần tử: {trangThai, soDon, tongTien}
+     */
+    public List<java.util.Map<String, Object>> phanBoTrangThaiDonHang(LocalDateTime tuNgay,
+                                                                      LocalDateTime denNgay) {
+        List<java.util.Map<String, Object>> ds = new ArrayList<>();
+        try {
+            List<Object[]> rows = hoaDonRepository.phanBoTrangThaiDonHang(tuNgay, denNgay);
+            if (rows == null) return ds;
+            for (Object[] r : rows) {
+                if (r == null || r.length < 3) continue;
+                java.util.Map<String, Object> m = new java.util.HashMap<>();
+                m.put("trangThai", r[0] != null ? r[0].toString() : "Không rõ");
+                m.put("soDon", r[1] != null ? ((Number) r[1]).intValue() : 0);
+                m.put("tongTien", toBigDecimal(r[2]));
+                ds.add(m);
+            }
+        } catch (Exception e) {
+            System.out.println("Lỗi phân bổ trạng thái đơn: " + e.getMessage());
+        }
+        return ds;
+    }
+
+    /** SẢN PHẨM SẮP HẾT HÀNG (tồn <= ngưỡng), ít nhất lên đầu, giới hạn số dòng. */
+    public List<com.example.th06876_java202.Entity.SanPhamChiTiet> sanPhamSapHetHang(int gioiHan) {
+        try {
+            List<com.example.th06876_java202.Entity.SanPhamChiTiet> ds =
+                    sanPhamChiTietRepository.sanPhamSapHetHang(NGUONG_SAP_HET);
+            if (ds == null) return List.of();
+            return ds.size() > gioiHan ? ds.subList(0, gioiHan) : ds;
+        } catch (Exception e) {
+            System.out.println("Lỗi lấy sản phẩm sắp hết hàng: " + e.getMessage());
+            return List.of();
+        }
     }
 }

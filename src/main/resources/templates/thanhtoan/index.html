@@ -18,21 +18,12 @@
     <form th:action="@{/thanh-toan/dat-hang}" method="post" class="fs-checkout">
         <!-- ================= CỘT TRÁI ================= -->
         <div>
-            <!-- Đang ở chế độ MUA NGAY -->
-            <div class="fs-alert fs-alert-info" th:if="${muaNgay}" style="margin-bottom:14px">
-                <i class="bi bi-lightning-charge-fill"></i>
-                <span>Bạn đang <b>Mua ngay</b> sản phẩm này — <b>giỏ hàng của bạn không bị thay đổi</b>.
-                    <a th:href="@{/thanh-toan/huy-mua-ngay}" style="text-decoration:underline;color:inherit">
-                        Huỷ và quay lại giỏ hàng →</a></span>
-            </div>
-
             <!-- Địa chỉ giao hàng -->
             <div class="fs-panel">
                 <h3><i class="bi bi-geo-alt-fill"></i> Địa chỉ giao hàng</h3>
 
                 <label class="fs-radio-card" th:each="d, st : ${diaChis}">
                     <input type="radio" name="chonDiaChi" th:value="${d.maDiaChi}"
-                           th:attr="data-huyen=${d.maQuanHuyenGHN}, data-xa=${d.maPhuongXaGHN}"
                            th:checked="${d.diaChiMacDinh == true || (st.first && diaChis.?[diaChiMacDinh == true].isEmpty())}">
                     <b th:text="${d.tenNguoiNhan} + '  •  ' + ${d.soDienThoaiNguoiNhan}">Nguyễn Văn A • 0912345678</b>
                     <span class="tag" th:if="${d.diaChiMacDinh == true}"
@@ -54,29 +45,12 @@
                             <input type="text" name="tenNguoiNhan" th:value="${khachHang.hoTen}" placeholder="Nguyễn Văn A"></div>
                         <div class="fs-field"><label>Số điện thoại *</label>
                             <input type="text" name="soDienThoaiNguoiNhan" th:value="${khachHang.sdt}" placeholder="09xxxxxxxx"></div>
-                        <!-- Có API Giao Hàng Nhanh: chọn theo danh mục địa giới chuẩn để tính cước thật -->
-                        <th:block th:if="${ghnBat}">
-                            <div class="fs-field"><label>Tỉnh / Thành phố *</label>
-                                <select id="fsTinh"><option value="">— Đang tải danh sách —</option></select></div>
-                            <div class="fs-field"><label>Quận / Huyện *</label>
-                                <select id="fsHuyen" disabled><option value="">— Chọn Tỉnh/Thành trước —</option></select></div>
-                            <div class="fs-field"><label>Phường / Xã *</label>
-                                <select id="fsXa" disabled><option value="">— Chọn Quận/Huyện trước —</option></select></div>
-                            <input type="hidden" name="tinhThanh" id="fsTinhTen">
-                            <input type="hidden" name="quanHuyen" id="fsHuyenTen">
-                            <input type="hidden" name="phuongXa" id="fsXaTen">
-                            <input type="hidden" name="maQuanHuyenGHN" id="fsHuyenId">
-                            <input type="hidden" name="maPhuongXaGHN" id="fsXaId">
-                        </th:block>
-                        <!-- Chưa cấu hình API: giữ nguyên 3 ô gõ tay, áp biểu phí cố định -->
-                        <th:block th:unless="${ghnBat}">
-                            <div class="fs-field"><label>Tỉnh / Thành phố *</label>
-                                <input type="text" name="tinhThanh" placeholder="Hà Nội"></div>
-                            <div class="fs-field"><label>Quận / Huyện *</label>
-                                <input type="text" name="quanHuyen" placeholder="Nam Từ Liêm"></div>
-                            <div class="fs-field"><label>Phường / Xã *</label>
-                                <input type="text" name="phuongXa" placeholder="Phương Canh"></div>
-                        </th:block>
+                        <div class="fs-field"><label>Tỉnh / Thành phố *</label>
+                            <input type="text" name="tinhThanh" placeholder="Hà Nội"></div>
+                        <div class="fs-field"><label>Quận / Huyện *</label>
+                            <input type="text" name="quanHuyen" placeholder="Nam Từ Liêm"></div>
+                        <div class="fs-field"><label>Phường / Xã *</label>
+                            <input type="text" name="phuongXa" placeholder="Phương Canh"></div>
                         <div class="fs-field"><label>Địa chỉ cụ thể *</label>
                             <input type="text" name="diaChiCuThe" placeholder="Số 13 Trịnh Văn Bô"></div>
                     </div>
@@ -98,15 +72,7 @@
                 <label class="fs-radio-card">
                     <input type="radio" name="phuongThucThanhToan" value="Chuyển khoản ngân hàng (VietQR)">
                     <b><i class="bi bi-qr-code-scan"></i> Chuyển khoản ngân hàng (VietQR)</b>
-                    <div class="mota">Sau khi đặt hàng, hệ thống hiển thị mã QR đúng số tiền — bạn chuyển khoản rồi bấm “Tôi đã chuyển khoản”; quầy đối soát và duyệt đơn.</div>
-                </label>
-                <label class="fs-radio-card" th:if="${vnpayBat}">
-                    <input type="radio" name="phuongThucThanhToan" value="Thanh toán online VNPay (ATM/QR)">
-                    <b><i class="bi bi-credit-card-2-front"></i> Thanh toán online qua VNPay
-                        <span class="fs-tag-sandbox">SANDBOX</span></b>
-                    <div class="mota">Cổng thanh toán VNPay môi trường thử nghiệm — <b>không mất tiền thật</b>.
-                        Thanh toán xong, hệ thống xác minh chữ ký giao dịch và đơn tự chuyển
-                        <b>Đã xác nhận</b>. Thẻ test: NCB 9704198526191432198.</div>
+                    <div class="mota">Sau khi đặt hàng, hệ thống hiển thị mã QR đúng số tiền — quét là xong.</div>
                 </label>
             </div>
 
@@ -140,64 +106,16 @@
             <div class="fs-sum-row save" th:if="${gio.soTienGiamVoucher.signum() > 0}">
                 <span>Voucher <b th:text="${gio.voucherApDung != null ? gio.voucherApDung.tenGiamGia : ''}"></b></span>
                 <span th:text="'-' + ${#numbers.formatDecimal(gio.soTienGiamVoucher,0,'POINT',0,'COMMA')} + '₫'">-50.000₫</span></div>
-            <div class="fs-sum-row"><span>Phí vận chuyển
-                    <span class="fs-ghn-tag" th:if="${ghnBat}"><i class="bi bi-truck"></i> GHN</span></span>
-                <span>
-                    <s id="fsPhiShipGoc" style="color:var(--fs-muted);margin-right:6px"
-                       th:if="${gio.tienShip.signum() == 0 && gio.phiShipGoc != null && gio.phiShipGoc.signum() > 0}"
-                       th:text="${#numbers.formatDecimal(gio.phiShipGoc,0,'POINT',0,'COMMA')} + '₫'">43.999₫</s>
-                    <span id="fsPhiShip"
-                          th:text="${gio.tienShip.signum() > 0 ? #numbers.formatDecimal(gio.tienShip,0,'POINT',0,'COMMA') + '₫' : 'Miễn phí'}">Miễn phí</span>
-                </span></div>
-            <div class="fs-ship-note" id="fsGhiChuShip"
-                 th:text="${gio.nguonPhiShip == 'GHN'} ? 'Cước tính theo Giao Hàng Nhanh cho tuyến bạn chọn.'
-                          : (${gio.nguonPhiShip == 'FREESHIP'}
-                             ? (${gio.phiShipGoc != null && gio.phiShipGoc.signum() > 0}
-                                ? 'Cước GHN tuyến này là ' + ${#numbers.formatDecimal(gio.phiShipGoc,0,'POINT',0,'COMMA')} + '₫ — cửa hàng tài trợ toàn bộ.'
-                                : 'Đơn đạt mốc miễn phí vận chuyển.')
-                          : (${ghnBat} ? 'Chọn đủ Tỉnh/Quận-Huyện/Phường-Xã để tính cước chính xác.' : ''))"></div>
+            <div class="fs-sum-row"><span>Phí vận chuyển</span>
+                <span th:text="${gio.tienShip.signum() > 0 ? #numbers.formatDecimal(gio.tienShip,0,'POINT',0,'COMMA') + '₫' : 'Miễn phí'}">Miễn phí</span></div>
             <div class="fs-sum-row total"><span>Tổng thanh toán</span>
-                <b id="fsTongThanhToan" th:text="${#numbers.formatDecimal(gio.tongThanhToan,0,'POINT',0,'COMMA')} + '₫'">2.350.000₫</b></div>
+                <b th:text="${#numbers.formatDecimal(gio.tongThanhToan,0,'POINT',0,'COMMA')} + '₫'">2.350.000₫</b></div>
 
-            <!-- ===== MÃ GIẢM GIÁ (áp dụng ngay tại đây) ===== -->
-            <div class="fs-vc-box">
-                <div class="fs-vc-head"><i class="bi bi-ticket-perforated-fill"></i> Mã giảm giá</div>
-
-                <div class="fs-alert fs-alert-error" th:if="${loiVoucher}" style="margin:0 0 8px">
-                    <i class="bi bi-exclamation-circle"></i><span th:text="${loiVoucher}"></span></div>
-                <div class="fs-alert fs-alert-success" th:if="${thongBaoVoucher}" style="margin:0 0 8px">
-                    <i class="bi bi-check-circle"></i><span th:text="${thongBaoVoucher}"></span></div>
-
-                <!-- Đang áp dụng -->
-                <div class="fs-vc-dang" th:if="${gio.voucherApDung != null}">
-                    <div>
-                        <b th:text="${gio.voucherApDung.tenGiamGia}">FSSALE10</b>
-                        <small th:text="'-' + ${#numbers.formatDecimal(gio.soTienGiamVoucher,0,'POINT',0,'COMMA')} + '₫'">-50.000₫</small>
-                    </div>
-                    <button type="button" class="fs-vc-bo" onclick="fsGuiVoucher('/thanh-toan/bo-voucher')">Bỏ mã</button>
-                </div>
-
-                <!-- Nhập / chọn mã -->
-                <div th:if="${gio.voucherApDung == null}">
-                    <div class="fs-vc-nhap">
-                        <input type="text" id="fsVcMa" placeholder="Nhập mã giảm giá..." autocomplete="off">
-                        <button type="button" class="fs-btn fs-btn-outline"
-                                onclick="fsGuiVoucher('/thanh-toan/ap-dung-voucher', document.getElementById('fsVcMa').value)">
-                            Áp dụng</button>
-                    </div>
-                    <div class="fs-vc-goiy" th:if="${voucherKhaDung != null && !voucherKhaDung.isEmpty()}">
-                        <small>Mã khả dụng của bạn — bấm để dùng:</small>
-                        <div class="fs-vc-chips">
-                            <button type="button" class="fs-vc-chip" th:each="v : ${voucherKhaDung}"
-                                    th:attr="onclick=|fsGuiVoucher('/thanh-toan/ap-dung-voucher','${v.tenGiamGia}')|">
-                                <b th:text="${v.tenGiamGia}">FSSALE10</b>
-                                <span th:text="${v.loaiGiamGia != null && v.loaiGiamGia.contains('%')} ?
-                                      ('-' + ${#numbers.formatDecimal(v.giaTriGiam,0,'POINT',0,'COMMA')} + '%')
-                                      : ('-' + ${#numbers.formatDecimal(v.giaTriGiam,0,'POINT',0,'COMMA')} + '₫')">-10%</span>
-                            </button>
-                        </div>
-                    </div>
-                </div>
+            <div class="fs-voucher-pick" style="margin-top:8px">
+                <i class="bi bi-ticket-perforated"></i>
+                Muốn dùng mã giảm giá? <a th:href="@{/gio-hang}">Áp dụng tại giỏ hàng</a>
+                <span th:if="${voucherKhaDung != null && !voucherKhaDung.isEmpty()}"
+                      th:text="'(bạn đang có ' + ${voucherKhaDung.size()} + ' mã khả dụng)'"></span>
             </div>
 
             <button type="submit" class="fs-btn fs-btn-primary fs-btn-lg fs-btn-block" style="margin-top:14px">
@@ -213,27 +131,6 @@
 <div th:replace="~{fragments/client-layout :: toast}"></div>
 <th:block th:replace="~{fragments/client-layout :: scripts}"></th:block>
 <script>
-    // Gửi yêu cầu áp dụng / bỏ voucher (form POST riêng để không đụng form đặt hàng)
-    function fsGuiVoucher(url, ma) {
-        if (url.indexOf('ap-dung') >= 0 && (!ma || !ma.trim())) {
-            if (window.fsToast) fsToast('Vui lòng nhập mã giảm giá.', 'err');
-            return;
-        }
-        var f = document.createElement('form');
-        f.method = 'post';
-        f.action = url;
-        function them(ten, giaTri) {
-            var i = document.createElement('input');
-            i.type = 'hidden'; i.name = ten; i.value = giaTri;
-            f.appendChild(i);
-        }
-        if (ma) them('maVoucher', ma.trim());
-        var meta = document.querySelector('meta[name=_csrf]');
-        if (meta) them('_csrf', meta.getAttribute('content'));
-        document.body.appendChild(f);
-        f.submit();
-    }
-
     // Hiện / ẩn form địa chỉ mới theo lựa chọn
     (function () {
         var box = document.getElementById('fsDiaChiMoi');
@@ -245,114 +142,6 @@
             r.addEventListener('change', capNhat);
         });
         capNhat();
-    })();
-
-    // ===== GIAO HÀNG NHANH: nạp Tỉnh/Huyện/Xã và tính lại CƯỚC ngay khi chọn =====
-    (function () {
-        var API = '/api/giao-hang';
-        var elTinh = document.getElementById('fsTinh');
-        var elHuyen = document.getElementById('fsHuyen');
-        var elXa = document.getElementById('fsXa');
-        var oPhi = document.getElementById('fsPhiShip');
-        var oTong = document.getElementById('fsTongThanhToan');
-        var oNote = document.getElementById('fsGhiChuShip');
-
-        function lay(url) {
-            return fetch(url, { headers: { 'Accept': 'application/json' } })
-                .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); });
-        }
-        function nap(sel, ds, nhac) {
-            if (!sel) return;
-            sel.innerHTML = '';
-            var o0 = document.createElement('option');
-            o0.value = ''; o0.textContent = nhac;
-            sel.appendChild(o0);
-            (ds || []).forEach(function (x) {
-                var o = document.createElement('option');
-                o.value = x.id; o.textContent = x.ten;
-                sel.appendChild(o);
-            });
-            sel.disabled = !(ds && ds.length);
-        }
-        function ghi(id, giaTri) {
-            var o = document.getElementById(id);
-            if (o) o.value = giaTri == null ? '' : giaTri;
-        }
-        function tenDangChon(sel) {
-            return (sel && sel.selectedIndex > 0) ? sel.options[sel.selectedIndex].textContent : '';
-        }
-
-        var dangTinh = false;
-        function tinhCuoc(huyen, xa) {
-            if (dangTinh) return;
-            dangTinh = true;
-            if (oNote) oNote.textContent = 'Đang tính cước vận chuyển…';
-            var q = (huyen && xa) ? ('?huyen=' + encodeURIComponent(huyen) + '&xa=' + encodeURIComponent(xa)) : '';
-            lay(API + '/phi-ship' + q).then(function (d) {
-                if (oPhi) oPhi.textContent = d.phiShipText;
-                var oGoc = document.getElementById('fsPhiShipGoc');
-                if (oGoc) {
-                    var hienGoc = d.mienPhi && d.phiShipGocText;
-                    oGoc.textContent = hienGoc ? d.phiShipGocText : '';
-                    oGoc.style.display = hienGoc ? '' : 'none';
-                }
-                if (oTong) oTong.textContent = d.tongThanhToanText;
-                if (oNote) oNote.textContent = d.ghiChu || '';
-            }).catch(function () {
-                if (oNote) oNote.textContent = 'Không tính được cước lúc này — tạm áp biểu phí mặc định.';
-            }).then(function () { dangTinh = false; });
-        }
-
-        // Tính lại theo lựa chọn địa chỉ hiện tại (địa chỉ đã lưu hoặc địa chỉ mới)
-        function theoLuaChon() {
-            var r = document.querySelector('input[name=chonDiaChi]:checked');
-            if (!r) return;
-            if (r.value === 'moi') {
-                var h = document.getElementById('fsHuyenId');
-                var x = document.getElementById('fsXaId');
-                tinhCuoc(h ? h.value : '', x ? x.value : '');
-            } else {
-                tinhCuoc(r.dataset.huyen || '', r.dataset.xa || '');
-            }
-        }
-        document.querySelectorAll('input[name=chonDiaChi]').forEach(function (r) {
-            r.addEventListener('change', theoLuaChon);
-        });
-
-        if (elTinh) {
-            lay(API + '/tinh-thanh')
-                .then(function (ds) { nap(elTinh, ds, '— Chọn Tỉnh/Thành phố —'); })
-                .catch(function () { nap(elTinh, [], '— Không tải được danh sách —'); });
-
-            elTinh.addEventListener('change', function () {
-                ghi('fsTinhTen', tenDangChon(elTinh));
-                ghi('fsHuyenTen', ''); ghi('fsHuyenId', '');
-                ghi('fsXaTen', ''); ghi('fsXaId', '');
-                nap(elXa, [], '— Chọn Quận/Huyện trước —');
-                if (!elTinh.value) { nap(elHuyen, [], '— Chọn Tỉnh/Thành trước —'); return; }
-                nap(elHuyen, [], '— Đang tải —');
-                lay(API + '/quan-huyen?tinh=' + encodeURIComponent(elTinh.value))
-                    .then(function (ds) { nap(elHuyen, ds, '— Chọn Quận/Huyện —'); })
-                    .catch(function () { nap(elHuyen, [], '— Không tải được —'); });
-            });
-
-            elHuyen.addEventListener('change', function () {
-                ghi('fsHuyenTen', tenDangChon(elHuyen));
-                ghi('fsHuyenId', elHuyen.value);
-                ghi('fsXaTen', ''); ghi('fsXaId', '');
-                if (!elHuyen.value) { nap(elXa, [], '— Chọn Quận/Huyện trước —'); return; }
-                nap(elXa, [], '— Đang tải —');
-                lay(API + '/phuong-xa?huyen=' + encodeURIComponent(elHuyen.value))
-                    .then(function (ds) { nap(elXa, ds, '— Chọn Phường/Xã —'); })
-                    .catch(function () { nap(elXa, [], '— Không tải được —'); });
-            });
-
-            elXa.addEventListener('change', function () {
-                ghi('fsXaTen', tenDangChon(elXa));
-                ghi('fsXaId', elXa.value);
-                if (elXa.value) theoLuaChon();
-            });
-        }
     })();
 </script>
 </body>

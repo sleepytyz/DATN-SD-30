@@ -1,5 +1,6 @@
 package com.example.th06876_java202.Controller;
 
+import com.example.th06876_java202.config.GioVN;
 import com.example.th06876_java202.Entity.CaLamViec;
 import com.example.th06876_java202.Entity.ChamCong;
 import com.example.th06876_java202.Entity.NhanVien;
@@ -40,14 +41,14 @@ public class ChamCongController {
             model.addAttribute("chamCongHomNay", java.util.Collections.emptyList());
             model.addAttribute("listNgay", java.util.Collections.emptyList());
             model.addAttribute("allCa", java.util.Collections.emptyList());
-            model.addAttribute("today", LocalDate.now());
+            model.addAttribute("today", GioVN.ngayHomNay());
             model.addAttribute("tuanHienTai", tuan);
             model.addAttribute("soNgayDaCham", 0L);
             model.addAttribute("tongSoGioLam", 0.0);
             return "chamcong/chamcong";
         }
 
-        LocalDate today = LocalDate.now();
+        LocalDate today = GioVN.ngayHomNay();
         LocalDate startOfWeek = today.with(java.time.DayOfWeek.MONDAY).plusDays(tuan * 7L);
         LocalDate endOfWeek = startOfWeek.plusDays(6);
 

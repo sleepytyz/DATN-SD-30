@@ -1,5 +1,6 @@
 package com.example.th06876_java202.Service;
 
+import com.example.th06876_java202.config.GioVN;
 import com.example.th06876_java202.Entity.CaLamViec;
 import com.example.th06876_java202.Entity.ChamCong;
 import com.example.th06876_java202.Entity.NhanVien;
@@ -56,16 +57,24 @@ public class ChamCongService {
         }
 
         // Kiểm tra ngày chấm công
-        LocalDate today = LocalDate.now();
+        LocalDate today = GioVN.ngayHomNay();
         if (!chamCong.getNgayChamCong().equals(today)) {
             throw new RuntimeException("Chỉ có thể chấm công vào ngày hôm nay (" + today + ")");
         }
 
         // Kiểm tra giờ chấm công có nằm trong ca không
-        LocalTime now = LocalTime.now();
+        LocalTime now = GioVN.gioHienTai();
         CaLamViec ca = chamCong.getCaLamViec();
         if (now.isBefore(ca.getGioBatDau().minusMinutes(30))) {
             throw new RuntimeException("Chưa đến giờ bắt đầu ca làm việc (" + ca.getGioBatDau() + ")");
+        }
+        // [SỬA] Trước đây không giới hạn phía muộn: nhân viên có thể check-in dù ca
+        // đã kết thúc từ lâu. Chỉ cho check-in muộn nhất là giờ kết thúc ca (ca qua
+        // đêm - gioKetThuc < gioBatDau - vẫn còn coi là "chưa qua ca" cho tới hết
+        // ngày hôm đó vì kiểm tra ngày phía trên đã chặn khác ngày rồi).
+        boolean caQuaDem = ca.getGioKetThuc().isBefore(ca.getGioBatDau());
+        if (!caQuaDem && now.isAfter(ca.getGioKetThuc())) {
+            throw new RuntimeException("Ca làm việc đã kết thúc lúc " + ca.getGioKetThuc() + ", không thể check-in nữa");
         }
 
         // Thực hiện check-in
@@ -99,19 +108,33 @@ public class ChamCongService {
             throw new RuntimeException("Bạn đã chấm công ra lúc " + chamCong.getGioRa());
         }
 
-        // Kiểm tra ngày chấm công
-        LocalDate today = LocalDate.now();
-        if (!chamCong.getNgayChamCong().equals(today)) {
-            throw new RuntimeException("Chỉ có thể chấm công ra vào ngày hôm nay (" + today + ")");
+        // [SỬA] Trước đây bắt buộc check-out phải CÙNG NGÀY với ca -> nếu nhân viên
+        // quên check-out thì hôm sau vĩnh viễn không còn cách nào tự đóng ca đó nữa
+        // (ca cứ treo "đang làm"). Giờ cho check-out muộn, nhưng giới hạn tối đa 2
+        // ngày sau ca để tránh việc đóng ca cách đây cả tháng khiến "số giờ làm" ảo.
+        LocalDate today = GioVN.ngayHomNay();
+        if (chamCong.getNgayChamCong().isAfter(today)) {
+            throw new RuntimeException("Ca này chưa tới, chưa thể chấm công ra");
+        }
+        if (chamCong.getNgayChamCong().isBefore(today.minusDays(2))) {
+            throw new RuntimeException("Ca đã quá hạn check-out (quá 2 ngày). Vui lòng liên hệ quản lý để xử lý thủ công.");
         }
 
         // Thực hiện check-out
-        LocalTime now = LocalTime.now();
+        LocalTime now = GioVN.gioHienTai();
         chamCong.setGioRa(now);
 
-        // Tính số giờ làm (lưu 2 chữ số thập phân để ca ngắn không bị làm tròn sai,
-        // ví dụ 3 phút = 0.05h chứ không phọt thành 0.1h).
-        Duration duration = Duration.between(chamCong.getGioVao(), now);
+        // Tính số giờ làm dựa trên NGÀY+GIỜ đầy đủ (không chỉ trừ giờ) để ca qua đêm
+        // (check-in tối hôm trước, check-out sáng hôm sau/muộn) không bị ra số âm.
+        java.time.LocalDateTime thoiDiemVao = java.time.LocalDateTime.of(chamCong.getNgayChamCong(), chamCong.getGioVao());
+        java.time.LocalDateTime thoiDiemRa = java.time.LocalDateTime.of(today, now);
+        if (thoiDiemRa.isBefore(thoiDiemVao)) {
+            thoiDiemRa = thoiDiemRa.plusDays(1); // phòng hờ, không nên xảy ra sau các kiểm tra trên
+        }
+
+        // Lưu 2 chữ số thập phân để ca ngắn không bị làm tròn sai,
+        // ví dụ 3 phút = 0.05h chứ không phọt thành 0.1h.
+        Duration duration = Duration.between(thoiDiemVao, thoiDiemRa);
         double hours = duration.toMinutes() / 60.0;
         if (hours > 0) {
             BigDecimal soGioLam = BigDecimal.valueOf(hours).setScale(2, RoundingMode.HALF_UP);

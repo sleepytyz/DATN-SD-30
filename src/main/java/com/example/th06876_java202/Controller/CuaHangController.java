@@ -108,7 +108,6 @@ public class CuaHangController {
 
     @GetMapping("/cua-hang/san-pham/{maSanPham}")
     public String chiTiet(@PathVariable String maSanPham,
-                          @RequestParam(name = "bt", required = false) String btChon,
                           Authentication authentication,
                           Model model) {
         SanPham sp = sanPhamService.findById(maSanPham).orElse(null);
@@ -138,7 +137,6 @@ public class CuaHangController {
         model.addAttribute("sp", sp);
         model.addAttribute("card", card);
         model.addAttribute("bienThe", bienThe);
-        model.addAttribute("btChon", btChon);
         model.addAttribute("thongKeDanhGia", thongKeDanhGia);
         model.addAttribute("danhGias", danhGias);
         model.addAttribute("coTheDanhGia", coTheDanhGia);

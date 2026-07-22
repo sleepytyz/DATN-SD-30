@@ -172,4 +172,20 @@ public interface SanPhamChiTietRepository extends JpaRepository<SanPhamChiTiet, 
             "LEFT JOIN FETCH spct.kichThuoc " +
             "WHERE spct.maSanPhamChiTiet = :id")
     Optional<SanPhamChiTiet> findByIdWithSanPham(@Param("id") String id);
+
+    /**
+     * SẢN PHẨM SẮP HẾT HÀNG (dùng cho trang Thống kê).
+     * Lấy biến thể còn hàng nhưng tồn kho <= ngưỡng cảnh báo, ít nhất lên trước.
+     * Bỏ qua sản phẩm đã ngừng bán / ngừng kinh doanh.
+     */
+    @Query("SELECT spct FROM SanPhamChiTiet spct " +
+            "JOIN FETCH spct.sanPham sp " +
+            "LEFT JOIN FETCH spct.kichThuoc " +
+            "LEFT JOIN FETCH spct.mauSac " +
+            "WHERE spct.soLuongTon IS NOT NULL " +
+            "AND spct.soLuongTon <= :nguong " +
+            "AND (spct.trangThai IS NULL " +
+            "     OR (spct.trangThai <> 'Ngừng bán' AND spct.trangThai <> 'Ngừng kinh doanh')) " +
+            "ORDER BY spct.soLuongTon ASC")
+    List<SanPhamChiTiet> sanPhamSapHetHang(@Param("nguong") Integer nguong);
 }

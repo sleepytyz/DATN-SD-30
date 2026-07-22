@@ -56,12 +56,4 @@ public class DiaChi implements java.io.Serializable {
     @NotBlank(message = "Địa chỉ cụ thể không được để trống")
     @Column(name = "DiaChiCuThe")
     private String diaChiCuThe;
-
-    /** Mã quận/huyện theo hệ thống Giao Hàng Nhanh — dùng để tính cước tự động. */
-    @Column(name = "MaQuanHuyenGHN")
-    private Integer maQuanHuyenGHN;
-
-    /** Mã phường/xã (WardCode) theo hệ thống Giao Hàng Nhanh. */
-    @Column(name = "MaPhuongXaGHN")
-    private String maPhuongXaGHN;
 }

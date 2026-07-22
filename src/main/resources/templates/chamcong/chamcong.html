@@ -232,6 +232,20 @@
             flex-wrap: wrap;
         }
         .today-ca-status { margin-top: 4px; }
+
+        /* [THÊM] Nhãn trạng thái tự động: Đúng giờ / Đến muộn / Vắng mặt */
+        .tt-badge {
+            display: inline-block;
+            padding: 2px 9px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            margin-left: 5px;
+            white-space: nowrap;
+        }
+        .tt-dunggio { background: #DCFCE7; color: #166534; }
+        .tt-muon    { background: #FEF3C7; color: #92400E; }
+        .tt-vang    { background: #FEE2E2; color: #991B1B; }
         /* [SỬA] Nút chấm công ở panel đầu trang dùng class RIÊNG (btn-cc) để KHÔNG bị
            đè bởi class .btn-check của Bootstrap (Bootstrap ẩn .btn-check đi). */
         .btn-cc {
@@ -446,27 +460,37 @@
                                     <span th:if="${cc.gioVao != null and cc.gioRa != null}"
                                           class="status-badge checked-out">
                                         Hoàn thành • <strong
-                                            th:with="tongPhut=${cc.soGioLam != null ? T(java.lang.Math).round(cc.soGioLam.doubleValue() * 60) : 0}"
-                                            th:text="${cc.soGioLam == null ? '' :
+                                        th:with="tongPhut=${cc.soGioLam != null ? T(java.lang.Math).round(cc.soGioLam.doubleValue() * 60) : 0}"
+                                        th:text="${cc.soGioLam == null ? '' :
                                                   (tongPhut >= 60
                                                     ? (tongPhut / 60) + 'h ' + (tongPhut % 60) + 'p'
                                                     : tongPhut + ' phút')}"></strong>
                                     </span>
+
+                                    <!-- [THÊM] Trạng thái tự động: Đúng giờ / Đến muộn -->
+                                    <span th:if="${cc.gioVao != null and cc.trangThaiChamCong == 'DUNG_GIO'}"
+                                          class="tt-badge tt-dunggio">
+                                        <i class="bi bi-check-circle-fill"></i> Đúng giờ
+                                    </span>
+                                    <span th:if="${cc.gioVao != null and cc.trangThaiChamCong == 'DEN_MUON'}"
+                                          class="tt-badge tt-muon"
+                                          th:text="'⚠ Đến muộn ' + ${cc.soPhutMuon} + ' phút'">
+                                    </span>
                                 </div>
                             </div>
+                            <!-- [SỬA] Đã BỎ nút Check-in / Check-out ở đây.
+                                 Nay MỞ CA = tự động chấm công vào, ĐÓNG CA = tự động chấm công ra.
+                                 Nhân viên chỉ cần thao tác một nơi (trang Ca bán hàng), tránh
+                                 phải bấm 2 lần cho cùng một việc "bắt đầu / kết thúc làm việc". -->
                             <div class="today-ca-action">
-                                <button class="btn-cc btn-cc-in"
-                                        th:if="${cc.gioVao == null}"
-                                        th:attr="data-machamcong=${cc.maChamCong}"
-                                        onclick="checkinTop(this)">
-                                    <i class="bi bi-box-arrow-in-right"></i> Check-in
-                                </button>
-                                <button class="btn-cc btn-cc-out"
-                                        th:if="${cc.gioVao != null and cc.gioRa == null}"
-                                        th:attr="data-machamcong=${cc.maChamCong}"
-                                        onclick="checkoutTop(this)">
-                                    <i class="bi bi-box-arrow-left"></i> Check-out
-                                </button>
+                                <a th:if="${cc.gioVao == null}" href="/giao-ca/phien"
+                                   class="btn-cc btn-cc-in" style="text-decoration:none;">
+                                    <i class="bi bi-unlock"></i> Mở ca để chấm công
+                                </a>
+                                <a th:if="${cc.gioVao != null and cc.gioRa == null}" href="/giao-ca/phien"
+                                   class="btn-cc btn-cc-out" style="text-decoration:none;">
+                                    <i class="bi bi-box-arrow-left"></i> Đóng ca để kết thúc
+                                </a>
                                 <span th:if="${cc.gioVao != null and cc.gioRa != null}"
                                       style="color:#16A34A;font-weight:600;font-size:13px;">
                                     <i class="bi bi-check-circle-fill"></i> Đã xong
@@ -543,12 +567,29 @@
                                              th:data-ngay="${#temporals.format(chamCong.ngayChamCong, 'yyyy-MM-dd')}">
 
                                             <!-- Trạng thái -->
-                                            <span th:if="${chamCong.gioVao == null and chamCong.gioRa == null}"
+                                            <span th:if="${chamCong.gioVao == null and chamCong.gioRa == null
+                                                           and chamCong.trangThaiChamCong != 'VANG_MAT'}"
                                                   class="status-badge pending">Chưa chấm công</span>
-                                            <span th:if="${chamCong.gioVao != null and chamCong.gioRa == null}"
-                                                  class="status-badge checked-in">Đã check-in</span>
+                                            <span th:if="${chamCong.gioVao != null and chamCong.gioRa == null
+                                                           and chamCong.trangThaiChamCong != 'QUEN_CHECKOUT'}"
+                                                  class="status-badge checked-in">Đang làm</span>
                                             <span th:if="${chamCong.gioVao != null and chamCong.gioRa != null}"
                                                   class="status-badge checked-out">Đã check-out</span>
+
+                                            <!-- [THÊM] Trạng thái tự động -->
+                                            <span th:if="${chamCong.trangThaiChamCong == 'VANG_MAT'}"
+                                                  class="tt-badge tt-vang">
+                                                <i class="bi bi-x-circle-fill"></i> Vắng mặt
+                                            </span>
+                                            <span th:if="${chamCong.trangThaiChamCong == 'QUEN_CHECKOUT'}"
+                                                  class="tt-badge tt-muon">
+                                                <i class="bi bi-exclamation-triangle-fill"></i> Quên chấm công ra
+                                            </span>
+                                            <span th:if="${chamCong.gioVao != null and chamCong.trangThaiChamCong == 'DUNG_GIO'}"
+                                                  class="tt-badge tt-dunggio">Đúng giờ</span>
+                                            <span th:if="${chamCong.gioVao != null and chamCong.trangThaiChamCong == 'DEN_MUON'}"
+                                                  class="tt-badge tt-muon"
+                                                  th:text="'Muộn ' + ${chamCong.soPhutMuon} + 'p'"></span>
 
                                             <!-- Thời gian -->
                                             <div class="time-info">
@@ -564,8 +605,8 @@
                                                 <span th:if="${chamCong.soGioLam != null}">
                                                 <br/><i class="bi bi-hourglass"></i>
                                                 <strong
-                                                        th:with="tongPhut=${T(java.lang.Math).round(chamCong.soGioLam.doubleValue() * 60)}"
-                                                        th:text="${tongPhut >= 60
+                                                    th:with="tongPhut=${T(java.lang.Math).round(chamCong.soGioLam.doubleValue() * 60)}"
+                                                    th:text="${tongPhut >= 60
                                                                 ? (tongPhut / 60) + 'h ' + (tongPhut % 60) + 'p'
                                                                 : tongPhut + ' phút'}"></strong>
                                             </span>

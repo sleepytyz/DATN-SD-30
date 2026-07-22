@@ -16,6 +16,9 @@
             <div class="menu-heading">Bán Hàng</div>
             <a href="/"><i class="bi bi-house-door"></i> Trang Chủ</a>
             <a href="/banhang/index"><i class="bi bi-cart3"></i> Bán hàng</a>
+            <a href="/giao-ca/phien" th:classappend="${activeMenu == 'phienbanhang'} ? ' active'">
+                <i class="bi bi-cash-stack"></i> Ca bán hàng
+            </a>
 
             <div class="menu-heading">Quản Lý Đơn Hàng</div>
             <a href="/donhang/index"><i class="bi bi-truck"></i> Danh sách đơn hàng</a>
@@ -25,6 +28,9 @@
             <a href="/khach-hang/hien-thi"><i class="bi bi-person-lines-fill"></i> Khách hàng</a>
 
             <div class="menu-heading">Cá Nhân</div>
+            <a href="/giao-ca/lich-cua-toi" th:classappend="${activeMenu == 'lichcuatoi'} ? ' active'">
+                <i class="bi bi-calendar-check"></i> Lịch của tôi
+            </a>
             <a href="/cham-cong" th:classappend="${activeMenu == 'chamcong'} ? ' active'">
                 <i class="bi bi-clock-history"></i> Chấm công
             </a>

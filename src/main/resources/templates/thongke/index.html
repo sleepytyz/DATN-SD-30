@@ -32,6 +32,20 @@
         }
         .filter-box label { font-size: 12.5px; font-weight: 700; color: #374151; margin-bottom: 5px; }
         .filter-box .form-control { border-radius: 8px; border-color: #E5E7EB; }
+
+        /* [MỚI] Nút lọc nhanh */
+        .quick-filters { display: flex; gap: 8px; flex-wrap: wrap; }
+        .qf {
+            padding: 7px 16px; border-radius: 20px; font-size: 13px; font-weight: 600;
+            background: #F3F4F6; color: #4B5563; text-decoration: none;
+            border: 1px solid #E5E7EB; transition: all .15s;
+        }
+        .qf:hover { background: #E5E7EB; color: #1F2937; }
+        .qf-active {
+            background: #E53935; color: #fff; border-color: #E53935;
+        }
+        .qf-active:hover { background: #C62828; color: #fff; }
+        .qf-reset { background: #fff; color: #6B7280; }
         .btn-brand { background: #E53935; border-color: #E53935; border-radius: 8px; font-weight: 700; }
         .btn-brand:hover { background: #C62828; border-color: #C62828; }
 
@@ -83,6 +97,24 @@
 
             <!-- Bộ lọc ngày -->
             <div class="filter-box">
+                <!-- [MỚI] BỘ LỌC NHANH -->
+                <div class="mb-3">
+                    <label class="d-block mb-2"><i class="bi bi-lightning-charge me-1"></i>Lọc nhanh</label>
+                    <div class="quick-filters">
+                        <a href="/thong-ke/doanh-thu?loc=homnay" class="qf"
+                           th:classappend="${locHienTai == 'homnay'} ? ' qf-active'">Hôm nay</a>
+                        <a href="/thong-ke/doanh-thu?loc=tuannay" class="qf"
+                           th:classappend="${locHienTai == 'tuannay'} ? ' qf-active'">Tuần này</a>
+                        <a href="/thong-ke/doanh-thu?loc=thangnay" class="qf"
+                           th:classappend="${locHienTai == 'thangnay'} ? ' qf-active'">Tháng này</a>
+                        <a href="/thong-ke/doanh-thu?loc=namnay" class="qf"
+                           th:classappend="${locHienTai == 'namnay'} ? ' qf-active'">Năm nay</a>
+                        <a href="/thong-ke/doanh-thu" class="qf qf-reset">
+                            <i class="bi bi-arrow-counterclockwise"></i> 30 ngày gần nhất
+                        </a>
+                    </div>
+                </div>
+
                 <form method="get" class="row g-3 align-items-end">
                     <div class="col-md-4">
                         <label class="d-block"><i class="bi bi-calendar-event me-1"></i>Từ ngày</label>
@@ -134,6 +166,33 @@
                         <div class="stat-icon icon-amber"><i class="bi bi-receipt"></i></div>
                     </div>
                 </div>
+                <!-- [MỚI] DOANH THU THỰC TẾ: tiền đã thực sự thu được -->
+                <div class="col-md-3 col-6">
+                    <div class="stat-card">
+                        <div>
+                            <div class="stat-label">Doanh thu thực tế</div>
+                            <div class="stat-val" style="color:#16A34A"
+                                 th:text="${#numbers.formatDecimal(doanhThuThucTe, 0, 'COMMA', 0, 'POINT') + ' ₫'}">0 ₫</div>
+                            <div class="stat-trend" style="color:#6B7280">Đã thu tiền (đã thanh toán / đã giao)</div>
+                        </div>
+                        <div class="stat-icon icon-green"><i class="bi bi-cash-stack"></i></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- [MỚI] Hàng 2: doanh thu dự kiến + kỳ thống kê -->
+            <div class="row g-3 mb-3">
+                <div class="col-md-3 col-6">
+                    <div class="stat-card">
+                        <div>
+                            <div class="stat-label">Doanh thu dự kiến</div>
+                            <div class="stat-val" style="color:#F59E0B"
+                                 th:text="${#numbers.formatDecimal(doanhThuDuKien, 0, 'COMMA', 0, 'POINT') + ' ₫'}">0 ₫</div>
+                            <div class="stat-trend" style="color:#6B7280">Đơn đang chạy (chờ xác nhận / đang giao)</div>
+                        </div>
+                        <div class="stat-icon icon-amber"><i class="bi bi-hourglass-split"></i></div>
+                    </div>
+                </div>
                 <div class="col-md-3 col-6">
                     <div class="stat-card">
                         <div>
@@ -164,6 +223,115 @@
                         </div>
                         <div class="chart-wrap"><canvas id="monthlyChart"></canvas></div>
                     </div>
+                </div>
+            </div>
+
+            <!-- [MỚI] Phân bổ trạng thái đơn + Top sản phẩm bán chạy -->
+            <div class="row g-3 mb-3">
+                <div class="col-md-5">
+                    <div class="card-box h-100">
+                        <div class="card-box-header">
+                            <span><i class="bi bi-pie-chart me-2" style="color:#E53935"></i>Phân bổ trạng thái đơn hàng</span>
+                        </div>
+                        <div th:if="${phanBoTrangThai == null or phanBoTrangThai.isEmpty()}"
+                             style="text-align:center;padding:44px;color:#9CA3AF;">
+                            <i class="bi bi-inbox" style="font-size:30px;"></i>
+                            <div style="margin-top:8px;">Chưa có đơn hàng nào trong kỳ này.</div>
+                        </div>
+                        <div th:unless="${phanBoTrangThai == null or phanBoTrangThai.isEmpty()}"
+                             class="chart-wrap"><canvas id="statusChart"></canvas></div>
+                    </div>
+                </div>
+
+                <div class="col-md-7">
+                    <div class="card-box h-100">
+                        <div class="card-box-header">
+                            <span><i class="bi bi-trophy me-2" style="color:#E53935"></i>Sản phẩm bán chạy</span>
+                        </div>
+                        <div th:if="${topSanPham == null or topSanPham.isEmpty()}"
+                             style="text-align:center;padding:44px;color:#9CA3AF;">
+                            <i class="bi bi-inbox" style="font-size:30px;"></i>
+                            <div style="margin-top:8px;">Chưa bán được sản phẩm nào trong kỳ này.</div>
+                        </div>
+                        <div th:unless="${topSanPham == null or topSanPham.isEmpty()}"
+                             style="padding:6px 16px 16px;">
+                            <table class="mini-table">
+                                <thead>
+                                <tr>
+                                    <th style="width:50px;">#</th>
+                                    <th>Sản phẩm</th>
+                                    <th style="text-align:right;">Đã bán</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="sp, it : ${topSanPham}">
+                                    <td>
+                                        <span th:if="${it.index == 0}">🥇</span>
+                                        <span th:if="${it.index == 1}">🥈</span>
+                                        <span th:if="${it.index == 2}">🥉</span>
+                                        <span th:if="${it.index > 2}" th:text="${it.count}"></span>
+                                    </td>
+                                    <td th:text="${sp.tenSanPham}">Sản phẩm</td>
+                                    <td style="text-align:right;font-weight:700;color:#16A34A"
+                                        th:text="${sp.soLuongBan}">0</td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- [MỚI] Sản phẩm sắp hết hàng -->
+            <div class="card-box mb-3">
+                <div class="card-box-header">
+                    <span><i class="bi bi-exclamation-triangle me-2" style="color:#F59E0B"></i>Sản phẩm sắp hết hàng</span>
+                    <span style="font-size:12.5px;color:#6B7280;font-weight:400;">Tồn kho ≤ 10</span>
+                </div>
+
+                <div th:if="${sanPhamSapHet == null or sanPhamSapHet.isEmpty()}"
+                     style="text-align:center;padding:40px;color:#16A34A;">
+                    <i class="bi bi-check-circle" style="font-size:30px;"></i>
+                    <div style="margin-top:8px;">Tất cả sản phẩm còn đủ hàng.</div>
+                </div>
+
+                <div th:unless="${sanPhamSapHet == null or sanPhamSapHet.isEmpty()}"
+                     style="padding:6px 16px 16px;overflow-x:auto;">
+                    <table class="mini-table">
+                        <thead>
+                        <tr>
+                            <th>Sản phẩm</th>
+                            <th>Màu / Size</th>
+                            <th style="text-align:right;">Tồn kho</th>
+                            <th style="text-align:center;">Mức độ</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="spct : ${sanPhamSapHet}">
+                            <td th:text="${spct.sanPham != null ? spct.sanPham.tenSanPham : '-'}">SP</td>
+                            <td style="color:#6B7280;">
+                                <span th:text="${spct.mauSac != null ? spct.mauSac.tenMauSac : '-'}"></span>
+                                /
+                                <span th:text="${spct.kichThuoc != null ? spct.kichThuoc.tenKichThuoc : '-'}"></span>
+                            </td>
+                            <td style="text-align:right;font-weight:700;"
+                                th:style="${spct.soLuongTon != null and spct.soLuongTon == 0}
+                                          ? 'text-align:right;font-weight:700;color:#DC2626'
+                                          : 'text-align:right;font-weight:700;color:#F59E0B'"
+                                th:text="${spct.soLuongTon}">0</td>
+                            <td style="text-align:center;">
+                                <span th:if="${spct.soLuongTon != null and spct.soLuongTon == 0}"
+                                      style="background:#FEE2E2;color:#991B1B;padding:3px 10px;border-radius:20px;font-size:11.5px;font-weight:700;">
+                                    Hết hàng
+                                </span>
+                                <span th:if="${spct.soLuongTon != null and spct.soLuongTon > 0}"
+                                      style="background:#FEF3C7;color:#92400E;padding:3px 10px;border-radius:20px;font-size:11.5px;font-weight:700;">
+                                    Sắp hết
+                                </span>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
                 </div>
             </div>
 
@@ -354,6 +522,57 @@
     } else {
         document.getElementById('monthlyChart').parentElement.innerHTML =
             '<div class="text-center text-muted py-5"><i class="bi bi-inbox fs-2 d-block mb-2"></i>Chưa có dữ liệu theo tháng</div>';
+    }
+
+    // ============================================================
+    // [MỚI] BIỂU ĐỒ TRÒN: PHÂN BỔ TRẠNG THÁI ĐƠN HÀNG
+    // ============================================================
+    const phanBo = /*[[${phanBoTrangThai}]]*/ [];
+    const canvasTT = document.getElementById('statusChart');
+
+    if (canvasTT && phanBo && phanBo.length > 0) {
+        // Màu theo ý nghĩa trạng thái, giúp nhìn là hiểu ngay
+        const mauTheoTrangThai = {
+            'Đã thanh toán': '#16A34A',   // xanh lá - đã thu tiền
+            'Đã giao':       '#22C55E',   // xanh lá nhạt - giao xong
+            'Đang giao':     '#2563EB',   // xanh dương - đang chạy
+            'Đã xác nhận':   '#3B82F6',
+            'Đang xử lý':    '#F59E0B',   // vàng - chờ xử lý
+            'Chờ xác nhận':  '#FBBF24',
+            'Đã huỷ':        '#DC2626',   // đỏ - huỷ
+            'Đã hủy':        '#DC2626',
+            'Đã trả hàng':   '#9CA3AF'    // xám - trả hàng
+        };
+
+        const nhan = phanBo.map(p => p.trangThai);
+        const soDon = phanBo.map(p => p.soDon);
+        const mau = nhan.map(t => mauTheoTrangThai[t] || '#9CA3AF');
+        const tongDon = soDon.reduce((a, b) => a + b, 0);
+
+        new Chart(canvasTT.getContext('2d'), {
+            type: 'doughnut',
+            data: {
+                labels: nhan,
+                datasets: [{ data: soDon, backgroundColor: mau, borderWidth: 2, borderColor: '#fff' }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11.5 } } },
+                    tooltip: {
+                        callbacks: {
+                            label: function (ctx) {
+                                const pct = tongDon > 0
+                                    ? ((ctx.parsed / tongDon) * 100).toFixed(1) : 0;
+                                return ctx.label + ': ' + ctx.parsed + ' đơn (' + pct + '%)';
+                            }
+                        }
+                    }
+                },
+                cutout: '58%'
+            }
+        });
     }
     /*]]>*/
 </script>
