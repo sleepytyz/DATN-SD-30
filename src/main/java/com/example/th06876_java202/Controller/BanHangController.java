@@ -2765,7 +2765,6 @@ public class BanHangController {
             System.out.println("========== TÍNH PHÍ SHIP GHN ==========");
             System.out.println("📦 Hóa đơn: " + hoaDon.getMaHoaDon());
 
-            // Kiểm tra điều kiện
             if (hoaDon.getMaKhachHang() == null || !"Online".equalsIgnoreCase(hoaDon.getLoaiBan())) {
                 System.out.println("⚠️ Không phải đơn Online hoặc chưa có khách hàng");
                 hoaDon.setTienShip(BigDecimal.ZERO);
@@ -2781,7 +2780,6 @@ public class BanHangController {
                 return BigDecimal.ZERO;
             }
 
-            // Lấy địa chỉ
             DiaChi diaChiMacDinh = diaChiService.findDefaultByMaKH(khachHang.getMaKH());
             if (diaChiMacDinh == null) {
                 List<DiaChi> danhSachDiaChi = diaChiService.findByKhachHang(khachHang);

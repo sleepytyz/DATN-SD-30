@@ -5,19 +5,43 @@
 <header th:replace="~{fragments/client-layout :: header}"></header>
 
 <div class="fs-container" style="max-width:900px">
+    <div class="fs-alert fs-alert-success" th:if="${thongBaoThanhToan}" style="margin-top:18px">
+        <i class="bi bi-patch-check-fill"></i><span th:text="${thongBaoThanhToan}"></span></div>
+    <div class="fs-alert fs-alert-warn" th:if="${canhBaoThanhToan}" style="margin-top:18px">
+        <i class="bi bi-exclamation-triangle-fill"></i><span th:text="${canhBaoThanhToan}"></span></div>
+    <div class="fs-alert fs-alert-error" th:if="${loiThanhToan}" style="margin-top:18px">
+        <i class="bi bi-x-octagon-fill"></i><span th:text="${loiThanhToan}"></span></div>
+
     <div class="fs-panel" style="text-align:center; margin-top:22px">
         <div style="width:74px;height:74px;border-radius:999px;background:var(--fs-green-soft);color:var(--fs-green);display:grid;place-items:center;font-size:36px;margin:6px auto 12px">
             <i class="bi bi-check-lg"></i>
         </div>
-        <h1 style="font-size:24px;font-weight:900;letter-spacing:-.4px">Đặt hàng thành công!</h1>
-        <p style="color:var(--fs-muted);margin:8px 0 14px">
+        <h1 style="font-size:24px;font-weight:900;letter-spacing:-.4px"
+            th:text="${hoaDon.trangThai == 'Đã huỷ'} ? 'Đặt hàng không thành công' : (${hoaDon.trangThai == 'Chờ thanh toán'} ? 'Đặt hàng thành công — chờ thanh toán' : 'Đặt hàng thành công!')">Đặt hàng thành công!</h1>
+        <p style="color:var(--fs-muted);margin:8px 0 14px"
+           th:if="${vnPay && hoaDon.trangThai == 'Chờ thanh toán'}">
+            Đơn của bạn đã được ghi nhận nhưng <b>chưa được xác nhận</b>. Vui lòng bấm
+            <b>“Thanh toán ngay qua VNPay”</b> bên dưới — thanh toán thành công, đơn sẽ tự động
+            chuyển sang trạng thái <b>Đã xác nhận</b> và được chuẩn bị giao.</p>
+        <p style="color:var(--fs-muted);margin:8px 0 14px" th:if="${chuyenKhoan && hoaDon.trangThai == 'Chờ thanh toán'}">
+            Đơn của bạn đã được ghi nhận nhưng <b>chưa thanh toán</b>. Vui lòng quét mã VietQR bên dưới
+            để chuyển khoản, sau đó bấm <b>“Tôi đã chuyển khoản”</b> — đơn sẽ chuyển sang
+            <b>Chờ xác nhận</b> để cửa hàng đối soát và duyệt.</p>
+        <p style="color:var(--fs-muted);margin:8px 0 14px" th:if="${chuyenKhoan && hoaDon.trangThai == 'Chờ xác nhận'}">
+            Bạn đã báo chuyển khoản — đơn đang <b>chờ cửa hàng đối soát</b> giao dịch.
+            Xác minh xong, quầy sẽ <b>Xác nhận</b> và chuẩn bị giao hàng; trạng thái tự cập nhật.</p>
+        <p style="color:var(--fs-muted);margin:8px 0 14px" th:unless="${hoaDon.trangThai == 'Chờ thanh toán' || hoaDon.trangThai == 'Đã huỷ' || (chuyenKhoan && hoaDon.trangThai == 'Chờ xác nhận')}">
             Cảm ơn bạn đã mua sắm tại FS Shoes. Đơn hàng đã được chuyển <b>ngay lập tức</b>
             đến quầy quản lý bán hàng để xử lý.</p>
+        <p style="color:var(--fs-muted);margin:8px 0 14px" th:if="${hoaDon.trangThai == 'Đã huỷ'}">
+            Rất tiếc, đơn hàng này <b>đã bị huỷ</b>. Xem lý do ở thông báo phía trên hoặc trong mục
+            <a th:href="@{/ca-nhan/don-hang/{ma}(ma=${hoaDon.maHoaDon})}"
+               style="text-decoration:underline;color:inherit">Đơn hàng của tôi</a>.</p>
         <div>
             Mã đơn hàng: <b th:text="${hoaDon.maHoaDon}" style="color:var(--fs-primary)">HD250101...</b>
             &nbsp;•&nbsp;
             <span id="fsTTChip" class="fs-tt"
-                  th:classappend="${hoaDon.trangThai == 'Chờ xác nhận'} ? ' fs-tt-cho' :
+                  th:classappend="${hoaDon.trangThai == 'Chờ thanh toán' || hoaDon.trangThai == 'Chờ xác nhận'} ? ' fs-tt-cho' :
                                   (${hoaDon.trangThai == 'Đã xác nhận'} ? ' fs-tt-xacnhan' :
                                   (${hoaDon.trangThai == 'Đang giao'} ? ' fs-tt-giao' :
                                   (${hoaDon.trangThai == 'Đã giao'} ? ' fs-tt-xong' : ' fs-tt-huy')))"
@@ -27,8 +51,50 @@
             <i class="bi bi-broadcast"></i> Trạng thái trên trang này sẽ <b>tự cập nhật</b> khi cửa hàng xử lý đơn — không cần tải lại.</p>
     </div>
 
-    <!-- ============ CHUYỂN KHOẢN VIETQR ============ -->
-    <div class="fs-panel" th:if="${chuyenKhoan}">
+    <!-- ============ ĐÃ BÁO CHUYỂN KHOẢN — CHỜ QUẦY ĐỐI SOÁT ============ -->
+    <div class="fs-panel" th:if="${chuyenKhoan && hoaDon.trangThai == 'Chờ xác nhận'}"
+         style="border-left:4px solid #f6a723">
+        <h3><i class="bi bi-hourglass-split" style="color:#b54708"></i>
+            Đã ghi nhận chuyển khoản — chờ cửa hàng đối soát</h3>
+        <p style="color:var(--fs-muted);margin-bottom:0">
+            Thời điểm bạn xác nhận:
+            <b th:text="${hoaDon.ngayThanhToan != null ? #temporals.format(hoaDon.ngayThanhToan,'HH:mm dd/MM/yyyy') : '—'}"></b>
+            • Nội dung đối soát: <b th:text="${hoaDon.maHoaDon}"></b>.
+            Quầy quản lý sẽ kiểm tra sao kê và <b>Xác nhận</b> đơn — trạng thái tự cập nhật tại đây và trong
+            <a th:href="@{/ca-nhan/don-hang/{ma}(ma=${hoaDon.maHoaDon})}"
+               style="text-decoration:underline;color:inherit">Đơn hàng của tôi</a>.</p>
+    </div>
+
+    <!-- ============ THANH TOÁN VNPAY (chờ khách thanh toán) ============ -->
+    <div class="fs-panel" th:if="${vnPay && hoaDon.trangThai == 'Chờ thanh toán'}">
+        <h3><i class="bi bi-credit-card-2-front"></i> Thanh toán online qua VNPay
+            <span class="fs-tag-sandbox">SANDBOX</span></h3>
+        <p style="color:var(--fs-muted)">Bấm nút bên dưới để mở cổng VNPay. Sau khi thanh toán
+            thành công, hệ thống <b>kiểm tra chữ ký giao dịch</b> rồi tự động chuyển đơn sang
+            <b>ĐÃ XÁC NHẬN</b> — đúng chuẩn cổng thanh toán (Return URL + webhook IPN).</p>
+        <a th:href="@{/thanh-toan/vnpay/{ma}(ma=${hoaDon.maHoaDon})}"
+           class="fs-btn fs-btn-primary fs-btn-lg" style="width:100%;justify-content:center">
+            <i class="bi bi-shield-lock-fill"></i> Thanh toán ngay qua VNPay</a>
+        <p style="font-size:12px;color:var(--fs-muted);margin-top:10px;margin-bottom:0">
+            Thẻ test sandbox: Ngân hàng <b>NCB</b> — Số thẻ <b>9704198526191432198</b> —
+            Chủ thẻ <b>NGUYEN VAN A</b> — Phát hành <b>07/15</b> — OTP <b>123456</b>.
+            Chưa muốn thanh toán? Bạn có thể huỷ đơn miễn phí trong
+            <a th:href="@{/ca-nhan/don-hang/{ma}(ma=${hoaDon.maHoaDon})}"
+               style="text-decoration:underline;color:inherit">Đơn hàng của tôi</a>.</p>
+    </div>
+
+    <!-- ============ ĐÃ GHI NHẬN CHUYỂN KHOẢN ============ -->
+    <div class="fs-panel" th:if="${vnPay && hoaDon.trangThai != 'Chờ thanh toán' && hoaDon.trangThai != 'Đã huỷ'}"
+         style="border-left:4px solid var(--fs-green)">
+        <h3><i class="bi bi-patch-check-fill" style="color:var(--fs-green)"></i> Đã ghi nhận thanh toán online</h3>
+        <p style="color:var(--fs-muted)">
+            Thời điểm xác nhận: <b th:text="${hoaDon.ngayThanhToan != null ? #temporals.format(hoaDon.ngayThanhToan,'HH:mm dd/MM/yyyy') : '—'}"></b>
+            • Nội dung đối soát: <b th:text="${hoaDon.maHoaDon}"></b>.
+            Cửa hàng sẽ kiểm tra giao dịch và chuẩn bị hàng cho bạn.</p>
+    </div>
+
+    <!-- ============ CHUYỂN KHOẢN VIETQR (chờ khách thanh toán) ============ -->
+    <div class="fs-panel" th:if="${chuyenKhoan && hoaDon.trangThai == 'Chờ thanh toán'}">
         <h3><i class="bi bi-qr-code-scan"></i> Thanh toán chuyển khoản</h3>
         <div style="display:grid;grid-template-columns:230px 1fr;gap:20px;align-items:center">
             <img th:src="${qrUrl}" alt="Mã VietQR thanh toán"
@@ -41,10 +107,21 @@
                 <div class="fs-sum-row"><span>Số tiền</span>
                     <b th:text="${#numbers.formatDecimal(hoaDon.tongTien,0,'POINT',0,'COMMA')} + '₫'" style="color:var(--fs-primary)">2.350.000₫</b></div>
                 <div class="fs-sum-row"><span>Nội dung</span><b th:text="${hoaDon.maHoaDon}">HD2501...</b></div>
-                <div class="fs-alert fs-alert-warn" style="margin-bottom:0">
+                <div class="fs-alert fs-alert-warn">
                     <i class="bi bi-exclamation-triangle-fill"></i>
                     <span>Vui lòng ghi đúng nội dung <b th:text="${hoaDon.maHoaDon}"></b> để cửa hàng đối soát nhanh nhất.</span>
                 </div>
+                <form th:action="@{/thanh-toan/da-chuyen-khoan/{ma}(ma=${hoaDon.maHoaDon})}" method="post"
+                      onsubmit="return confirm('Xác nhận bạn ĐÃ chuyển khoản đúng số tiền và nội dung của đơn này?')">
+                    <button type="submit" class="fs-btn fs-btn-primary fs-btn-lg" style="width:100%">
+                        <i class="bi bi-check2-circle"></i> Tôi đã chuyển khoản</button>
+                </form>
+                <p style="font-size:12px;color:var(--fs-muted);margin-top:8px;margin-bottom:0">
+                    Bấm nút trên sau khi chuyển khoản — đơn chuyển sang <b>Chờ xác nhận</b> để quầy
+                    <b>đối soát giao dịch</b> rồi duyệt (lúc đó mới trừ kho). Chưa chuyển khoản?
+                    Bạn có thể huỷ đơn miễn phí trong
+                    <a th:href="@{/ca-nhan/don-hang/{ma}(ma=${hoaDon.maHoaDon})}"
+                       style="text-decoration:underline;color:inherit">Đơn hàng của tôi</a>.</p>
             </div>
         </div>
     </div>

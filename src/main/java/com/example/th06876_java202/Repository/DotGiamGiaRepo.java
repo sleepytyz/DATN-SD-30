@@ -76,16 +76,11 @@ public interface DotGiamGiaRepo extends JpaRepository<DotGiamGia, String> {
     @Query(value = "UPDATE DotGiamGia SET TrangThai = N'Ngừng hoạt động' WHERE MaGiamGia = :id", nativeQuery = true)
     void updateTrangThaiToStop(@Param("id") String id);
 
-    // ===== LẤY TẤT CẢ ĐANG HOẠT ĐỘNG =====
-    @Query(value = "SELECT * FROM DotGiamGia WHERE TrangThai = N'Hoạt động'", nativeQuery = true)
-    List<DotGiamGia> findAllByTrangThaiHoatDong();
-
-    // ===== LẤY THEO SẢN PHẨM VỚI NHIỀU TRẠNG THÁI =====
-    @Query(value = """
-        SELECT dgg.* FROM DotGiamGia dgg 
-        INNER JOIN ChiTietDotGiamGia ctdgg ON dgg.MaGiamGia = ctdgg.MaGiamGia 
-        WHERE ctdgg.MaSanPham = ?1 
-        AND dgg.TrangThai IN (N'Hoạt động', N'Sắp hoạt động')
-        """, nativeQuery = true)
-    List<DotGiamGia> findBySanPhamAndTrangThaiActive(String maSanPham);
+    @org.springframework.data.jpa.repository.Query(
+            "SELECT d FROM DotGiamGia d " +
+                    "WHERE (d.trangThai IS NULL OR d.trangThai NOT IN ('Ngừng hoạt động', 'Đã huỷ')) " +
+                    "AND :today BETWEEN d.ngayBatDau AND d.ngayKetThuc " +
+                    "ORDER BY d.giaTriGiam DESC")
+    java.util.List<DotGiamGia> dangChayHomNay(
+            @org.springframework.data.repository.query.Param("today") java.time.LocalDate today);
 }

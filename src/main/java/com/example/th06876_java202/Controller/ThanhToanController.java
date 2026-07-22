@@ -14,6 +14,8 @@ import com.example.th06876_java202.Storefront.DonHangOnlineService;
 import com.example.th06876_java202.Storefront.GioHang;
 import com.example.th06876_java202.Storefront.GioHangService;
 import com.example.th06876_java202.Storefront.GioHangView;
+import com.example.th06876_java202.Storefront.VNPayService;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
@@ -35,6 +37,7 @@ import java.util.List;
 public class ThanhToanController {
 
     private final GioHang gioHang;
+    private final VNPayService vnPayService;
     private final GioHangService gioHangService;
     private final KhachHangService khachHangService;
     private final DiaChiService diaChiService;
@@ -85,6 +88,7 @@ public class ThanhToanController {
         model.addAttribute("diaChis", diaChis);
         model.addAttribute("khachHang", kh);
         model.addAttribute("voucherKhaDung", voucherKhaDung);
+        model.addAttribute("vnpayBat", vnPayService.daCauHinh());
         return "thanhtoan/index";
     }
 
@@ -161,6 +165,11 @@ public class ThanhToanController {
             }
 
             HoaDon hoaDon = donHangOnlineService.datHang(kh, gioHang, diaChiGiaoHangText, phuongThucThanhToan, ghiChu);
+            if (hoaDon.getPhuongThucThanhToan() != null
+                    && hoaDon.getPhuongThucThanhToan().toLowerCase().contains("vnpay")) {
+                // Chuyển thẳng sang cổng VNPay (sandbox) để thanh toán ngay
+                return "redirect:/thanh-toan/vnpay/" + hoaDon.getMaHoaDon();
+            }
             return "redirect:/thanh-toan/thanh-cong/" + hoaDon.getMaHoaDon();
 
         } catch (DatHangException ex) {
@@ -189,6 +198,9 @@ public class ThanhToanController {
         boolean chuyenKhoan = hoaDon.getPhuongThucThanhToan() != null
                 && hoaDon.getPhuongThucThanhToan().toLowerCase().contains("chuyển khoản");
         model.addAttribute("chuyenKhoan", chuyenKhoan);
+        boolean vnPay = hoaDon.getPhuongThucThanhToan() != null
+                && hoaDon.getPhuongThucThanhToan().toLowerCase().contains("vnpay");
+        model.addAttribute("vnPay", vnPay);
         if (chuyenKhoan) {
             long soTien = hoaDon.getTongTien() != null ? hoaDon.getTongTien().longValue() : 0L;
             String qrUrl = "https://img.vietqr.io/image/" + vietqrBank + "-" + vietqrAccount
@@ -201,6 +213,141 @@ public class ThanhToanController {
             model.addAttribute("chuTaiKhoan", vietqrAccountName.replace("%20", " "));
         }
         return "thanhtoan/thanh-cong";
+    }
+
+    @PostMapping("/da-chuyen-khoan/{id}")
+    public String daChuyenKhoan(@PathVariable String id,
+                                Authentication authentication,
+                                RedirectAttributes redirectAttributes) {
+        KhachHang kh = khachHangHienTai(authentication);
+        HoaDon hoaDon = hoaDonService.findById(id);
+        if (hoaDon == null || kh == null || hoaDon.getMaKhachHang() == null
+                || !hoaDon.getMaKhachHang().getMaKH().equals(kh.getMaKH())) {
+            return "redirect:/";
+        }
+        try {
+            donHangOnlineService.khachXacNhanChuyenKhoan(hoaDon, kh);
+            redirectAttributes.addFlashAttribute("thongBaoThanhToan",
+                    "Đã ghi nhận bạn chuyển khoản — đơn chuyển sang CHỜ XÁC NHẬN. "
+                    + "Cửa hàng sẽ đối soát giao dịch và duyệt đơn trong thời gian sớm nhất.");
+        } catch (DatHangException ex) {
+            redirectAttributes.addFlashAttribute("canhBaoThanhToan", ex.getMessage());
+        }
+        return "redirect:/thanh-toan/thanh-cong/" + id;
+    }
+
+    @GetMapping("/vnpay/{id}")
+    public String vnpay(@PathVariable String id,
+                        Authentication authentication,
+                        HttpServletRequest request,
+                        RedirectAttributes ra) {
+        KhachHang kh = khachHangHienTai(authentication);
+        HoaDon hoaDon = hoaDonService.findById(id);
+        if (hoaDon == null || kh == null || hoaDon.getMaKhachHang() == null
+                || !hoaDon.getMaKhachHang().getMaKH().equals(kh.getMaKH())) {
+            return "redirect:/";
+        }
+        if (!vnPayService.daCauHinh()) {
+            ra.addFlashAttribute("canhBaoThanhToan",
+                    "Cổng VNPay chưa được cấu hình (điền vnpay.tmn-code và vnpay.hash-secret "
+                    + "trong application.properties — đăng ký sandbox miễn phí tại sandbox.vnpayment.vn/devreg).");
+            return "redirect:/thanh-toan/thanh-cong/" + id;
+        }
+        if (!"Chờ thanh toán".equals(hoaDon.getTrangThai())) {
+            return "redirect:/thanh-toan/thanh-cong/" + id;
+        }
+        return "redirect:" + vnPayService.taoUrlThanhToan(hoaDon, request);
+    }
+
+    @GetMapping("/vnpay-return")
+    public String vnpayReturn(HttpServletRequest request, RedirectAttributes ra) {
+        java.util.Map<String, String> p = new java.util.HashMap<>();
+        request.getParameterMap().forEach((k, v) -> p.put(k, v.length > 0 ? v[0] : ""));
+
+        String maHoaDon = vnPayService.maDonTuTxnRef(p.get("vnp_TxnRef"));
+        HoaDon hoaDon = maHoaDon != null ? hoaDonService.findById(maHoaDon) : null;
+        if (hoaDon == null) return "redirect:/";
+        String ve = "redirect:/thanh-toan/thanh-cong/" + maHoaDon;
+
+        if (!vnPayService.chuKyHopLe(p)) {
+            ra.addFlashAttribute("canhBaoThanhToan",
+                    "Dữ liệu VNPay trả về có CHỮ KÝ KHÔNG HỢP LỆ — giao dịch bị từ chối để bảo đảm an toàn.");
+            return ve;
+        }
+        boolean thanhCong = "00".equals(p.get("vnp_ResponseCode"))
+                && "00".equals(p.get("vnp_TransactionStatus"));
+        if (!thanhCong) {
+            String maLoi = p.getOrDefault("vnp_ResponseCode", "?");
+            ra.addFlashAttribute("canhBaoThanhToan",
+                    "Thanh toán VNPay chưa hoàn tất (mã " + maLoi
+                    + ("24".equals(maLoi) ? " — bạn đã huỷ giao dịch" : "")
+                    + "). Đơn vẫn ở trạng thái Chờ thanh toán — bạn có thể thanh toán lại bên dưới.");
+            return ve;
+        }
+        if (!"Chờ thanh toán".equals(hoaDon.getTrangThai())) {
+            ra.addFlashAttribute("thongBaoThanhToan", "Đơn hàng đã được xác nhận thanh toán trước đó.");
+            return ve;
+        }
+        long soTienDon = (hoaDon.getTongTien() != null ? hoaDon.getTongTien().longValue() : 0L) * 100L;
+        if (!String.valueOf(soTienDon).equals(p.get("vnp_Amount"))) {
+            ra.addFlashAttribute("canhBaoThanhToan",
+                    "Số tiền VNPay báo về KHÔNG KHỚP với đơn hàng — giao dịch bị từ chối, vui lòng liên hệ cửa hàng.");
+            return ve;
+        }
+        try {
+            donHangOnlineService.thanhToanOnlineThanhCong(hoaDon);
+            ra.addFlashAttribute("thongBaoThanhToan",
+                    "VNPay xác nhận thanh toán THÀNH CÔNG (GD " + p.getOrDefault("vnp_TransactionNo", "-")
+                    + ") — đơn hàng đã chuyển sang ĐÃ XÁC NHẬN và sẽ sớm được giao.");
+        } catch (DatHangException ex) {
+            HoaDon kiemTraLai = hoaDonService.findById(maHoaDon);
+            String ttMoi = kiemTraLai != null ? kiemTraLai.getTrangThai() : null;
+            if (ttMoi != null && !"Chờ thanh toán".equals(ttMoi) && !"Đã huỷ".equals(ttMoi)) {
+                ra.addFlashAttribute("thongBaoThanhToan", "Đơn hàng đã được xác nhận thanh toán.");
+            } else {
+                donHangOnlineService.huyDonHetHangSauThanhToan(kiemTraLai != null ? kiemTraLai : hoaDon);
+                ra.addFlashAttribute("loiThanhToan",
+                        "ĐẶT HÀNG KHÔNG THÀNH CÔNG: " + ex.getMessage()
+                        + " Sản phẩm đã được khách khác mua hết trong lúc bạn thanh toán nên đơn đã bị HUỶ. "
+                        + "(Môi trường sandbox không trừ tiền thật; ở môi trường thật, giao dịch VNPay này sẽ được hoàn tiền.)");
+            }
+        }
+        return ve;
+    }
+
+    @GetMapping("/vnpay-ipn")
+    @ResponseBody
+    public java.util.Map<String, String> vnpayIpn(HttpServletRequest request) {
+        java.util.Map<String, String> p = new java.util.HashMap<>();
+        request.getParameterMap().forEach((k, v) -> p.put(k, v.length > 0 ? v[0] : ""));
+
+        if (!vnPayService.chuKyHopLe(p)) {
+            return java.util.Map.of("RspCode", "97", "Message", "Invalid signature");
+        }
+        String maHoaDon = vnPayService.maDonTuTxnRef(p.get("vnp_TxnRef"));
+        HoaDon hoaDon = maHoaDon != null ? hoaDonService.findById(maHoaDon) : null;
+        if (hoaDon == null) return java.util.Map.of("RspCode", "01", "Message", "Order not found");
+        long soTienDon = (hoaDon.getTongTien() != null ? hoaDon.getTongTien().longValue() : 0L) * 100L;
+        if (!String.valueOf(soTienDon).equals(p.get("vnp_Amount"))) {
+            return java.util.Map.of("RspCode", "04", "Message", "Invalid amount");
+        }
+        if (!"Chờ thanh toán".equals(hoaDon.getTrangThai())) {
+            return java.util.Map.of("RspCode", "02", "Message", "Order already confirmed");
+        }
+        if (!"00".equals(p.get("vnp_ResponseCode")) || !"00".equals(p.get("vnp_TransactionStatus"))) {
+            return java.util.Map.of("RspCode", "00", "Message", "Payment failed - recorded");
+        }
+        try {
+            donHangOnlineService.thanhToanOnlineThanhCong(hoaDon);
+        } catch (DatHangException ex) {
+            HoaDon kiemTraLai = hoaDonService.findById(maHoaDon);
+            String ttMoi = kiemTraLai != null ? kiemTraLai.getTrangThai() : null;
+            if (ttMoi != null && !"Chờ thanh toán".equals(ttMoi) && !"Đã huỷ".equals(ttMoi)) {
+                return java.util.Map.of("RspCode", "02", "Message", "Order already confirmed");
+            }
+            donHangOnlineService.huyDonHetHangSauThanhToan(kiemTraLai != null ? kiemTraLai : hoaDon);
+        }
+        return java.util.Map.of("RspCode", "00", "Message", "Confirm success");
     }
 
     private boolean isBlank(String s) {

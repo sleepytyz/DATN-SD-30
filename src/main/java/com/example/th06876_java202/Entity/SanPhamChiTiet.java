@@ -52,9 +52,11 @@ public class SanPhamChiTiet {
     @Column(name = "SoLuongTon")
     private Integer soLuongTon;
 
+    @Column(name = "SoLuongDangGiu")
+    private Integer soLuongDangGiu;
+
     @Column(name = "NgayTao")
     private LocalDateTime ngayTao;
-
 
     @Column(name = "TrangThai")
     private String trangThai;

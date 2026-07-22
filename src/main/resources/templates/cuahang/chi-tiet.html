@@ -66,6 +66,13 @@
             </div>
             <div class="fs-stock-line" id="fsStockLine">Vui lòng chọn kích thước để xem tồn kho.</div>
 
+            <!-- ===== TẤT CẢ BIẾN THỂ ĐANG GIẢM GIÁ (JS bơm) ===== -->
+            <div id="fsSaleVariants" style="display:none">
+                <div class="fs-sv-title"><i class="bi bi-lightning-charge-fill"></i>
+                    Các biến thể đang giảm giá</div>
+                <div class="fs-sv-list" id="fsSaleVariantList"></div>
+            </div>
+
             <div class="fs-buy-row">
                 <div class="fs-qty">
                     <button type="button" id="fsQtyMinus" aria-label="Giảm">−</button>
@@ -193,6 +200,7 @@
 <script th:inline="javascript">
     /* Danh sách biến thể (màu/size/giá/tồn/ảnh) được bơm từ server */
     window.FS_BIEN_THE = /*[[${bienThe}]]*/ [];
+    window.FS_BT_CHON = /*[[${btChon}]]*/ null;
 </script>
 <script th:src="@{/storefront/js/chi-tiet.js}"></script>
 </body>
