@@ -1076,3 +1076,39 @@ body.fs-auth-body .fs-auth { height: 100vh; }
     .fs-hc-arrow.prev { left: 8px; }
     .fs-hc-arrow.next { right: 8px; }
 }
+
+
+/* ===== Chọn địa giới (Giao Hàng Nhanh) + ghi chú cước ===== */
+.fs-field select { width: 100%; padding: 10px 12px; border: 1px solid var(--fs-line);
+    border-radius: 10px; font-size: 14px; font-family: inherit; background: #fff; color: var(--fs-ink);
+    outline: none; transition: border-color .15s, box-shadow .15s; }
+.fs-field select:focus { border-color: var(--fs-primary); box-shadow: 0 0 0 3px var(--fs-primary-soft); }
+.fs-field select:disabled { background: #f6f7f9; color: var(--fs-muted); }
+.fs-ghn-tag { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px;
+    background: #eef4ff; color: #175cd3; border: 1px solid #b2ccff; border-radius: 999px;
+    padding: 1px 7px; font-size: 10.5px; font-weight: 800; letter-spacing: .5px; }
+.fs-ship-note { font-size: 12px; color: var(--fs-muted); margin: -2px 0 6px; min-height: 16px; }
+
+
+/* ===== Ô mã giảm giá tại trang thanh toán ===== */
+.fs-vc-box { margin-top: 12px; padding: 12px; border: 1.5px dashed #fecdca; border-radius: 14px; background: #fffaf9; }
+.fs-vc-head { font-weight: 800; font-size: 13.5px; color: var(--fs-primary-dark); margin-bottom: 8px;
+    display: flex; align-items: center; gap: 6px; }
+.fs-vc-nhap { display: flex; gap: 8px; }
+.fs-vc-nhap input { flex: 1; min-width: 0; padding: 9px 11px; border: 1px solid var(--fs-line);
+    border-radius: 10px; font-size: 13.5px; font-family: inherit; outline: none; }
+.fs-vc-nhap input:focus { border-color: var(--fs-primary); box-shadow: 0 0 0 3px var(--fs-primary-soft); }
+.fs-vc-nhap .fs-btn { white-space: nowrap; }
+.fs-vc-goiy { margin-top: 10px; }
+.fs-vc-goiy small { color: var(--fs-muted); font-size: 12px; }
+.fs-vc-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 6px; }
+.fs-vc-chip { display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+    background: #fff; border: 1px solid #fecdca; color: var(--fs-ink); border-radius: 999px;
+    padding: 5px 11px; font-size: 12.5px; font-family: inherit; transition: background .12s, transform .12s; }
+.fs-vc-chip:hover { background: var(--fs-primary-soft); transform: translateY(-1px); }
+.fs-vc-chip span { color: var(--fs-primary); font-weight: 800; }
+.fs-vc-dang { display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    background: #fff; border: 1px solid #a6f4c5; border-radius: 12px; padding: 9px 12px; }
+.fs-vc-dang small { display: block; color: #067647; font-weight: 700; font-size: 12px; }
+.fs-vc-bo { border: 0; background: transparent; color: var(--fs-primary); font-weight: 800;
+    font-size: 12.5px; cursor: pointer; text-decoration: underline; font-family: inherit; }

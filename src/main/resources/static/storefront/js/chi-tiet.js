@@ -223,8 +223,26 @@
             }).catch(function () {});
     }
     if (btnThem) btnThem.addEventListener('click', function () { themVaoGio(); });
+    // MUA NGAY: đi thẳng tới trang thanh toán với ĐÚNG sản phẩm này —
+    // KHÔNG thêm vào giỏ hàng (giỏ của khách giữ nguyên).
     if (btnMua) btnMua.addEventListener('click', function () {
-        themVaoGio(function () { window.location.href = '/thanh-toan'; });
+        var bt = bienTheTheo(mauChon, sizeChon);
+        if (!bt) { fsToast('Vui lòng chọn màu sắc và kích thước.', 'err'); return; }
+        var soLuong = Math.max(1, parseInt(qtyInput ? qtyInput.value : '1', 10) || 1);
+        var f = document.createElement('form');
+        f.method = 'post';
+        f.action = '/thanh-toan/mua-ngay';
+        function them(ten, giaTri) {
+            var i = document.createElement('input');
+            i.type = 'hidden'; i.name = ten; i.value = giaTri;
+            f.appendChild(i);
+        }
+        them('maSanPhamChiTiet', bt.maSanPhamChiTiet);
+        them('soLuong', soLuong);
+        var meta = document.querySelector('meta[name=_csrf]');
+        if (meta) them('_csrf', meta.getAttribute('content'));
+        document.body.appendChild(f);
+        f.submit();
     });
 
     // Chấm sao trong form đánh giá

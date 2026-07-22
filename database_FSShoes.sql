@@ -159,6 +159,8 @@ CREATE TABLE DiaChi (
     TenNguoiNhan           NVARCHAR(100) NULL,
     SoDienThoaiNguoiNhan   NVARCHAR(15)  NULL,
     DiaChiCuThe            NVARCHAR(500) NOT NULL,
+    MaQuanHuyenGHN   INT            NULL,                      -- mã quận/huyện GHN (tính cước)
+    MaPhuongXaGHN    NVARCHAR(20)   NULL,                      -- mã phường/xã (WardCode) GHN
     PhuongXa               NVARCHAR(100) NULL,
     QuanHuyen              NVARCHAR(100) NULL,
     TinhThanh              NVARCHAR(100) NULL,

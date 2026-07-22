@@ -138,7 +138,7 @@
                 <b id="sumTong" th:text="${#numbers.formatDecimal(gio.tongThanhToan,0,'POINT',0,'COMMA')} + '₫'">2.380.000₫</b></div>
 
             <div style="margin-top:14px; display:grid; gap:9px">
-                <a th:if="${daDangNhap}" th:href="@{/thanh-toan}" class="fs-btn fs-btn-primary fs-btn-lg fs-btn-block">
+                <a th:if="${daDangNhap}" th:href="@{/thanh-toan(tuGio=1)}" class="fs-btn fs-btn-primary fs-btn-lg fs-btn-block">
                     <i class="bi bi-credit-card"></i> Tiến hành thanh toán</a>
                 <th:block th:if="${!daDangNhap}">
                     <a th:href="@{/login}" class="fs-btn fs-btn-primary fs-btn-lg fs-btn-block">
