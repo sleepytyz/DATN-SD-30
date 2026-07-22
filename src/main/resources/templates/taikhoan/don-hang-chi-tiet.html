@@ -7,20 +7,12 @@
     <div class="fs-account-layout">
         <aside th:replace="~{fragments/client-layout :: taikhoanMenu(${tabActive})}"></aside>
         <main class="fs-account-main"
-              th:with="b=${hd.trangThai == 'Chờ thanh toán' || hd.trangThai == 'Chờ xác nhận' ? 1 :
+              th:with="b=${hd.trangThai == 'Chờ xác nhận' ? 1 :
                           (hd.trangThai == 'Đã xác nhận' ? 2 :
                           (hd.trangThai == 'Đang giao' ? 3 :
                           (hd.trangThai == 'Đã giao' ? 4 : 0)))}">
             <div class="fs-alert fs-alert-success" th:if="${thongBao}">
                 <i class="bi bi-check-circle-fill"></i><span th:text="${thongBao}"></span></div>
-            <div class="fs-alert fs-alert-warn"
-                 th:if="${hd.trangThai == 'Chờ thanh toán'}">
-                <i class="bi bi-qr-code-scan"></i>
-                <span><b>Đơn đang chờ bạn chuyển khoản.</b> Đơn sẽ được XÁC NHẬN ngay khi bạn hoàn tất
-                    thanh toán (VNPay hoặc chuyển khoản VietQR).
-                    <a th:href="@{/thanh-toan/thanh-cong/{ma}(ma=${hd.maHoaDon})}"
-                       style="font-weight:800;text-decoration:underline;color:inherit">Mở trang thanh toán →</a></span>
-            </div>
             <div class="fs-alert fs-alert-error" th:if="${loiDonHang}">
                 <i class="bi bi-x-circle-fill"></i><span th:text="${loiDonHang}"></span></div>
 
@@ -28,7 +20,7 @@
                 <h2 style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
                     <i class="bi bi-receipt"></i> Đơn <span th:text="${hd.maHoaDon}">HD001</span>
                     <span id="fsTTChip" class="fs-tt"
-                          th:classappend="${hd.trangThai == 'Chờ thanh toán' || hd.trangThai == 'Chờ xác nhận'} ? ' fs-tt-cho' :
+                          th:classappend="${hd.trangThai == 'Chờ xác nhận'} ? ' fs-tt-cho' :
                                           (${hd.trangThai == 'Đã xác nhận'} ? ' fs-tt-xacnhan' :
                                           (${hd.trangThai == 'Đang giao'} ? ' fs-tt-giao' :
                                           (${hd.trangThai == 'Đã giao'} ? ' fs-tt-xong' : ' fs-tt-huy')))"
@@ -103,7 +95,7 @@
 
                 <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
                     <form th:action="@{/ca-nhan/don-hang/huy/{ma}(ma=${hd.maHoaDon})}" method="post"
-                          id="fsNutHuyDon" th:style="${hd.trangThai != 'Chờ xác nhận' && hd.trangThai != 'Chờ thanh toán'} ? 'display:none'"
+                          id="fsNutHuyDon" th:style="${hd.trangThai != 'Chờ xác nhận'} ? 'display:none'"
                           onsubmit="return confirm('Huỷ đơn hàng này? Tồn kho và voucher sẽ được hoàn lại.')">
                         <button type="submit" class="fs-btn fs-btn-outline" style="color:var(--fs-red);border-color:#ffc7c2">
                             <i class="bi bi-x-circle"></i> Huỷ đơn</button>

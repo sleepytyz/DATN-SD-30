@@ -67,7 +67,7 @@ public class ChamCong {
 
     @Transient
     public String getTrangThaiChamCong() {
-        java.time.LocalDate homNay = java.time.LocalDate.now();
+        java.time.LocalDate homNay = com.example.th06876_java202.config.GioVN.ngayHomNay();
 
         // Ca ở tương lai
         if (ngayChamCong != null && ngayChamCong.isAfter(homNay)) {

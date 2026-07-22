@@ -88,13 +88,4 @@ public interface DotGiamGiaRepo extends JpaRepository<DotGiamGia, String> {
         AND dgg.TrangThai IN (N'Hoạt động', N'Sắp hoạt động')
         """, nativeQuery = true)
     List<DotGiamGia> findBySanPhamAndTrangThaiActive(String maSanPham);
-
-    /** Các đợt giảm giá ĐANG CHẠY: ngày quyết định, trạng thái chỉ phủ quyết khi bị dừng/huỷ. */
-    @org.springframework.data.jpa.repository.Query(
-            "SELECT d FROM DotGiamGia d " +
-            "WHERE (d.trangThai IS NULL OR d.trangThai NOT IN ('Ngừng hoạt động', 'Đã huỷ')) " +
-            "AND :today BETWEEN d.ngayBatDau AND d.ngayKetThuc " +
-            "ORDER BY d.giaTriGiam DESC")
-    java.util.List<DotGiamGia> dangChayHomNay(
-            @org.springframework.data.repository.query.Param("today") java.time.LocalDate today);
 }

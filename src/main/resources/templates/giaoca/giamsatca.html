@@ -26,8 +26,7 @@
         .tb { width: 100%; font-size: 13.5px; }
         .tb th {
             text-align: left; padding: 11px 10px;
-            background: linear-gradient(135deg, #c92327 0%, #a01a1e 100%);
-            color: #fff; font-weight: 700; font-size: 11.5px; text-transform: uppercase;
+            background: #c92327; color: #fff; font-weight: 700; font-size: 11.5px; text-transform: uppercase;
             white-space: nowrap;
         }
         .tb td { padding: 12px 10px; border-bottom: 1px solid #F9FAFB; }
@@ -38,13 +37,13 @@
         .pill-closed { background: #F3F4F6; color: #4B5563; }
 
         .lech-ok    { color: #16A34A; font-weight: 700; }
-        .lech-thua  { color: #c92327; font-weight: 700; }
+        .lech-thua  { color: #2563EB; font-weight: 700; }
         .lech-thieu { color: #DC2626; font-weight: 700; }
 
         .empty { text-align: center; padding: 34px; color: #9CA3AF; }
 
         .btn-eye {
-            background: #EFF6FF; border: 1px solid #BFDBFE; color: #c92327;
+            background: #EFF6FF; border: 1px solid #BFDBFE; color: #2563EB;
             width: 32px; height: 32px; border-radius: 7px; cursor: pointer;
         }
         .btn-eye:hover { background: #DBEAFE; }
@@ -73,7 +72,7 @@
             padding: 9px 12px; border: 1px solid #D1D5DB; border-radius: 8px; font-size: 14px;
         }
         .btn-filter {
-            padding: 9px 20px; background: #c92327; color: #fff; border: none;
+            padding: 9px 20px; background: #2563EB; color: #fff; border: none;
             border-radius: 8px; font-weight: 600; font-size: 14px; cursor: pointer;
         }
     </style>
@@ -91,9 +90,9 @@
             <div class="page-sub">Theo dõi nhân viên đang trong ca và kết quả đối soát tiền các ca đã đóng.</div>
 
             <!-- TỒN QUỸ TRONG KÉT + CHỐT/THU TIỀN (chỉ admin) -->
-            <div class="card-box" style="border-left:4px solid #c92327;">
+            <div class="card-box" style="border-left:4px solid #2563EB;">
                 <div class="box-title">
-                    <i class="bi bi-safe2" style="color:#c92327"></i>
+                    <i class="bi bi-safe2" style="color:#2563EB"></i>
                     Tồn quỹ trong két
                 </div>
                 <div style="display:flex;align-items:center;gap:24px;flex-wrap:wrap;">
@@ -119,7 +118,7 @@
                                    style="padding:8px 10px;border:1px solid #D1D5DB;border-radius:8px;width:240px;">
                         </div>
                         <button onclick="chotKet()"
-                                style="padding:9px 16px;background:#c92327;color:#fff;border:none;border-radius:8px;cursor:pointer;font-weight:600;">
+                                style="padding:9px 16px;background:#2563EB;color:#fff;border:none;border-radius:8px;cursor:pointer;font-weight:600;">
                             <i class="bi bi-cash-coin"></i> Thu tiền
                         </button>
                     </div>
@@ -210,7 +209,7 @@
                             <td class="num" style="color:#6B7280"
                                 th:text="${p.doanhThuChuyenKhoan != null ? #numbers.formatDecimal(p.doanhThuChuyenKhoan, 0, 'POINT', 0, 'COMMA') : '0'}"></td>
                             <td class="num" th:text="${p.soHoaDon}"></td>
-                            <td class="num" style="color:#c92327"
+                            <td class="num" style="color:#2563EB"
                                 th:text="${p.tienDuKien != null ? #numbers.formatDecimal(p.tienDuKien, 0, 'POINT', 0, 'COMMA') : '-'}"></td>
                         </tr>
                         </tbody>
@@ -315,93 +314,6 @@
     </div>
 </div>
 
-<!-- ===== Modal xác nhận (thay cho confirm mặc định) ===== -->
-<style>
-    .ui-modal-backdrop {
-        display: none; position: fixed; inset: 0; z-index: 9998;
-        background: rgba(17,24,39,.45); align-items: center; justify-content: center;
-    }
-    .ui-modal-backdrop.show { display: flex; }
-    .ui-modal {
-        background: #fff; width: 380px; max-width: calc(100vw - 40px);
-        border-radius: 14px; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,.25);
-        animation: uiPop .16s ease-out;
-    }
-    @keyframes uiPop { from { transform: scale(.94); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-    .ui-modal-head {
-        background: linear-gradient(135deg, #c92327, #a01a1e); color: #fff;
-        padding: 16px 20px; font-size: 16px; font-weight: 700;
-        display: flex; align-items: center; gap: 9px;
-    }
-    .ui-modal-body { padding: 20px; font-size: 14.5px; color: #374151; line-height: 1.5; }
-    .ui-modal-foot { padding: 0 20px 18px; display: flex; gap: 10px; justify-content: flex-end; }
-    .ui-btn {
-        padding: 9px 18px; border-radius: 9px; border: none; font-size: 14px;
-        font-weight: 600; cursor: pointer; white-space: nowrap;
-    }
-    .ui-btn-primary { background: #c92327; color: #fff; }
-    .ui-btn-primary:hover { background: #a01a1e; }
-    .ui-btn-ghost { background: #F3F4F6; color: #374151; }
-    .ui-btn-ghost:hover { background: #E5E7EB; }
-
-    /* Toast */
-    .ui-toast-wrap {
-        position: fixed; top: 20px; right: 20px; z-index: 9999;
-        display: flex; flex-direction: column; gap: 10px;
-    }
-    .ui-toast {
-        min-width: 260px; max-width: 360px; background: #fff; color: #111827;
-        border-left: 4px solid #c92327; border-radius: 10px; padding: 13px 16px;
-        font-size: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.15);
-        animation: uiSlide .2s ease-out;
-    }
-    .ui-toast.ok  { border-left-color: #16A34A; }
-    .ui-toast.err { border-left-color: #DC2626; }
-    @keyframes uiSlide { from { transform: translateX(30px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
-</style>
-
-<div id="uiConfirmBackdrop" class="ui-modal-backdrop">
-    <div class="ui-modal">
-        <div class="ui-modal-head"><i class="bi bi-shield-check"></i><span id="uiConfirmTitle">Xác nhận</span></div>
-        <div class="ui-modal-body" id="uiConfirmMsg"></div>
-        <div class="ui-modal-foot">
-            <button class="ui-btn ui-btn-ghost" id="uiConfirmCancel">Huỷ</button>
-            <button class="ui-btn ui-btn-primary" id="uiConfirmOk">Xác nhận</button>
-        </div>
-    </div>
-</div>
-<div class="ui-toast-wrap" id="uiToastWrap"></div>
-
-<script>
-    // ===== Helper: modal xác nhận (Promise) + toast =====
-    function showConfirm(message, title) {
-        return new Promise(resolve => {
-            const bd = document.getElementById('uiConfirmBackdrop');
-            document.getElementById('uiConfirmMsg').textContent = message;
-            document.getElementById('uiConfirmTitle').textContent = title || 'Xác nhận';
-            bd.classList.add('show');
-            const ok = document.getElementById('uiConfirmOk');
-            const cancel = document.getElementById('uiConfirmCancel');
-            function cleanup(v) {
-                bd.classList.remove('show');
-                ok.onclick = null; cancel.onclick = null; bd.onclick = null;
-                resolve(v);
-            }
-            ok.onclick = () => cleanup(true);
-            cancel.onclick = () => cleanup(false);
-            bd.onclick = (e) => { if (e.target === bd) cleanup(false); };
-        });
-    }
-    function showToast(message, type) {
-        const wrap = document.getElementById('uiToastWrap');
-        const t = document.createElement('div');
-        t.className = 'ui-toast ' + (type === 'ok' ? 'ok' : type === 'err' ? 'err' : '');
-        t.textContent = message;
-        wrap.appendChild(t);
-        setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 250); }, 3200);
-    }
-</script>
-
 <script>
     function xemChiTiet(btn) {
         const ma = btn.getAttribute('data-ma');
@@ -452,10 +364,9 @@
     const _csrfHeader = document.querySelector('meta[name="_csrf_header"]')?.getAttribute('content') || 'X-CSRF-TOKEN';
 
     // Admin duyệt khoản thiếu quỹ của một ca
-    async function duyet(btn) {
+    function duyet(btn) {
         const ma = btn.getAttribute('data-ma');
-        const ok = await showConfirm('Xác nhận đã xử lý (duyệt) khoản thiếu quỹ của ca #' + ma + '?', 'Duyệt thiếu quỹ');
-        if (!ok) return;
+        if (!confirm('Xác nhận đã xử lý (duyệt) khoản thiếu quỹ của ca #' + ma + '?')) return;
         btn.disabled = true;
         fetch('/giao-ca/duyet-thieu-quy', {
             method: 'POST',
@@ -464,20 +375,19 @@
         })
         .then(r => r.json())
         .then(d => {
-            showToast(d.message || (d.success ? 'Đã duyệt.' : 'Không duyệt được.'), d.success ? 'ok' : 'err');
-            if (d.success) setTimeout(() => location.reload(), 900);
+            alert(d.message || (d.success ? 'Đã duyệt.' : 'Không duyệt được.'));
+            if (d.success) location.reload();
             else btn.disabled = false;
         })
-        .catch(e => { showToast('Lỗi: ' + e.message, 'err'); btn.disabled = false; });
+        .catch(e => { alert('Lỗi: ' + e.message); btn.disabled = false; });
     }
 
     // Admin chốt/thu tiền khỏi két
-    async function chotKet() {
+    function chotKet() {
         const soTien = document.getElementById('soTienThu').value;
         const ghiChu = document.getElementById('ghiChuThu').value;
-        if (!soTien || Number(soTien) <= 0) { showToast('Nhập số tiền cần thu (> 0).', 'err'); return; }
-        const ok = await showConfirm('Xác nhận thu ' + Number(soTien).toLocaleString('vi-VN') + ' đ khỏi két?', 'Thu tiền két');
-        if (!ok) return;
+        if (!soTien || Number(soTien) <= 0) { alert('Nhập số tiền cần thu (> 0).'); return; }
+        if (!confirm('Xác nhận thu ' + Number(soTien).toLocaleString('vi-VN') + ' đ khỏi két?')) return;
         fetch('/giao-ca/chot-ket', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', [_csrfHeader]: _csrfToken },
@@ -485,10 +395,10 @@
         })
         .then(r => r.json())
         .then(d => {
-            showToast(d.message || (d.success ? 'Đã thu.' : 'Không thu được.'), d.success ? 'ok' : 'err');
-            if (d.success) setTimeout(() => location.reload(), 900);
+            alert(d.message || (d.success ? 'Đã thu.' : 'Không thu được.'));
+            if (d.success) location.reload();
         })
-        .catch(e => { showToast('Lỗi: ' + e.message, 'err'); });
+        .catch(e => { alert('Lỗi: ' + e.message); });
     }
 </script>
 </body>

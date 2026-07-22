@@ -49,6 +49,13 @@ public class BanHangController {
 
     private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
+    // [THÊM - GIAO CA] Kiểm tra nhân viên đã mở ca chưa trước khi cho bán hàng
+    @Autowired
+    private com.example.th06876_java202.Service.PhienBanHangService phienBanHangService;
+
+    @Autowired
+    private com.example.th06876_java202.Service.NhanVienService nhanVienService;
+
     @Autowired
     GiamGiaChiTietRepo giamGiaChiTietRepository;
 
@@ -188,7 +195,26 @@ public class BanHangController {
     @GetMapping("/index")
     public String index(@RequestParam(value = "mahd", required = false) String mahd,
                         @RequestParam(value = "qr", required = false) String qrData,
-                        Model model) {
+                        Model model,
+                        org.springframework.security.core.Authentication auth) {
+
+        // ============================================================
+        // [THÊM - GIAO CA] CHẶN MỀM: nhân viên phải MỞ CA mới được bán hàng.
+        // Chưa mở ca -> đẩy sang màn hình mở ca (popup mở ca bật lên ngay ở đó),
+        // không chặn cứng để tránh kẹt. ADMIN được miễn để tiện quản trị/test.
+        // ============================================================
+        if (auth != null) {
+            boolean laAdmin = auth.getAuthorities().stream()
+                    .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+            if (!laAdmin) {
+                com.example.th06876_java202.Entity.NhanVien nvHienTai =
+                        nhanVienService.findByUsername(auth.getName());
+                if (nvHienTai != null
+                        && !phienBanHangService.dangTrongCa(nvHienTai.getMaNhanVien())) {
+                    return "redirect:/giao-ca/phien?canMoCa=1";
+                }
+            }
+        }
 
         System.out.println("========== BAN HANG INDEX ==========");
         System.out.println("📋 Loading page with mahd: " + mahd);

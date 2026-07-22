@@ -1,5 +1,6 @@
 package com.example.th06876_java202.Service;
 
+import com.example.th06876_java202.config.GioVN;
 import com.example.th06876_java202.Entity.CaLamViec;
 import com.example.th06876_java202.Entity.ChamCong;
 import com.example.th06876_java202.Entity.HoaDon;
@@ -78,7 +79,7 @@ public class PhienBanHangService {
      * Trả về null nếu hôm nay không có ca nào (hoặc mọi ca đã check-out xong).
      */
     public ChamCong layCaHopLeDeMoCa(String maNhanVien) {
-        LocalDate homNay = LocalDate.now();
+        LocalDate homNay = GioVN.ngayHomNay();
         List<ChamCong> dsHomNay = chamCongRepository
                 .findByNhanVien_MaNhanVienAndNgayChamCongBetween(maNhanVien, homNay, homNay);
         if (dsHomNay == null || dsHomNay.isEmpty()) return null;
@@ -135,9 +136,9 @@ public class PhienBanHangService {
 
         // === TỰ ĐỘNG CHẤM CÔNG (check-in) nếu chưa check-in ===
         if (caHopLe.getGioVao() == null) {
-            caHopLe.setGioVao(LocalTime.now());
+            caHopLe.setGioVao(GioVN.gioHienTai());
             caHopLe.setTrangThai(false); // false = đã qua/đang làm (theo quy ước sẵn có)
-            String moTa = "Tự động chấm công khi mở ca lúc " + LocalTime.now().withNano(0);
+            String moTa = "Tự động chấm công khi mở ca lúc " + GioVN.gioHienTai();
             String cu = caHopLe.getGhiChu();
             caHopLe.setGhiChu((cu == null || cu.isBlank()) ? moTa : (cu + " | " + moTa));
             chamCongRepository.save(caHopLe);
@@ -147,7 +148,7 @@ public class PhienBanHangService {
         phien.setNhanVien(nhanVien);
         phien.setCaLamViec(caHopLe.getCaLamViec());
         phien.setMaChamCong(caHopLe.getMaChamCong()); // để đóng ca biết check-out bản ghi nào
-        phien.setThoiGianMoCa(LocalDateTime.now());
+        phien.setThoiGianMoCa(GioVN.bayGio());
         phien.setTienDauCa(tienDauCa);
         phien.setDoanhThuTienMat(BigDecimal.ZERO);
         phien.setDoanhThuChuyenKhoan(BigDecimal.ZERO);
@@ -174,7 +175,7 @@ public class PhienBanHangService {
         LocalDateTime tuLuc = phien.getThoiGianMoCa();
         LocalDateTime denLuc = (phien.getThoiGianDongCa() != null)
                 ? phien.getThoiGianDongCa()
-                : LocalDateTime.now();
+                : GioVN.bayGio();
 
         BigDecimal tienMat = nz(hoaDonRepo.tongTienTheoPhuongThucTrongCa(maNV, tuLuc, denLuc, TIEN_MAT));
         BigDecimal khongTienMat = nz(hoaDonRepo.tongTienKhongTienMatTrongCa(maNV, tuLuc, denLuc));
@@ -183,13 +184,8 @@ public class PhienBanHangService {
         phien.setDoanhThuTienMat(tienMat);
         phien.setDoanhThuChuyenKhoan(khongTienMat);
         phien.setSoHoaDon((int) soHD);
-        // Tiền dự kiến trong két = tiền đầu ca + doanh thu TIỀN MẶT - tiền ADMIN ĐÃ THU trong ca.
-        // [SỬA] Trước đây không trừ khoản admin rút giữa ca -> nhân viên đếm đúng số thực
-        // trong két vẫn bị báo THIẾU oan đúng bằng số admin đã lấy.
-        phien.setTienDuKien(
-                nz(phien.getTienDauCa())
-                        .add(tienMat)
-                        .subtract(nz(phien.getTienDaThu())));
+        // Tiền dự kiến trong két = tiền đầu ca + doanh thu TIỀN MẶT
+        phien.setTienDuKien(nz(phien.getTienDauCa()).add(tienMat));
 
         return phien;
     }
@@ -199,7 +195,7 @@ public class PhienBanHangService {
         if (phien == null) return List.of();
         LocalDateTime denLuc = (phien.getThoiGianDongCa() != null)
                 ? phien.getThoiGianDongCa()
-                : LocalDateTime.now();
+                : GioVN.bayGio();
         return hoaDonRepo.danhSachHoaDonTrongCa(
                 phien.getNhanVien().getMaNhanVien(), phien.getThoiGianMoCa(), denLuc);
     }
@@ -245,7 +241,7 @@ public class PhienBanHangService {
             throw new IllegalArgumentException("Tiền cuối ca không hợp lệ (phải >= 0).");
         }
 
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = GioVN.bayGio();
 
         // (1) CHẶN ĐÓNG CA QUÁ SỚM
         if (phien.getThoiGianMoCa() != null) {
@@ -295,7 +291,7 @@ public class PhienBanHangService {
         if (phien.getMaChamCong() != null) {
             chamCongRepository.findById(phien.getMaChamCong()).ifPresent(cc -> {
                 if (cc.getGioVao() != null && cc.getGioRa() == null) {
-                    LocalTime gioRa = LocalTime.now();
+                    LocalTime gioRa = GioVN.gioHienTai();
                     cc.setGioRa(gioRa);
                     long phut = java.time.Duration.between(cc.getGioVao(), gioRa).toMinutes();
                     if (phut > 0) {
@@ -403,7 +399,7 @@ public class PhienBanHangService {
         }
         phien.setDaDuyet(true);
         String moTa = "Admin " + (tenAdmin == null ? "?" : tenAdmin) + " đã duyệt thiếu quỹ lúc "
-                + LocalDateTime.now().withNano(0);
+                + GioVN.bayGio();
         if (ghiChuAdmin != null && !ghiChuAdmin.isBlank()) {
             moTa += " - " + ghiChuAdmin.trim();
         }
@@ -418,24 +414,11 @@ public class PhienBanHangService {
      * Đây là số tiền admin có thể thu về.
      */
     public BigDecimal layTonQuyHienTai() {
-        // [SỬA] Ưu tiên CA ĐANG MỞ: két lúc này = tiền đầu ca + tiền mặt bán được
-        //       - phần admin đã thu. Trước đây chỉ nhìn ca đã đóng nên khi đang
-        //       trong ca, admin thấy tồn quỹ sai (không gồm doanh thu đang phát sinh).
-        PhienBanHang dangMo = phienRepo.findAll().stream()
-                .filter(p -> PhienBanHang.DANG_MO.equals(p.getTrangThai()))
-                .findFirst()
-                .orElse(null);
-        if (dangMo != null) {
-            tinhDoanhThuHienTai(dangMo);          // set tienDuKien = đầu ca + tiền mặt - đã thu
-            return nz(dangMo.getTienDuKien());
-        }
-
-        // Không có ca nào mở -> lấy theo ca đã đóng gần nhất
         return phienRepo.findAll().stream()
                 .filter(p -> PhienBanHang.DA_DONG.equals(p.getTrangThai()))
                 .filter(p -> p.getThoiGianDongCa() != null)
                 .max((a, b) -> a.getThoiGianDongCa().compareTo(b.getThoiGianDongCa()))
-                .map(p -> nz(p.getTienCuoiCaThucTe()))
+                .map(p -> nz(p.getTienCuoiCaThucTe()).subtract(nz(p.getTienDaThu())))
                 .orElse(BigDecimal.ZERO);
     }
 
@@ -457,33 +440,26 @@ public class PhienBanHangService {
                     + "đ) vượt quá tồn quỹ hiện tại (" + ton.toPlainString() + "đ).");
         }
 
-        // [SỬA] Ưu tiên ghi vào CA ĐANG MỞ. Admin thường thu tiền lúc nhân viên vẫn
-        // đang trong ca; khoản thu phải gắn vào chính ca đó thì lúc đóng ca công thức
-        // tiền dự kiến mới trừ đúng, tránh báo THIẾU oan cho nhân viên.
-        PhienBanHang phienGhiNhan = phienRepo.findAll().stream()
-                .filter(p -> PhienBanHang.DANG_MO.equals(p.getTrangThai()))
-                .findFirst()
-                .orElseGet(() -> phienRepo.findAll().stream()
-                        .filter(p -> PhienBanHang.DA_DONG.equals(p.getTrangThai()))
-                        .filter(p -> p.getThoiGianDongCa() != null)
-                        .max((a, b) -> a.getThoiGianDongCa().compareTo(b.getThoiGianDongCa()))
-                        .orElseThrow(() -> new IllegalStateException(
-                                "Chưa có ca nào để ghi nhận khoản thu.")));
+        PhienBanHang phienMoiNhat = phienRepo.findAll().stream()
+                .filter(p -> PhienBanHang.DA_DONG.equals(p.getTrangThai()))
+                .filter(p -> p.getThoiGianDongCa() != null)
+                .max((a, b) -> a.getThoiGianDongCa().compareTo(b.getThoiGianDongCa()))
+                .orElseThrow(() -> new IllegalStateException("Chưa có ca nào đóng để thu tiền."));
 
-        BigDecimal daThuTruoc = nz(phienGhiNhan.getTienDaThu());
-        phienGhiNhan.setTienDaThu(daThuTruoc.add(soTienThu));
-        phienGhiNhan.setNguoiThuTien(tenAdmin);
-        phienGhiNhan.setThoiGianThuTien(LocalDateTime.now());
+        BigDecimal daThuTruoc = nz(phienMoiNhat.getTienDaThu());
+        phienMoiNhat.setTienDaThu(daThuTruoc.add(soTienThu));
+        phienMoiNhat.setNguoiThuTien(tenAdmin);
+        phienMoiNhat.setThoiGianThuTien(GioVN.bayGio());
 
         String moTa = "Admin " + (tenAdmin == null ? "?" : tenAdmin) + " thu "
-                + soTienThu.toPlainString() + "đ khỏi két lúc " + LocalDateTime.now().withNano(0);
+                + soTienThu.toPlainString() + "đ khỏi két lúc " + GioVN.bayGio();
         if (ghiChuAdmin != null && !ghiChuAdmin.isBlank()) {
             moTa += " - " + ghiChuAdmin.trim();
         }
-        String cu = phienGhiNhan.getGhiChu();
-        phienGhiNhan.setGhiChu((cu == null || cu.isBlank()) ? moTa : (cu + " | " + moTa));
+        String cu = phienMoiNhat.getGhiChu();
+        phienMoiNhat.setGhiChu((cu == null || cu.isBlank()) ? moTa : (cu + " | " + moTa));
 
-        return phienRepo.save(phienGhiNhan);
+        return phienRepo.save(phienMoiNhat);
     }
 
     private BigDecimal nz(BigDecimal v) {

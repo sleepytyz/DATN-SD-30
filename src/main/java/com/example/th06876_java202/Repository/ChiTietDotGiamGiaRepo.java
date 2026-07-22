@@ -102,11 +102,4 @@ public interface ChiTietDotGiamGiaRepo extends JpaRepository<ChiTietDotGiamGia, 
             "ORDER BY d.giaTriGiam DESC")
     List<java.math.BigDecimal> findActiveDiscountPercentBySanPhamChiTiet(@Param("maSPCT") String maSPCT, @Param("today") java.time.LocalDate today);
 
-
-    /** Danh sách MÃ SẢN PHẨM thuộc 1 đợt giảm giá (dòng gán theo sản phẩm lẫn theo biến thể). */
-    @Query("SELECT DISTINCT COALESCE(sp.maSanPham, sp2.maSanPham) " +
-            "FROM ChiTietDotGiamGia c " +
-            "LEFT JOIN c.sanPham sp LEFT JOIN c.sanPhamChiTiet spct LEFT JOIN spct.sanPham sp2 " +
-            "JOIN c.dotGiamGia d WHERE d.maGiamGia = :maDot")
-    List<String> maSanPhamTrongDot(@Param("maDot") String maDot);
 }

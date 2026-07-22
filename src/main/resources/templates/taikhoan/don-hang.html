@@ -19,8 +19,6 @@
                 <div class="fs-order-tabs">
                     <a th:href="@{/ca-nhan/don-hang}" th:classappend="${ttDangLoc == null} ? ' active'"
                        th:text="'Tất cả (' + ${tongDon} + ')'">Tất cả</a>
-                    <a th:href="@{/ca-nhan/don-hang(tt='Chờ thanh toán')}" th:classappend="${ttDangLoc == 'Chờ thanh toán'} ? ' active'"
-                       th:text="'Chờ thanh toán (' + ${demTrangThai.getOrDefault('Chờ thanh toán', 0L)} + ')'">Chờ thanh toán</a>
                     <a th:href="@{/ca-nhan/don-hang(tt='Chờ xác nhận')}" th:classappend="${ttDangLoc == 'Chờ xác nhận'} ? ' active'"
                        th:text="'Chờ xác nhận (' + ${demTrangThai.getOrDefault('Chờ xác nhận', 0L)} + ')'">Chờ xác nhận</a>
                     <a th:href="@{/ca-nhan/don-hang(tt='Đã xác nhận')}" th:classappend="${ttDangLoc == 'Đã xác nhận'} ? ' active'"
@@ -47,7 +45,7 @@
                             <td style="font-weight:700"
                                 th:text="${h.tongTien != null ? #numbers.formatDecimal(h.tongTien,0,'POINT',0,'COMMA') + '₫' : '—'}">1.200.000₫</td>
                             <td><span class="fs-tt"
-                                  th:classappend="${h.trangThai == 'Chờ thanh toán' || h.trangThai == 'Chờ xác nhận'} ? ' fs-tt-cho' :
+                                  th:classappend="${h.trangThai == 'Chờ xác nhận'} ? ' fs-tt-cho' :
                                                   (${h.trangThai == 'Đã xác nhận'} ? ' fs-tt-xacnhan' :
                                                   (${h.trangThai == 'Đang giao'} ? ' fs-tt-giao' :
                                                   (${h.trangThai == 'Đã giao'} ? ' fs-tt-xong' : ' fs-tt-huy')))"

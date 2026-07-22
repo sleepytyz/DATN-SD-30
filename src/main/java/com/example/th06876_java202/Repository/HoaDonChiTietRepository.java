@@ -2,6 +2,7 @@ package com.example.th06876_java202.Repository;
 
 import com.example.th06876_java202.Entity.HoaDon;
 import com.example.th06876_java202.Entity.HoaDonChiTiet;
+import com.example.th06876_java202.Entity.SanPhamBanChayDTO;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -78,9 +79,8 @@ public interface HoaDonChiTietRepository extends JpaRepository<HoaDonChiTiet, In
             "AND hd.ngayTao BETWEEN :tuNgay AND :denNgay " +
             "GROUP BY sp.maSanPham, sp.tenSanPham " +
             "ORDER BY SUM(hdct.soLuong) DESC")
-    List<com.example.th06876_java202.Entity.SanPhamBanChayDTO> topSanPhamBanChay(
-            @Param("tuNgay") java.time.LocalDateTime tuNgay,
-            @Param("denNgay") java.time.LocalDateTime denNgay,
-            org.springframework.data.domain.Pageable pageable);
+    List<SanPhamBanChayDTO> topSanPhamBanChay(@Param("tuNgay") java.time.LocalDateTime tuNgay,
+                                              @Param("denNgay") java.time.LocalDateTime denNgay,
+                                              org.springframework.data.domain.Pageable pageable);
 
 }

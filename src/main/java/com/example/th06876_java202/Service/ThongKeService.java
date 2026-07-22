@@ -122,17 +122,6 @@ public class ThongKeService {
         return list;
     }
 
-    /**
-     * [MERGE] Bản NẠP CHỒNG không tham số - giữ tương thích cho dashboard trang chủ
-     * ({@code UserController}) vốn gọi thongKeTongQuan() không truyền ngày.
-     * Lấy số liệu toàn bộ lịch sử (từ 2000 đến hiện tại).
-     */
-    public ThongKeTongQuanDTO thongKeTongQuan() {
-        return thongKeTongQuan(
-                LocalDateTime.of(2000, 1, 1, 0, 0),
-                LocalDateTime.now());
-    }
-
     // [SỬA] Trước đây không nhận khoảng ngày -> luôn trả về số liệu toàn bộ lịch sử,
     // không khớp với bộ lọc ngày người dùng chọn. Nay lọc đúng theo khoảng ngày.
     public ThongKeTongQuanDTO thongKeTongQuan(LocalDateTime startDate, LocalDateTime endDate) {

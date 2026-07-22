@@ -10,9 +10,9 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.math.BigDecimal;
 
 @Repository
 public interface HoaDonRepo extends JpaRepository<HoaDon, String> {
@@ -114,6 +114,9 @@ public interface HoaDonRepo extends JpaRepository<HoaDon, String> {
             nativeQuery = true)
     Page<HoaDon> getaddDH(Pageable pageable);
 
+    // [SỬA] Trước đây chỉ tính TrangThai = N'Đã thanh toán' (chỉ đơn bán tại quầy),
+    // nên toàn bộ đơn bán online đã giao thành công (TrangThai = N'Đã giao') KHÔNG được
+    // tính vào doanh thu. Nay tính cả 2 trạng thái coi như "đã thu tiền thành công".
     @Query(value = """
             SELECT 
                 CAST(h.NgayTao AS DATE) as ngay,
@@ -142,23 +145,12 @@ public interface HoaDonRepo extends JpaRepository<HoaDon, String> {
             """, nativeQuery = true)
     List<Object[]> thongKeDoanhThuTheoThang(LocalDateTime startDate, LocalDateTime endDate);
 
+    // [SỬA] Trước đây hàm này KHÔNG nhận tham số ngày -> 4 ô số liệu tổng quan trên
+    // trang thống kê luôn hiển thị TOÀN BỘ lịch sử, không khớp với khoảng ngày mà
+    // người dùng chọn lọc bên dưới (đây chính là nguyên nhân số liệu "không đúng").
+    // Nay lọc đúng theo khoảng ngày được chọn, đồng thời tính cả trạng thái 'Đã giao'.
     @Query(value = """
             SELECT 
-                ISNULL(COUNT(h.MaHoaDon), 0) as tongDonHang,
-                ISNULL(SUM(h.TongTien), 0) as tongDoanhThu,
-                ISNULL(AVG(h.TongTien), 0) as trungBinhDon,
-                MIN(h.NgayTao) as ngayDau,
-                MAX(h.NgayTao) as ngayCuoi
-            FROM HoaDon h
-            WHERE h.TrangThai = N'Đã thanh toán'
-            """, nativeQuery = true)
-    List<Object[]> thongKeTongQuan();
-
-    // ==================== [MERGE - THỐNG KÊ MỚI] ====================
-    // Bản NẠP CHỒNG có lọc theo khoảng ngày + tính cả trạng thái 'Đã giao'
-    // (bản cũ không tham số ở trên lọc cứng 'Đã thanh toán' nên số liệu không khớp bộ lọc).
-    @Query(value = """
-            SELECT
                 ISNULL(COUNT(h.MaHoaDon), 0) as tongDonHang,
                 ISNULL(SUM(h.TongTien), 0) as tongDoanhThu,
                 ISNULL(AVG(h.TongTien), 0) as trungBinhDon,
@@ -170,9 +162,10 @@ public interface HoaDonRepo extends JpaRepository<HoaDon, String> {
             """, nativeQuery = true)
     List<Object[]> thongKeTongQuan(LocalDateTime startDate, LocalDateTime endDate);
 
-    /** Hiệu suất bán hàng theo từng nhân viên trong khoảng ngày (trang thống kê ADMIN). */
+    // [MỚI] Hiệu suất bán hàng theo từng nhân viên trong khoảng ngày (dùng cho
+    // trang thống kê của ADMIN). Chỉ tính đơn có gán nhân viên (bán tại quầy).
     @Query(value = """
-            SELECT
+            SELECT 
                 h.MaNhanVien as maNhanVien,
                 nv.HoTen as hoTen,
                 COUNT(h.MaHoaDon) as soDonHang,
@@ -187,9 +180,9 @@ public interface HoaDonRepo extends JpaRepository<HoaDon, String> {
             """, nativeQuery = true)
     List<Object[]> thongKeHieuSuatBanHangTheoNhanVien(LocalDateTime startDate, LocalDateTime endDate);
 
-    /** Doanh thu theo ngày CỦA RIÊNG 1 nhân viên (trang "Thống kê của tôi" - STAFF). */
+    // [MỚI] Doanh thu theo ngày CỦA RIÊNG 1 nhân viên (dùng cho trang "Thống kê của tôi" - STAFF)
     @Query(value = """
-            SELECT
+            SELECT 
                 CAST(h.NgayTao AS DATE) as ngay,
                 COUNT(h.MaHoaDon) as soDonHang,
                 ISNULL(SUM(h.TongTien), 0) as doanhThu,
@@ -203,9 +196,9 @@ public interface HoaDonRepo extends JpaRepository<HoaDon, String> {
             """, nativeQuery = true)
     List<Object[]> thongKeDoanhThuCaNhanTheoNgay(String maNhanVien, LocalDateTime startDate, LocalDateTime endDate);
 
-    /** Tổng quan doanh số CỦA RIÊNG 1 nhân viên trong khoảng ngày (STAFF). */
+    // [MỚI] Tổng quan doanh số CỦA RIÊNG 1 nhân viên trong khoảng ngày (STAFF)
     @Query(value = """
-            SELECT
+            SELECT 
                 ISNULL(COUNT(h.MaHoaDon), 0) as tongDonHang,
                 ISNULL(SUM(h.TongTien), 0) as tongDoanhThu,
                 ISNULL(AVG(h.TongTien), 0) as trungBinhDon,
@@ -217,28 +210,6 @@ public interface HoaDonRepo extends JpaRepository<HoaDon, String> {
                 AND h.NgayTao BETWEEN ?2 AND ?3
             """, nativeQuery = true)
     List<Object[]> thongKeTongQuanCaNhan(String maNhanVien, LocalDateTime startDate, LocalDateTime endDate);
-
-    /** DOANH THU THỰC TẾ = tiền đã thực sự thu ('Đã thanh toán' + 'Đã giao'). */
-    @Query("SELECT COALESCE(SUM(h.tongTien), 0) FROM HoaDon h " +
-            "WHERE h.ngayTao BETWEEN :tuNgay AND :denNgay " +
-            "AND h.trangThai IN ('Đã thanh toán', 'Đã giao')")
-    BigDecimal doanhThuThucTe(@Param("tuNgay") LocalDateTime tuNgay,
-                              @Param("denNgay") LocalDateTime denNgay);
-
-    /** DOANH THU DỰ KIẾN = đơn còn đang chạy (chưa huỷ, chưa trả). */
-    @Query("SELECT COALESCE(SUM(h.tongTien), 0) FROM HoaDon h " +
-            "WHERE h.ngayTao BETWEEN :tuNgay AND :denNgay " +
-            "AND h.trangThai IN ('Chờ xác nhận', 'Đã xác nhận', 'Đang giao', 'Đang xử lý')")
-    BigDecimal doanhThuDuKien(@Param("tuNgay") LocalDateTime tuNgay,
-                              @Param("denNgay") LocalDateTime denNgay);
-
-    /** PHÂN BỔ TRẠNG THÁI ĐƠN HÀNG: [trạngThái, sốĐơn, tổngTiền]. */
-    @Query("SELECT h.trangThai, COUNT(h), COALESCE(SUM(h.tongTien), 0) FROM HoaDon h " +
-            "WHERE h.ngayTao BETWEEN :tuNgay AND :denNgay " +
-            "GROUP BY h.trangThai " +
-            "ORDER BY COUNT(h) DESC")
-    List<Object[]> phanBoTrangThaiDonHang(@Param("tuNgay") LocalDateTime tuNgay,
-                                          @Param("denNgay") LocalDateTime denNgay);
 
     @Modifying
     @Transactional
@@ -264,7 +235,7 @@ public interface HoaDonRepo extends JpaRepository<HoaDon, String> {
 
     Page<HoaDon> findByMaKhachHang_MaKHOrderByMaHoaDonDesc(String maKH, Pageable pageable);
 
-    // ==================== [MERGE - GIAO CA / QUỸ TIỀN] ====================
+    // ==================== GIAO CA / QUỸ TIỀN ====================
     // Doanh thu của 1 nhân viên trong khoảng thời gian của ca, tách theo phương thức
     // thanh toán. Chỉ tính hoá đơn đã thu tiền thật (Đã thanh toán tại quầy / Đã giao online).
 
@@ -307,4 +278,37 @@ public interface HoaDonRepo extends JpaRepository<HoaDon, String> {
     List<HoaDon> danhSachHoaDonTrongCa(@Param("maNhanVien") String maNhanVien,
                                        @Param("tuLuc") LocalDateTime tuLuc,
                                        @Param("denLuc") LocalDateTime denLuc);
+
+    // ==================== THỐNG KÊ NÂNG CAO ====================
+
+    /**
+     * DOANH THU THỰC TẾ = tiền đã thực sự thu được.
+     * Gồm: 'Đã thanh toán' (bán tại quầy) + 'Đã giao' (online giao thành công).
+     */
+    @Query("SELECT COALESCE(SUM(h.tongTien), 0) FROM HoaDon h " +
+            "WHERE h.ngayTao BETWEEN :tuNgay AND :denNgay " +
+            "AND h.trangThai IN ('Đã thanh toán', 'Đã giao')")
+    BigDecimal doanhThuThucTe(@Param("tuNgay") LocalDateTime tuNgay,
+                              @Param("denNgay") LocalDateTime denNgay);
+
+    /**
+     * DOANH THU DỰ KIẾN = tiền sắp thu, đơn còn đang chạy (chưa huỷ, chưa trả).
+     * Gồm: 'Chờ xác nhận', 'Đã xác nhận', 'Đang giao', 'Đang xử lý'.
+     */
+    @Query("SELECT COALESCE(SUM(h.tongTien), 0) FROM HoaDon h " +
+            "WHERE h.ngayTao BETWEEN :tuNgay AND :denNgay " +
+            "AND h.trangThai IN ('Chờ xác nhận', 'Đã xác nhận', 'Đang giao', 'Đang xử lý')")
+    BigDecimal doanhThuDuKien(@Param("tuNgay") LocalDateTime tuNgay,
+                              @Param("denNgay") LocalDateTime denNgay);
+
+    /**
+     * PHÂN BỔ TRẠNG THÁI ĐƠN HÀNG: [trạngThái, sốĐơn, tổngTiền].
+     * Dùng vẽ biểu đồ tròn "đơn hàng theo trạng thái".
+     */
+    @Query("SELECT h.trangThai, COUNT(h), COALESCE(SUM(h.tongTien), 0) FROM HoaDon h " +
+            "WHERE h.ngayTao BETWEEN :tuNgay AND :denNgay " +
+            "GROUP BY h.trangThai " +
+            "ORDER BY COUNT(h) DESC")
+    List<Object[]> phanBoTrangThaiDonHang(@Param("tuNgay") LocalDateTime tuNgay,
+                                          @Param("denNgay") LocalDateTime denNgay);
 }

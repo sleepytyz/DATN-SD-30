@@ -149,8 +149,7 @@ public class HoaDonService {
      */
     public void suatt(String mahd) {
         HoaDon hd = repo.findById(mahd).orElse(null);
-        if (hd != null && ("Chờ xác nhận".equals(hd.getTrangThai())
-                || "Chờ thanh toán".equals(hd.getTrangThai()))) {
+        if (hd != null && "Chờ xác nhận".equals(hd.getTrangThai())) {
             // Xác nhận đơn = thời điểm TRỪ TỒN KHO. Việc kiểm tra đủ hàng, khoá biến thể,
             // trừ tồn và phát realtime được xử lý trong DonHangOnlineService (dùng chung
             // logic khoá bi quan với luồng đặt hàng). Nếu không đủ tồn sẽ ném

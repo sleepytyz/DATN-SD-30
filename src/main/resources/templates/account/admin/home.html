@@ -173,8 +173,13 @@
                     <div class="stat-card">
                         <div>
                             <div class="stat-label">Tổng doanh thu</div>
-                            <div class="stat-val" th:text="${tongQuan != null ? tongQuan.tongDoanhThu : '0'}">48.5M</div>
-                            <div class="stat-trend trend-up"><i class="bi bi-arrow-up-short"></i>+12.5% tháng này</div>
+                            <div class="stat-val" th:text="${(tongQuan != null ? #numbers.formatDecimal(tongQuan.tongDoanhThu, 0, 'COMMA', 0, 'POINT') : '0') + ' ₫'}">48.500.000 ₫</div>
+                            <div class="stat-trend" th:if="${phanTramDoanhThu != null}"
+                                 th:classappend="${phanTramDoanhThu >= 0} ? 'trend-up' : 'trend-down'">
+                                <i th:class="${phanTramDoanhThu >= 0} ? 'bi bi-arrow-up-short' : 'bi bi-arrow-down-short'"></i>
+                                <span th:text="${(phanTramDoanhThu >= 0 ? '+' : '') + #numbers.formatDecimal(phanTramDoanhThu, 1, 1) + '% so với 7 ngày trước'}"></span>
+                            </div>
+                            <div class="stat-trend" style="color:#6B7280" th:if="${phanTramDoanhThu == null}">Chưa có dữ liệu để so sánh</div>
                         </div>
                         <div class="stat-icon icon-green"><i class="bi bi-wallet2"></i></div>
                     </div>
@@ -184,7 +189,12 @@
                         <div>
                             <div class="stat-label">Tổng đơn hàng</div>
                             <div class="stat-val" th:text="${tongQuan != null ? tongQuan.tongDonHang : '0'}">312</div>
-                            <div class="stat-trend trend-up"><i class="bi bi-arrow-up-short"></i>+8.3% tháng này</div>
+                            <div class="stat-trend" th:if="${phanTramDonHang != null}"
+                                 th:classappend="${phanTramDonHang >= 0} ? 'trend-up' : 'trend-down'">
+                                <i th:class="${phanTramDonHang >= 0} ? 'bi bi-arrow-up-short' : 'bi bi-arrow-down-short'"></i>
+                                <span th:text="${(phanTramDonHang >= 0 ? '+' : '') + #numbers.formatDecimal(phanTramDonHang, 1, 1) + '% so với 7 ngày trước'}"></span>
+                            </div>
+                            <div class="stat-trend" style="color:#6B7280" th:if="${phanTramDonHang == null}">Chưa có dữ liệu để so sánh</div>
                         </div>
                         <div class="stat-icon icon-blue"><i class="bi bi-cart-check"></i></div>
                     </div>
@@ -194,7 +204,7 @@
                         <div>
                             <div class="stat-label">Khách hàng</div>
                             <div class="stat-val" th:text="${tongKhachHang != null ? tongKhachHang : '0'}">342</div>
-                            <div class="stat-trend trend-up"><i class="bi bi-arrow-up-short"></i>+5.2% tháng này</div>
+                            <div class="stat-trend trend-up"><i class="bi bi-arrow-up-short"></i><span th:text="${khachMoi7Ngay != null ? khachMoi7Ngay : 0}"></span> khách mới / 7 ngày</div>
                         </div>
                         <div class="stat-icon icon-amber"><i class="bi bi-people"></i></div>
                     </div>
@@ -204,7 +214,7 @@
                         <div>
                             <div class="stat-label">Sản phẩm</div>
                             <div class="stat-val" th:text="${tongSanPham != null ? tongSanPham : '0'}">86</div>
-                            <div class="stat-trend trend-down"><i class="bi bi-arrow-down-short"></i><span th:text="${sanPhamSapHet != null ? sanPhamSapHet : '0'}"></span> sắp hết hàng</div>
+                            <div class="stat-trend" style="color:#D97706"><i class="bi bi-exclamation-triangle"></i><span th:text="${sanPhamSapHet != null ? sanPhamSapHet : '0'}"></span> sắp hết hàng</div>
                         </div>
                         <div class="stat-icon icon-red"><i class="bi bi-box-seam"></i></div>
                     </div>
@@ -228,13 +238,13 @@
                             <div class="col-6">
                                 <div class="sum-box">
                                     <div class="s-label">Tổng doanh thu</div>
-                                    <div class="s-val" th:text="${tongQuan != null ? tongQuan.tongDoanhThu : '0'}">128M</div>
+                                    <div class="s-val" th:text="${(tongQuan != null ? #numbers.formatDecimal(tongQuan.tongDoanhThu, 0, 'COMMA', 0, 'POINT') : '0') + ' ₫'}">128.000.000 ₫</div>
                                 </div>
                             </div>
                             <div class="col-6">
                                 <div class="sum-box">
                                     <div class="s-label">Trung bình / đơn</div>
-                                    <div class="s-val" th:text="${tongQuan != null ? tongQuan.trungBinhDon : '0'}">1.3M</div>
+                                    <div class="s-val" th:text="${(tongQuan != null ? #numbers.formatDecimal(tongQuan.trungBinhDon, 0, 'COMMA', 0, 'POINT') : '0') + ' ₫'}">1.300.000 ₫</div>
                                 </div>
                             </div>
                         </div>
@@ -275,7 +285,7 @@
             <div class="row g-3">
 
                 <!-- Đơn hàng gần đây -->
-                <div class="col-12">
+                <div class="col-md-7">
                     <div class="card-box">
                         <div class="card-box-header">
                             <span><i class="bi bi-receipt me-2" style="color:#E53935"></i>Đơn hàng gần đây</span>
@@ -294,7 +304,7 @@
                             <tr th:each="hd : ${hoaDonGanDay}">
                                 <td class="code-red" th:text="${'#' + hd.maHoaDon}"></td>
                                 <td th:text="${hd.maKhachHang != null ? hd.maKhachHang.hoTen : 'Khách lẻ'}"></td>
-                                <td th:text="${hd.tongTien}"></td>
+                                <td th:text="${#numbers.formatDecimal(hd.tongTien, 0, 'COMMA', 0, 'POINT') + ' ₫'}"></td>
                                 <td>
                                     <span class="tag-status"
                                           th:classappend="${hd.trangThai == 'Đã giao'} ? 'tag-done' : (${hd.trangThai == 'Đang xử lý'} ? 'tag-process' : (${hd.trangThai == 'Đã hủy'} ? 'tag-cancel' : 'tag-pending'))"
@@ -422,6 +432,5 @@
     });
 })();
 </script>
-
 </body>
 </html>

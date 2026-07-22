@@ -1,5 +1,6 @@
 package com.example.th06876_java202.Service;
 
+import com.example.th06876_java202.config.GioVN;
 import com.example.th06876_java202.Entity.CaLamViec;
 import com.example.th06876_java202.Entity.ChamCong;
 import com.example.th06876_java202.Entity.NhanVien;
@@ -56,13 +57,13 @@ public class ChamCongService {
         }
 
         // Kiểm tra ngày chấm công
-        LocalDate today = LocalDate.now();
+        LocalDate today = GioVN.ngayHomNay();
         if (!chamCong.getNgayChamCong().equals(today)) {
             throw new RuntimeException("Chỉ có thể chấm công vào ngày hôm nay (" + today + ")");
         }
 
         // Kiểm tra giờ chấm công có nằm trong ca không
-        LocalTime now = LocalTime.now();
+        LocalTime now = GioVN.gioHienTai();
         CaLamViec ca = chamCong.getCaLamViec();
         if (now.isBefore(ca.getGioBatDau().minusMinutes(30))) {
             throw new RuntimeException("Chưa đến giờ bắt đầu ca làm việc (" + ca.getGioBatDau() + ")");
@@ -111,7 +112,7 @@ public class ChamCongService {
         // quên check-out thì hôm sau vĩnh viễn không còn cách nào tự đóng ca đó nữa
         // (ca cứ treo "đang làm"). Giờ cho check-out muộn, nhưng giới hạn tối đa 2
         // ngày sau ca để tránh việc đóng ca cách đây cả tháng khiến "số giờ làm" ảo.
-        LocalDate today = LocalDate.now();
+        LocalDate today = GioVN.ngayHomNay();
         if (chamCong.getNgayChamCong().isAfter(today)) {
             throw new RuntimeException("Ca này chưa tới, chưa thể chấm công ra");
         }
@@ -120,7 +121,7 @@ public class ChamCongService {
         }
 
         // Thực hiện check-out
-        LocalTime now = LocalTime.now();
+        LocalTime now = GioVN.gioHienTai();
         chamCong.setGioRa(now);
 
         // Tính số giờ làm dựa trên NGÀY+GIỜ đầy đủ (không chỉ trừ giờ) để ca qua đêm

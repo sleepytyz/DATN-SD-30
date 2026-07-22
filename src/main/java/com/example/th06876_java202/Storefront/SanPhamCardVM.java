@@ -29,8 +29,6 @@ public class SanPhamCardVM {
     private double diemTrungBinh;    // 0 nếu chưa có đánh giá
     private long soLuotDanhGia;
     private boolean moiVe;           // tạo trong vòng 30 ngày gần đây
-    private String maBienTheHienThi;
-    private boolean banChay;         // đạt mốc "bán chạy" (fsshoes.ban-chay-toi-thieu) // biến thể đang được trưng giá trên card (khớp khi mở chi tiết)
     private List<String> tenMauSacs = new ArrayList<>(); // các màu đang có
     private List<String> tenKichThuocs = new ArrayList<>(); // các size đang có (phục vụ bộ lọc)
 }

@@ -87,7 +87,7 @@ public class SecurityConfig {
                 .requestMatchers("/ws/**").permitAll()
 
                 // === Website bán hàng FS Shoes: xem sản phẩm & giỏ hàng không cần đăng nhập ===
-                .requestMatchers("/cua-hang/**", "/khuyen-mai").permitAll()
+                .requestMatchers("/cua-hang/**").permitAll()
                 .requestMatchers("/gio-hang", "/gio-hang/**").permitAll()
                 .requestMatchers("/api/cua-hang/**").permitAll()
 
@@ -98,8 +98,6 @@ public class SecurityConfig {
                 .requestMatchers("/danh-gia/gui").hasRole("USER")
 
                 // === Cần đăng nhập bằng tài khoản khách hàng (USER) ===
-                // VNPay gọi về (return của trình duyệt + webhook IPN server-to-server) — phải công khai
-                .requestMatchers("/thanh-toan/vnpay-return", "/thanh-toan/vnpay-ipn").permitAll()
                 .requestMatchers("/thanh-toan", "/thanh-toan/**").hasRole("USER")
                 .requestMatchers("/ca-nhan", "/ca-nhan/**").hasRole("USER")
                 .requestMatchers("/user/**").hasRole("USER")
@@ -119,11 +117,14 @@ public class SecurityConfig {
                         "/kichthuoc/**", "/kieugiay/**", "/mausac/**", "/nhan-vien/**", "/nhap-hang/**",
                         "/sanphamct/**", "/sanpham/**", "/tai-khoan/**", "/thong-ke/**", "/thuonghieu/**",
                         "/cham-cong/**", "/nv-ca-nhan/**", "/staff/**",
-                        // [THÊM - GIAO CA] Ca bán hàng CỦA CHÍNH NHÂN VIÊN: mở/đóng ca, tổng kết,
-                        // lịch sử & lịch làm việc của mình. Phải khai báo TRƯỚC rule
-                        // "/giao-ca/**" = hasRole(ADMIN) ở dưới, nếu không STAFF sẽ bị chặn.
+                        // [THÊM - GIAO CA] Ca bán hàng CỦA CHÍNH NHÂN VIÊN: mở ca, đóng ca,
+                        // xem tổng kết & lịch sử ca của mình, lịch làm việc của mình.
+                        // Phải khai báo TRƯỚC rule "/giao-ca/**" hasRole(ADMIN) ở dưới, nếu không
+                        // STAFF sẽ bị chặn và rơi vào vòng lặp khi bị đẩy sang màn hình mở ca.
                         "/giao-ca/phien", "/giao-ca/mo-ca", "/giao-ca/dong-ca",
-                        "/giao-ca/tong-ket", "/giao-ca/lich-su", "/giao-ca/lich-cua-toi"
+                        "/giao-ca/tong-ket", "/giao-ca/lich-su", "/giao-ca/lich-cua-toi",
+                        // Trang "Thống kê của tôi" (doanh số + chấm công cá nhân) cho cả STAFF
+                        "/thong-ke/ca-nhan", "/thong-ke/ca-nhan/**"
                 ).hasAnyRole("ADMIN", "STAFF")
 
                 // === Khu vực quản trị: sản phẩm, thuộc tính sản phẩm, nhân viên,

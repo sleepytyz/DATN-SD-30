@@ -23,14 +23,6 @@ import java.util.*;
 @Transactional(readOnly = true)
 public class SanPhamHienThiService {
 
-    /** Mốc "bán chạy" mặc định — cấu hình fsshoes.ban-chay-toi-thieu (mặc định 5). */
-    @org.springframework.beans.factory.annotation.Value("${fsshoes.ban-chay-toi-thieu:5}")
-    private long banChayToiThieu;
-
-    public long getBanChayToiThieu() {
-        return banChayToiThieu;
-    }
-
     public static final String ANH_MAC_DINH = "/storefront/img/no-image.svg";
     public static final int SO_NGAY_COI_LA_MOI = 30;
 
@@ -96,7 +88,6 @@ public class SanPhamHienThiService {
         vm.setTenThuongHieu(sp.getThuongHieu() != null ? sp.getThuongHieu().getTenThuongHieu() : "");
         vm.setTenDanhMuc(sp.getDanhMucSanPham() != null ? sp.getDanhMucSanPham().getTenDanhMuc() : "");
         vm.setDaBan(daBan.getOrDefault(sp.getMaSanPham(), 0L));
-        vm.setBanChay(vm.getDaBan() >= banChayToiThieu);
 
         double[] dg = danhGia.get(sp.getMaSanPham());
         if (dg != null) {
@@ -179,7 +170,6 @@ public class SanPhamHienThiService {
         vm.setGiaGoc(chon.getGiaBan() != null ? chon.getGiaBan() : BigDecimal.ZERO);
         vm.setPhanTramGiam(chonPhanTram);
         vm.setGiaSauGiam(chonGiaCuoi);
-        vm.setMaBienTheHienThi(chon.getMaSanPhamChiTiet());
         vm.setConHang(!conHang.isEmpty());
         return vm;
     }

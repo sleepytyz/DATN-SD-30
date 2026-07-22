@@ -276,7 +276,6 @@
             gap: 4px;
             white-space: nowrap;
         }
-        .badge-status.cho-thanh-toan { background: #ffe8d9; color: #b34700; }
         .badge-status.cho-xac-nhan { background: #fff3cd; color: #856404; }
         .badge-status.da-xac-nhan { background: #cce5ff; color: #004085; }
         .badge-status.dang-giao { background: #d1ecf1; color: #0c5460; }
@@ -580,7 +579,6 @@
                                 </label>
                                 <select name="tt" class="form-select" onchange="this.form.submit()">
                                     <option value="">-- Tất cả --</option>
-                                    <option value="Chờ thanh toán" th:selected="${param.tt == 'Chờ thanh toán'}"> Chờ thanh toán</option>
                                     <option value="Chờ xác nhận" th:selected="${param.tt == 'Chờ xác nhận'}"> Chờ xác nhận</option>
                                     <option value="Đã xác nhận" th:selected="${param.tt == 'Đã xác nhận'}"> Đã xác nhận</option>
                                     <option value="Đang giao" th:selected="${param.tt == 'Đang giao'}"> Đang giao</option>
@@ -648,12 +646,11 @@
                             <td class="col-trangthai">
                                 <span class="badge-status"
                                       th:classappend="
-                                        ${hd.trangThai == 'Chờ thanh toán'} ? 'cho-thanh-toan' :
-                                        (${hd.trangThai == 'Chờ xác nhận'} ? 'cho-xac-nhan' :
+                                        ${hd.trangThai == 'Chờ xác nhận'} ? 'cho-xac-nhan' :
                                         (${hd.trangThai == 'Đã xác nhận'} ? 'da-xac-nhan' :
                                         (${hd.trangThai == 'Đang giao'} ? 'dang-giao' :
                                         (${hd.trangThai == 'Đã giao'} ? 'hoan-thanh' :
-                                        'da-huy'))))"
+                                        'da-huy')))"
                                       th:text="${hd.trangThai}">
                                 </span>
                             </td>
@@ -759,7 +756,7 @@
             <div class="modal-body p-4 bg-light-subtle">
                 <!-- Stepper -->
                 <div class="invoice-stepper mb-4 pt-3">
-                    <div class="timeline-step" th:classappend="${hd != null && (hd.trangThai == 'Chờ thanh toán' || hd.trangThai == 'Chờ xác nhận' || hd.trangThai == 'Đã xác nhận' || hd.trangThai == 'Đang giao' || hd.trangThai == 'Đã giao')} ? ' active' : ''">
+                    <div class="timeline-step" th:classappend="${hd != null && (hd.trangThai == 'Chờ xác nhận' || hd.trangThai == 'Đã xác nhận' || hd.trangThai == 'Đang giao' || hd.trangThai == 'Đã giao')} ? ' active' : ''">
                         <div class="icon"><i class="fa-solid fa-clock-rotate-left"></i></div>
                         <span>Chờ xác nhận</span>
                     </div>
@@ -856,7 +853,7 @@
 
             <div class="modal-footer bg-light border-top p-3">
                 <div class="d-flex gap-2">
-                    <a th:if="${hd != null && (hd.trangThai == 'Chờ xác nhận' || hd.trangThai == 'Chờ thanh toán')}"
+                    <a th:if="${hd != null && hd.trangThai == 'Chờ xác nhận'}"
                        th:href="@{/donhang/suatt(mahd=${hd.maHoaDon})}"
                        class="btn btn-success fw-semibold px-4 py-2 d-inline-flex align-items-center gap-1"
                        onclick="return confirm('Bạn có chắc chắn muốn xác nhận đơn hàng này?')">
