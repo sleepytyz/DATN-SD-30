@@ -105,8 +105,8 @@ public class VNPayService {
             if (e.getValue() == null || e.getValue().isEmpty()) continue;
             if (sb.length() > 0) sb.append('&');
             sb.append(URLEncoder.encode(e.getKey(), StandardCharsets.US_ASCII))
-              .append('=')
-              .append(URLEncoder.encode(e.getValue(), StandardCharsets.US_ASCII));
+                    .append('=')
+                    .append(URLEncoder.encode(e.getValue(), StandardCharsets.US_ASCII));
         }
         return sb.toString();
     }

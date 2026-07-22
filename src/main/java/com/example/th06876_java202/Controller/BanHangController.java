@@ -5553,6 +5553,9 @@ public class BanHangController {
     @ResponseBody
     public ResponseEntity<?> getGioHang(@RequestParam String mahd) {
         try {
+            System.out.println("========================================");
+            System.out.println("🔄 [API] getGioHang - mahd: " + mahd);
+
             HoaDon hoaDon = hoaDonRepo.findById(mahd).orElse(null);
             if (hoaDon == null) {
                 return ResponseEntity.ok(Map.of(
@@ -5567,11 +5570,28 @@ public class BanHangController {
             List<Map<String, Object>> danhSachSanPham = new ArrayList<>();
             BigDecimal tongTienHang = BigDecimal.ZERO;
 
+            System.out.println("📦 [PRODUCTS] Danh sách sản phẩm:");
+
             for (HoaDonChiTiet ct : chiTiets) {
                 SanPhamChiTiet spct = ct.getSanPhamChiTiet();
                 Map<String, Object> item = new HashMap<>();
 
-                item.put("maSanPhamChiTiet", spct.getMaSanPhamChiTiet());
+                // ⭐ LẤY GIÁ BÁN MỚI NHẤT TỪ SanPhamChiTiet
+                BigDecimal giaBanMoi = BigDecimal.ZERO;
+                if (spct != null && spct.getGiaBan() != null) {
+                    giaBanMoi = spct.getGiaBan();
+                } else {
+                    giaBanMoi = ct.getDonGia(); // Fallback
+                }
+
+                int soLuong = ct.getSoLuong() != null ? ct.getSoLuong() : 1;
+                BigDecimal thanhTienMoi = giaBanMoi.multiply(BigDecimal.valueOf(soLuong));
+
+                System.out.println("  - SP: " + (spct != null ? spct.getMaSanPhamChiTiet() : "null"));
+                System.out.println("    Giá cũ (HoaDonChiTiet): " + ct.getDonGia());
+                System.out.println("    Giá mới (SanPhamChiTiet): " + giaBanMoi);
+                System.out.println("    Số lượng: " + soLuong);
+                System.out.println("    Thành tiền mới: " + thanhTienMoi);
 
                 if (spct != null && spct.getSanPham() != null) {
                     String tenSanPham = spct.getSanPham().getTenSanPham()
@@ -5586,14 +5606,17 @@ public class BanHangController {
                     item.put("kichThuoc", "N/A");
                 }
 
-                item.put("soLuong", ct.getSoLuong());
-                item.put("donGia", ct.getDonGia());
-                item.put("thanhTien", ct.getThanhTien());
-                item.put("tonKho", spct.getSoLuongTon() != null ? spct.getSoLuongTon() : 0);
+                item.put("maSanPhamChiTiet", spct != null ? spct.getMaSanPhamChiTiet() : null);
+                item.put("soLuong", soLuong);
+                item.put("donGia", giaBanMoi); // ⭐ GIÁ MỚI
+                item.put("thanhTien", thanhTienMoi); // ⭐ THÀNH TIỀN MỚI
+                item.put("tonKho", spct != null && spct.getSoLuongTon() != null ? spct.getSoLuongTon() : 0);
 
                 danhSachSanPham.add(item);
-                tongTienHang = tongTienHang.add(ct.getThanhTien());
+                tongTienHang = tongTienHang.add(thanhTienMoi);
             }
+
+            System.out.println("💰 [CALC] TongTienHang (tính từ giá mới): " + tongTienHang);
 
             // ⭐ TÍNH TIỀN GIẢM VOUCHER
             BigDecimal tienGiamVoucher = BigDecimal.ZERO;
@@ -5603,15 +5626,16 @@ public class BanHangController {
                 Map<String, Object> checkResult = kiemTraVoucherHienTai(voucher, tongTienHang, hoaDon);
                 if (checkResult == null) {
                     tienGiamVoucher = tinhMucGiamVoucher(voucher, tongTienHang);
+                    System.out.println("  - Voucher hợp lệ, giảm: " + tienGiamVoucher);
                 } else {
-                    // VOUCHER KHÔNG HỢP LỆ
+                    System.out.println("  - Voucher KHÔNG hợp lệ: " + checkResult);
                     hoaDon.setMaGiamGia(null);
-                    hoaDonService.save(hoaDon);
+                    hoaDonRepo.save(hoaDon);
                     voucher = null;
                 }
             }
 
-            // ⭐ TÍNH TỔNG TIỀN SAU VOUCHER
+            // ⭐ TÍNH TỔNG TIỀN
             BigDecimal tongTien = tongTienHang.subtract(tienGiamVoucher);
 
             // ⭐ CỘNG PHÍ SHIP
@@ -5620,9 +5644,10 @@ public class BanHangController {
                 tongTien = tongTien.add(ship);
             }
 
-            // ⭐ CẬP NHẬT HÓA ĐƠN
+            // ⭐ CẬP NHẬT LẠI TỔNG TIỀN VÀO HÓA ĐƠN (CHỈ LƯU TONG_TIEN)
             hoaDon.setTongTien(tongTien);
             hoaDonRepo.save(hoaDon);
+            hoaDonRepo.flush();
 
             // ⭐ TRẢ VỀ RESPONSE
             Map<String, Object> response = new HashMap<>();
@@ -5642,7 +5667,9 @@ public class BanHangController {
                 response.put("voucher", voucherInfo);
             }
 
-            System.out.println("📦 get-gio-hang: " + danhSachSanPham.size() + " sản phẩm, tổng: " + tongTien);
+            System.out.println("📤 [RESPONSE] Trả về: tongTien=" + tongTien + ", tongTienHang=" + tongTienHang);
+            System.out.println("========================================");
+
             return ResponseEntity.ok(response);
 
         } catch (Exception e) {

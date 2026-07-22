@@ -12,6 +12,11 @@ import org.springframework.web.bind.annotation.*;
 import java.math.BigDecimal;
 import java.util.*;
 
+/**
+ * Cửa hàng: danh sách sản phẩm (bộ lọc danh mục / thương hiệu / kiểu giày / giá /
+ * màu / size / khuyến mãi / còn hàng + sắp xếp + phân trang), trang chi tiết
+ * (biến thể, thư viện ảnh, đánh giá), sản phẩm yêu thích và gợi ý tìm kiếm nhanh.
+ */
 @Controller
 @RequiredArgsConstructor
 public class CuaHangController {
@@ -34,6 +39,10 @@ public class CuaHangController {
         return kh != null ? kh.getMaKH() : null;
     }
 
+    // =====================================================================
+    // DANH SÁCH SẢN PHẨM
+    // =====================================================================
+
     @GetMapping("/cua-hang/san-pham")
     public String danhSach(@RequestParam(required = false) String danhMuc,
                            @RequestParam(required = false) String thuongHieu,
@@ -49,9 +58,12 @@ public class CuaHangController {
                            @RequestParam(defaultValue = "0") int page,
                            Model model) {
 
+        // Bước 1: lọc thô ở tầng CSDL (danh mục / thương hiệu / kiểu giày / từ khoá)
         List<SanPham> ds = sanPhamService.findAllWithFilters(
                 lam(danhMuc), true, lam(thuongHieu), lam(kieuGiay), lam(q));
         List<SanPhamCardVM> cards = sanPhamHienThiService.taoDanhSachCard(ds);
+
+        // Tuỳ chọn màu / size cho bộ lọc (lấy từ chính tập kết quả hiện tại)
         LinkedHashSet<String> mauCoSan = new LinkedHashSet<>();
         LinkedHashSet<String> sizeCoSan = new LinkedHashSet<>();
         for (SanPhamCardVM c : cards) {
@@ -60,6 +72,8 @@ public class CuaHangController {
         }
         List<String> dsSize = new ArrayList<>(sizeCoSan);
         dsSize.sort(Comparator.comparingInt(CuaHangController::thuTuSize));
+
+        // Bước 2: lọc tinh + sắp xếp + phân trang trong bộ nhớ
         KetQuaTrangVM kq = sanPhamHienThiService.locSapXepPhanTrang(
                 cards, giaTu, giaDen, lam(mauSac), lam(kichThuoc), khuyenMai, conHang, sapXep, page, 12);
 
@@ -73,6 +87,7 @@ public class CuaHangController {
         model.addAttribute("sizeCoSan", dsSize);
         model.addAttribute("yeuThichSet", yeuThich.getMaSanPhams());
 
+        // Giữ lại lựa chọn đang áp dụng
         model.addAttribute("fDanhMuc", lam(danhMuc));
         model.addAttribute("fThuongHieu", lam(thuongHieu));
         model.addAttribute("fKieuGiay", lam(kieuGiay));
@@ -87,71 +102,29 @@ public class CuaHangController {
         return "cuahang/danh-sach";
     }
 
+    // =====================================================================
+    // CHI TIẾT SẢN PHẨM
+    // =====================================================================
 
     @GetMapping("/cua-hang/san-pham/{maSanPham}")
     public String chiTiet(@PathVariable String maSanPham,
-                          @RequestParam(required = false) String bt,
-                          @RequestParam(required = false) String maMauSac,
-                          @RequestParam(required = false) String maKichThuoc,
+                          @RequestParam(name = "bt", required = false) String btChon,
                           Authentication authentication,
                           Model model) {
-
-        System.out.println("========== DEBUG CHI TIET ==========");
-        System.out.println("maSanPham: " + maSanPham);
-        System.out.println("bt (maBienThe): " + bt);
-
         SanPham sp = sanPhamService.findById(maSanPham).orElse(null);
         if (sp == null || !Boolean.TRUE.equals(sp.getTrangThai())) {
-            System.out.println("❌ Không tìm thấy sản phẩm hoặc đã ẩn");
             return "redirect:/cua-hang/san-pham";
         }
-        System.out.println("✅ Tìm thấy sản phẩm: " + sp.getTenSanPham());
 
-        // Tạo card
-        SanPhamCardVM card;
-        if (bt != null && !bt.isEmpty()) {
-            System.out.println("📌 Có bt, tạo card từ biến thể: " + bt);
-            card = sanPhamHienThiService.taoCard(sp, bt);
-            System.out.println("Card - GiaSauGiam: " + card.getGiaSauGiam());
-            System.out.println("Card - MaBienTheHienThi: " + card.getMaBienTheHienThi());
-        } else {
-            System.out.println("📌 Không có bt, tạo card mặc định");
-            card = sanPhamHienThiService.taoCard(sp);
-        }
-
-        // Lấy danh sách biến thể
+        SanPhamCardVM card = sanPhamHienThiService.taoCard(sp);
         List<BienTheVM> bienThe = sanPhamHienThiService.taoDanhSachBienThe(maSanPham);
-
-        // Xác định biến thể đang được chọn
-        BienTheVM btChon = null;
-        if (bt != null && !bt.isEmpty()) {
-            btChon = bienThe.stream()
-                    .filter(b -> bt.equals(b.getMaSanPhamChiTiet()))
-                    .findFirst()
-                    .orElse(null);
-        }
-
-        // Nếu chưa chọn, tìm biến thể flash sale đầu tiên
-        if (btChon == null) {
-            btChon = bienThe.stream()
-                    .filter(b -> b.getPhanTramGiam() > 0)
-                    .findFirst()
-                    .orElse(null);
-        }
-
-        // Fallback: biến thể đầu tiên
-        if (btChon == null && !bienThe.isEmpty()) {
-            btChon = bienThe.get(0);
-        }
-
-        // Thông tin đánh giá
         DanhGiaThongKeVM thongKeDanhGia = sanPhamHienThiService.thongKeDanhGiaSanPham(maSanPham);
         List<DanhGia> danhGias = danhGiaService.danhSachTheoSanPham(maSanPham);
 
         String maKH = maKhachHangHienTai(authentication);
         boolean coTheDanhGia = maKH != null && danhGiaService.khachCoTheDanhGia(maKH, maSanPham);
 
-        // Sản phẩm liên quan
+        // Sản phẩm liên quan: cùng danh mục, bỏ chính nó
         String maDanhMuc = sp.getDanhMucSanPham() != null ? sp.getDanhMucSanPham().getMaDanhMuc() : null;
         List<SanPhamCardVM> lienQuan = new ArrayList<>();
         if (maDanhMuc != null) {
@@ -165,16 +138,18 @@ public class CuaHangController {
         model.addAttribute("sp", sp);
         model.addAttribute("card", card);
         model.addAttribute("bienThe", bienThe);
-        model.addAttribute("btChon", btChon);  // 👈 QUAN TRỌNG
+        model.addAttribute("btChon", btChon);
         model.addAttribute("thongKeDanhGia", thongKeDanhGia);
         model.addAttribute("danhGias", danhGias);
         model.addAttribute("coTheDanhGia", coTheDanhGia);
         model.addAttribute("daYeuThich", yeuThich.chua(maSanPham));
         model.addAttribute("lienQuan", lienQuan);
-
         return "cuahang/chi-tiet";
     }
 
+    // =====================================================================
+    // YÊU THÍCH (wishlist theo phiên)
+    // =====================================================================
 
     @PostMapping("/cua-hang/yeu-thich/{maSanPham}")
     @ResponseBody
@@ -205,6 +180,10 @@ public class CuaHangController {
         return "cuahang/yeu-thich";
     }
 
+    // =====================================================================
+    // GỢI Ý TÌM KIẾM NHANH (AJAX)
+    // =====================================================================
+
     @GetMapping("/api/cua-hang/tim-kiem")
     @ResponseBody
     public List<Map<String, Object>> goiYTimKiem(@RequestParam(required = false) String q) {
@@ -234,7 +213,6 @@ public class CuaHangController {
         return (s == null || s.isBlank()) ? null : s.trim();
     }
 
-    /** Sắp size dạng số tăng dần (38 < 39 < 40...), size chữ xếp cuối. */
     private static int thuTuSize(String s) {
         try {
             return Integer.parseInt(s.trim());

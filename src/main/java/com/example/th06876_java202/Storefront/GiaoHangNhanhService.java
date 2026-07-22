@@ -465,7 +465,7 @@ public class GiaoHangNhanhService {
         // GHN trả {code:200, message:"Success", data:{...}} — code khác 200 coi như thất bại
         if (res.statusCode() != 200 || (goc.hasNonNull("code") && goc.get("code").asInt() != 200)) {
             String tb = goc.hasNonNull("message") ? goc.get("message").asText()
-                      : (goc.hasNonNull("message_display") ? goc.get("message_display").asText() : res.body());
+                    : (goc.hasNonNull("message_display") ? goc.get("message_display").asText() : res.body());
             loiCuoi = "GHN trả về HTTP " + res.statusCode()
                     + (goc.hasNonNull("code") ? " / code " + goc.get("code").asInt() : "") + ": " + tb;
             System.err.println("[GHN] " + loiCuoi);

@@ -54,7 +54,7 @@ public class KhuyenMaiPageController {
                     cards.add(card);
                 }
             }
-            if (cards.isEmpty()) continue;
+            if (cards.isEmpty()) continue;   // đợt không còn sản phẩm hợp lệ thì ẩn
 
             cards.sort((a, b) -> Integer.compare(
                     b.getPhanTramGiam() != null ? b.getPhanTramGiam() : 0,

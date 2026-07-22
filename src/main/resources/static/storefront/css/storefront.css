@@ -68,8 +68,8 @@ input, select, textarea { font-family: inherit; font-size: 14px; }
 /* ============================ HEADER ============================ */
 /* Header CỐ ĐỊNH tuyệt đối — không trôi theo cuộn trang */
 .fs-header { position: fixed; top: 0; left: 0; right: 0; z-index: 1200; background: var(--fs-surface); }
-body { padding-top: var(--fs-header-h, 138px); }
-html { scroll-padding-top: calc(var(--fs-header-h, 138px) + 12px); }
+body { padding-top: var(--fs-header-h, 0px); }
+html { scroll-padding-top: calc(var(--fs-header-h, 0px) + 12px); }
 .fs-header.scrolled { box-shadow: var(--fs-shadow-md); }
 
 .fs-topbar { background: var(--fs-ink); color: #cbd3e1; font-size: 12.5px; }
@@ -175,7 +175,7 @@ html { scroll-padding-top: calc(var(--fs-header-h, 138px) + 12px); }
 /* ============================ HERO ============================ */
 .fs-hero {
     background: radial-gradient(1200px 500px at 85% -10%, #2a3a55 0%, transparent 60%),
-                linear-gradient(120deg, #101828 30%, #1d2939 100%);
+    linear-gradient(120deg, #101828 30%, #1d2939 100%);
     color: #fff; overflow: hidden; position: relative;
 }
 .fs-hero-inner { display: grid; grid-template-columns: 1.1fr .9fr; gap: 30px; align-items: center; padding: 58px 0 66px; }
@@ -938,9 +938,9 @@ html { scroll-padding-top: calc(var(--fs-header-h, 138px) + 12px); }
 /* --- KHU BỘ SƯU TẬP: nền đen cạnh chéo, tab, spotlight --- */
 .fs-bst { position: relative; overflow: hidden; margin: 34px 0;
     background:
-        radial-gradient(640px 260px at 92% -10%, rgba(217,45,32,.38), transparent 70%),
-        radial-gradient(520px 300px at -6% 110%, rgba(217,45,32,.22), transparent 70%),
-        #101014;
+            radial-gradient(640px 260px at 92% -10%, rgba(217,45,32,.38), transparent 70%),
+            radial-gradient(520px 300px at -6% 110%, rgba(217,45,32,.22), transparent 70%),
+            #101014;
     clip-path: polygon(0 30px, 100% 0, 100% calc(100% - 30px), 0 100%);
     padding: 62px 0 70px; }
 .fs-bst-wm { position: absolute; left: -14px; bottom: -46px; font-size: 210px; font-weight: 900;
@@ -1023,30 +1023,22 @@ html { scroll-padding-top: calc(var(--fs-header-h, 138px) + 12px); }
 .fs-auth-form { height: 100vh; overflow-y: auto; align-content: center; }
 @media (max-width: 900px) {
     .fs-auth { grid-template-columns: 1fr; }
-    .fs-auth-brand { display: none; }   /* điện thoại: chỉ giữ khung form, chiếm trọn màn */
+    .fs-auth-brand { display: none; }
 }
 
-/* Khép khoảng trống nơi từng đặt dải thương hiệu (đã bỏ) */
 .fs-sale { margin-top: 10px; }
 
-/* Slide carousel dùng ảnh sản phẩm nền sáng */
 .fs-hero-carousel { background: #fff; }
 
-/* KHOÁ CỨNG trang đăng nhập/đăng ký: chặn cuộn ở cấp trang (html/body) */
 body.fs-auth-body { height: 100vh; overflow: hidden; margin: 0;
-    padding: 0 !important; }   /* bỏ padding-top 138px dành cho header dính — trang đăng nhập không có header */
+    padding: 0 !important; }
 body.fs-auth-body .fs-auth { height: 100vh; }
-/* Khung carousel theo tỷ lệ ảnh sản phẩm người dùng cung cấp (~3:2) */
 .fs-hero-carousel { aspect-ratio: 3 / 2; }
 
-
-/* ===== Nav: highlight Ô ĐANG MỞ (JS gắn class .active theo địa chỉ trang) =====
-   Dùng đúng cơ chế gạch chân border-bottom sẵn có của nav để đồng nhất với hover. */
 .fs-nav-inner > a.active, .fs-nav-drop > a.active {
     color: var(--fs-primary); font-weight: 800; border-bottom-color: var(--fs-primary); }
 
 
-/* ================= HERO FULL-BLEED: ảnh phủ trọn + mũi tên ================= */
 .fs-hero-full { min-height: 520px; background: #0c0c0f; }
 .fs-hero-full .fs-hc-track { position: absolute; inset: 0; z-index: 1; display: flex; height: 100%;
     transition: transform .5s cubic-bezier(.22,.9,.26,1); will-change: transform; cursor: grab; }
@@ -1056,7 +1048,7 @@ body.fs-auth-body .fs-auth { height: 100vh; }
     user-select: none; -webkit-user-drag: none; pointer-events: none; }
 .fs-hero-lop { position: absolute; inset: 0; z-index: 2; pointer-events: none;
     background: linear-gradient(90deg, rgba(8,8,11,.88) 0%, rgba(8,8,11,.62) 34%,
-                rgba(8,8,11,.12) 64%, rgba(8,8,11,.30) 100%); }
+    rgba(8,8,11,.12) 64%, rgba(8,8,11,.30) 100%); }
 .fs-hero-full .fs-hero-inner { position: relative; z-index: 3; display: block;
     padding: 76px 0 92px; pointer-events: none; }
 .fs-hero-full .fs-hero-noidung { max-width: 580px; pointer-events: auto; }
@@ -1077,8 +1069,6 @@ body.fs-auth-body .fs-auth { height: 100vh; }
     .fs-hc-arrow.next { right: 8px; }
 }
 
-
-/* ===== Chọn địa giới (Giao Hàng Nhanh) + ghi chú cước ===== */
 .fs-field select { width: 100%; padding: 10px 12px; border: 1px solid var(--fs-line);
     border-radius: 10px; font-size: 14px; font-family: inherit; background: #fff; color: var(--fs-ink);
     outline: none; transition: border-color .15s, box-shadow .15s; }
@@ -1090,7 +1080,6 @@ body.fs-auth-body .fs-auth { height: 100vh; }
 .fs-ship-note { font-size: 12px; color: var(--fs-muted); margin: -2px 0 6px; min-height: 16px; }
 
 
-/* ===== Ô mã giảm giá tại trang thanh toán ===== */
 .fs-vc-box { margin-top: 12px; padding: 12px; border: 1.5px dashed #fecdca; border-radius: 14px; background: #fffaf9; }
 .fs-vc-head { font-weight: 800; font-size: 13.5px; color: var(--fs-primary-dark); margin-bottom: 8px;
     display: flex; align-items: center; gap: 6px; }

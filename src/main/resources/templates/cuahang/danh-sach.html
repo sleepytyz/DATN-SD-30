@@ -126,6 +126,7 @@
                 <a th:href="@{/cua-hang/san-pham}" class="fs-btn fs-btn-primary">Xem tất cả sản phẩm</a>
             </div>
 
+            <!-- Phân trang: giữ nguyên toàn bộ bộ lọc đang áp dụng -->
             <nav class="fs-pagination" th:if="${kq.tongTrang > 1}">
                 <a class="fs-page" th:classappend="${!kq.coTrangTruoc} ? ' disabled'"
                    th:href="@{/cua-hang/san-pham(danhMuc=${fDanhMuc},thuongHieu=${fThuongHieu},kieuGiay=${fKieuGiay},q=${fQ},giaTu=${fGiaTu},giaDen=${fGiaDen},mauSac=${fMauSac},kichThuoc=${fKichThuoc},khuyenMai=${fKhuyenMai},conHang=${fConHang},sapXep=${fSapXep},page=${kq.trangHienTai - 1})}">
@@ -146,6 +147,7 @@
 <div th:replace="~{fragments/client-layout :: toast}"></div>
 <th:block th:replace="~{fragments/client-layout :: scripts}"></th:block>
 <script>
+    // Đổi sắp xếp: giữ nguyên mọi tham số lọc hiện tại, về trang đầu
     document.getElementById('fsSapXep').addEventListener('change', function () {
         var url = new URL(window.location.href);
         url.searchParams.set('sapXep', this.value);
@@ -153,6 +155,9 @@
         window.location.href = url.toString();
     });
 
+    // BỘ LỌC TỰ ÁP DỤNG NGAY KHI CHỌN: mọi radio / checkbox trong form lọc
+    // vừa đổi giá trị là gửi form luôn (không cần bấm "Áp dụng bộ lọc").
+    // Riêng 2 ô khoảng giá vẫn dùng nút Áp dụng (hoặc phím Enter) để gõ xong mới lọc.
     (function () {
         var form = document.getElementById('fsFilterForm');
         if (!form) return;

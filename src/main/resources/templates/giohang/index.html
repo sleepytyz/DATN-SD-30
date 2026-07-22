@@ -9,6 +9,7 @@
         <a th:href="@{/}">Trang chủ</a> <i class="bi bi-chevron-right"></i> <b>Giỏ hàng</b>
     </nav>
 
+    <!-- Flash (VD: sau khi "Mua lại" từ đơn cũ) -->
     <div class="fs-alert fs-alert-success" th:if="${thongBaoGioHang}">
         <i class="bi bi-check-circle-fill"></i><span th:text="${thongBaoGioHang}"></span></div>
     <div class="fs-alert fs-alert-warn" th:if="${canhBaoGioHang}">
@@ -19,6 +20,7 @@
     <div class="fs-alert fs-alert-warn" th:each="c : ${gio.canhBao}">
         <i class="bi bi-exclamation-triangle-fill"></i><span th:text="${c}"></span></div>
 
+    <!-- ================= GIỎ TRỐNG ================= -->
     <div class="fs-empty" th:if="${gio.dongHang.isEmpty()}" style="margin:14px 0 44px">
         <i class="bi bi-bag-x"></i>
         <h3>Giỏ hàng của bạn đang trống</h3>
@@ -27,6 +29,7 @@
             <i class="bi bi-bag"></i> Mua sắm ngay</a>
     </div>
 
+    <!-- ================= GIỎ CÓ HÀNG ================= -->
     <div class="fs-cart-layout" th:if="${!gio.dongHang.isEmpty()}">
         <!-- Danh sách dòng hàng -->
         <div class="fs-cart-list">
@@ -94,6 +97,7 @@
                 <button type="button" class="js-bo-voucher" title="Bỏ mã"><i class="bi bi-x-circle"></i></button>
             </div>
 
+            <!-- Voucher: nhập / chọn -->
             <div id="fsVoucherNhap" th:style="${gio.voucherApDung != null} ? 'display:none'">
                 <form class="fs-voucher-box" id="fsVoucherForm">
                     <input type="text" name="maVoucher" placeholder="Nhập mã giảm giá" autocomplete="off">
@@ -112,7 +116,10 @@
                                 <span th:if="${v.donToiThieu != null && v.donToiThieu.signum() > 0}"
                                       th:text="' • đơn từ ' + ${#numbers.formatDecimal(v.donToiThieu,0,'POINT',0,'COMMA')} + '₫'"></span>
                             </span>
-                            <button type="button" class="js-ap-voucher" th:attr="data-ten=${v.tenGiamGia}">Dùng</button>
+                            <button type="button" class="js-ap-voucher"
+                                    th:attr="data-ma=${v.maGiamGia}, data-ten=${v.tenGiamGia}">
+                                Dùng
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -153,5 +160,93 @@
 <footer th:replace="~{fragments/client-layout :: footer}"></footer>
 <div th:replace="~{fragments/client-layout :: toast}"></div>
 <th:block th:replace="~{fragments/client-layout :: scripts}"></th:block>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Xử lý nút "Dùng" voucher
+        document.querySelectorAll('.js-ap-voucher').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                const maVoucher = this.dataset.ma || this.dataset.ten;
+                const originalText = this.textContent;
+                this.textContent = 'Đang áp...';
+                this.disabled = true;
+
+                fetch('/gio-hang/ap-dung-voucher?maVoucher=' + encodeURIComponent(maVoucher), {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    }
+                })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.ok) {
+                            location.reload();
+                        } else {
+                            this.textContent = originalText;
+                            this.disabled = false;
+                        }
+                    })
+                    .catch(function() {
+                        this.textContent = originalText;
+                        this.disabled = false;
+                    });
+            });
+        });
+
+        // Xử lý form nhập voucher
+        document.getElementById('fsVoucherForm')?.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const input = this.querySelector('input[name="maVoucher"]');
+            const maVoucher = input.value.trim();
+
+            if (!maVoucher) {
+                return;
+            }
+
+            const btn = this.querySelector('button[type="submit"]');
+            const originalText = btn.textContent;
+            btn.textContent = 'Đang áp...';
+            btn.disabled = true;
+
+            fetch('/gio-hang/ap-dung-voucher?maVoucher=' + encodeURIComponent(maVoucher), {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                }
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.ok) {
+                        location.reload();
+                    } else {
+                        btn.textContent = originalText;
+                        btn.disabled = false;
+                    }
+                })
+                .catch(function() {
+                    btn.textContent = originalText;
+                    btn.disabled = false;
+                });
+        });
+
+        // Xử lý nút bỏ voucher
+        document.querySelector('.js-bo-voucher')?.addEventListener('click', function() {
+            fetch('/gio-hang/bo-voucher', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                }
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.ok) {
+                        location.reload();
+                    }
+                })
+                .catch(function() {});
+        });
+    });
+</script>
+
 </body>
 </html>

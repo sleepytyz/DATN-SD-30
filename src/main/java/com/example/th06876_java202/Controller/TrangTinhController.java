@@ -85,7 +85,7 @@ public class TrangTinhController {
 
             ra.addFlashAttribute("thongBaoLienHe",
                     "Cảm ơn " + hoTen.trim() + "! FS Shoes đã nhận được tin nhắn và sẽ phản hồi qua email "
-                    + email.trim() + " sớm nhất.");
+                            + email.trim() + " sớm nhất.");
         }
         return "redirect:/lien-he";
     }

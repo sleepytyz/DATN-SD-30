@@ -7,21 +7,13 @@ import java.io.Serializable;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/**
- * Giỏ hàng theo phiên (session) — mỗi khách truy cập website có một giỏ riêng,
- * không cần đăng nhập vẫn thêm được sản phẩm. Chỉ lưu dữ liệu nguyên thuỷ
- * (mã biến thể + số lượng) để an toàn khi serialize session.
- */
+
 @Component
 @SessionScope
 public class GioHang implements Serializable {
 
     private static final long serialVersionUID = 1L;
-
-    /** key = maSanPhamChiTiet, value = dòng giỏ hàng (giữ thứ tự thêm vào). */
     private final Map<String, GioHangItem> danhSach = new LinkedHashMap<>();
-
-    /** Mã voucher (GiamGia) đang áp dụng cho giỏ, null nếu không có. */
     private String maGiamGiaApDung;
 
     public synchronized void themSanPham(String maSPCT, int soLuong) {

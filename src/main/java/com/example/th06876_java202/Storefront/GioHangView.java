@@ -14,14 +14,25 @@ import java.util.List;
 public class GioHangView {
     private List<CartLineVM> dongHang = new ArrayList<>();
     private List<String> canhBao = new ArrayList<>();
-    private BigDecimal tongTienHang = BigDecimal.ZERO;   // tổng tiền hàng (đã áp KM theo sản phẩm)
-    private BigDecimal tietKiemKhuyenMai = BigDecimal.ZERO; // tổng số tiền tiết kiệm nhờ đợt giảm giá
+    private BigDecimal tongTienHang = BigDecimal.ZERO;
+    private BigDecimal tietKiemKhuyenMai = BigDecimal.ZERO;
     private GiamGia voucherApDung;
+    private String tenVoucher;
     private BigDecimal soTienGiamVoucher = BigDecimal.ZERO;
     private BigDecimal tienShip = BigDecimal.ZERO;
-    private BigDecimal conThieuDeFreeship = BigDecimal.ZERO; // 0 nếu đã đạt freeship
-    private BigDecimal phiShipGoc = BigDecimal.ZERO;   // cước GHN thật, kể cả khi đơn được miễn phí
-    private String nguonPhiShip = "CO_DINH";   // GHN | CO_DINH | FREESHIP — để giao diện ghi rõ nguồn cước
+    private BigDecimal conThieuDeFreeship = BigDecimal.ZERO;
+    private BigDecimal phiShipGoc = BigDecimal.ZERO;
+    private String nguonPhiShip = "CO_DINH";
     private BigDecimal tongThanhToan = BigDecimal.ZERO;
     private int tongSoLuong;
+
+    public String getTenVoucher() {
+        if (tenVoucher != null && !tenVoucher.isBlank()) {
+            return tenVoucher;
+        }
+        if (voucherApDung != null) {
+            return voucherApDung.getTenGiamGia();
+        }
+        return null;
+    }
 }

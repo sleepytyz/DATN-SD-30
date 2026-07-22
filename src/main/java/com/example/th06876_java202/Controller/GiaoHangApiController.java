@@ -112,7 +112,7 @@ public class GiaoHangApiController {
         m.put("phiShipGocText", goc.signum() > 0 ? TIEN.format(goc) + "\u20AB" : "");
         m.put("ghiChu", ghiChuNguon(view.getNguonPhiShip())
                 + ("FREESHIP".equals(view.getNguonPhiShip()) && goc.signum() > 0
-                   ? " Cước GHN cho tuyến này là " + TIEN.format(goc) + "\u20AB — cửa hàng tài trợ toàn bộ." : ""));
+                ? " Cước GHN cho tuyến này là " + TIEN.format(goc) + "\u20AB — cửa hàng tài trợ toàn bộ." : ""));
         if ("CO_DINH".equals(view.getNguonPhiShip()) && giaoHangNhanhService.daCauHinh()) {
             m.put("lyDo", giaoHangNhanhService.getLoiCuoi());   // vì sao chưa lấy được cước GHN
         }

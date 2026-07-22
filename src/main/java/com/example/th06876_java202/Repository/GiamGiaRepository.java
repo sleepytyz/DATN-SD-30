@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface GiamGiaRepository extends JpaRepository<GiamGia, String> {
@@ -121,4 +122,8 @@ public interface GiamGiaRepository extends JpaRepository<GiamGia, String> {
             "LOWER(gg.tenGiamGia) LIKE LOWER(CONCAT('%', :keyword, '%'))")
     List<GiamGia> findTop10ByMaGiamGiaContainingOrTenGiamGiaContaining(
             @Param("keyword") String keyword, Pageable pageable);
+
+    Optional<GiamGia> findByMaGiamGia(String maGiamGia);
+
+    Optional<GiamGia> findTopByTenGiamGiaIgnoreCase(String tenChuongTrinh);
 }

@@ -348,6 +348,10 @@ public class ThanhToanController {
         return "thanhtoan/thanh-cong";
     }
 
+    // =====================================================================
+    // KHÁCH XÁC NHẬN ĐÃ CHUYỂN KHOẢN
+    // =====================================================================
+
     @PostMapping("/da-chuyen-khoan/{id}")
     public String daChuyenKhoan(@PathVariable String id,
                                 Authentication authentication,
@@ -362,13 +366,18 @@ public class ThanhToanController {
             donHangOnlineService.khachXacNhanChuyenKhoan(hoaDon, kh);
             redirectAttributes.addFlashAttribute("thongBaoThanhToan",
                     "Đã ghi nhận bạn chuyển khoản — đơn chuyển sang CHỜ XÁC NHẬN. "
-                    + "Cửa hàng sẽ đối soát giao dịch và duyệt đơn trong thời gian sớm nhất.");
+                            + "Cửa hàng sẽ đối soát giao dịch và duyệt đơn trong thời gian sớm nhất.");
         } catch (DatHangException ex) {
             redirectAttributes.addFlashAttribute("canhBaoThanhToan", ex.getMessage());
         }
         return "redirect:/thanh-toan/thanh-cong/" + id;
     }
 
+    // =====================================================================
+    // CỔNG THANH TOÁN VNPAY (SANDBOX)
+    // =====================================================================
+
+    /** Bước 1: chuyển hướng khách sang trang thanh toán VNPay (đơn phải đang "Chờ thanh toán"). */
     @GetMapping("/vnpay/{id}")
     public String vnpay(@PathVariable String id,
                         Authentication authentication,
@@ -383,7 +392,7 @@ public class ThanhToanController {
         if (!vnPayService.daCauHinh()) {
             ra.addFlashAttribute("canhBaoThanhToan",
                     "Cổng VNPay chưa được cấu hình (điền vnpay.tmn-code và vnpay.hash-secret "
-                    + "trong application.properties — đăng ký sandbox miễn phí tại sandbox.vnpayment.vn/devreg).");
+                            + "trong application.properties — đăng ký sandbox miễn phí tại sandbox.vnpayment.vn/devreg).");
             return "redirect:/thanh-toan/thanh-cong/" + id;
         }
         if (!"Chờ thanh toán".equals(hoaDon.getTrangThai())) {
@@ -392,6 +401,7 @@ public class ThanhToanController {
         return "redirect:" + vnPayService.taoUrlThanhToan(hoaDon, request);
     }
 
+    /** Bước 2: VNPay đưa khách quay về đây kèm kết quả + chữ ký — kiểm chữ ký rồi mới xác nhận đơn. */
     @GetMapping("/vnpay-return")
     public String vnpayReturn(HttpServletRequest request, RedirectAttributes ra) {
         java.util.Map<String, String> p = new java.util.HashMap<>();
@@ -413,13 +423,13 @@ public class ThanhToanController {
             String maLoi = p.getOrDefault("vnp_ResponseCode", "?");
             ra.addFlashAttribute("canhBaoThanhToan",
                     "Thanh toán VNPay chưa hoàn tất (mã " + maLoi
-                    + ("24".equals(maLoi) ? " — bạn đã huỷ giao dịch" : "")
-                    + "). Đơn vẫn ở trạng thái Chờ thanh toán — bạn có thể thanh toán lại bên dưới.");
+                            + ("24".equals(maLoi) ? " — bạn đã huỷ giao dịch" : "")
+                            + "). Đơn vẫn ở trạng thái Chờ thanh toán — bạn có thể thanh toán lại bên dưới.");
             return ve;
         }
         if (!"Chờ thanh toán".equals(hoaDon.getTrangThai())) {
             ra.addFlashAttribute("thongBaoThanhToan", "Đơn hàng đã được xác nhận thanh toán trước đó.");
-            return ve;
+            return ve;    // idempotent: webhook IPN có thể đã xử lý xong
         }
         long soTienDon = (hoaDon.getTongTien() != null ? hoaDon.getTongTien().longValue() : 0L) * 100L;
         if (!String.valueOf(soTienDon).equals(p.get("vnp_Amount"))) {
@@ -431,8 +441,11 @@ public class ThanhToanController {
             donHangOnlineService.thanhToanOnlineThanhCong(hoaDon);
             ra.addFlashAttribute("thongBaoThanhToan",
                     "VNPay xác nhận thanh toán THÀNH CÔNG (GD " + p.getOrDefault("vnp_TransactionNo", "-")
-                    + ") — đơn hàng đã chuyển sang ĐÃ XÁC NHẬN và sẽ sớm được giao.");
+                            + ") — đơn hàng đã chuyển sang ĐÃ XÁC NHẬN và sẽ sớm được giao.");
         } catch (DatHangException ex) {
+            // Phân biệt 2 tình huống nhờ đọc lại trạng thái MỚI NHẤT:
+            //  - Request song song (IPN) vừa xác nhận xong -> coi là thành công (idempotent).
+            //  - Hết hàng thật (đơn khác đã lấy hết tồn) -> HUỶ đơn + báo lỗi rõ ràng.
             HoaDon kiemTraLai = hoaDonService.findById(maHoaDon);
             String ttMoi = kiemTraLai != null ? kiemTraLai.getTrangThai() : null;
             if (ttMoi != null && !"Chờ thanh toán".equals(ttMoi) && !"Đã huỷ".equals(ttMoi)) {
@@ -441,13 +454,14 @@ public class ThanhToanController {
                 donHangOnlineService.huyDonHetHangSauThanhToan(kiemTraLai != null ? kiemTraLai : hoaDon);
                 ra.addFlashAttribute("loiThanhToan",
                         "ĐẶT HÀNG KHÔNG THÀNH CÔNG: " + ex.getMessage()
-                        + " Sản phẩm đã được khách khác mua hết trong lúc bạn thanh toán nên đơn đã bị HUỶ. "
-                        + "(Môi trường sandbox không trừ tiền thật; ở môi trường thật, giao dịch VNPay này sẽ được hoàn tiền.)");
+                                + " Sản phẩm đã được khách khác mua hết trong lúc bạn thanh toán nên đơn đã bị HUỶ. "
+                                + "(Môi trường sandbox không trừ tiền thật; ở môi trường thật, giao dịch VNPay này sẽ được hoàn tiền.)");
             }
         }
         return ve;
     }
 
+    /** Bước 3 (webhook IPN — server VNPay gọi thẳng khi có URL công khai, ví dụ chạy qua ngrok). */
     @GetMapping("/vnpay-ipn")
     @ResponseBody
     public java.util.Map<String, String> vnpayIpn(HttpServletRequest request) {

@@ -12,8 +12,10 @@
     window.__fsTroLyInit = true;
 
     var maPhien = null;
-    var idDaHienThi = {};
+    var idDaHienThi = {};   // chống hiện trùng khi vừa POST vừa nhận realtime
     var stompClient = null;
+
+    /* ---------- CSS ---------- */
     var css = document.createElement('style');
     css.textContent = [
         '#fsChatFab{position:fixed;right:22px;bottom:22px;z-index:1400;width:60px;height:60px;border-radius:999px;',

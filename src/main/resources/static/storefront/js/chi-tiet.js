@@ -260,17 +260,11 @@
         toSao(5);
     }
 
-    var maBienTheUuTien = window.FS_BT_CHON && typeof window.FS_BT_CHON === 'object'
-        ? window.FS_BT_CHON.maSanPhamChiTiet
-        : window.FS_BT_CHON;
-
-    console.log('🔍 maBienTheUuTien:', maBienTheUuTien);
-
-    var btUuTien = maBienTheUuTien
-        ? DS.find(function (b) { return b.maSanPhamChiTiet === maBienTheUuTien; })
-        : null;
-
-    console.log('🔍 btUuTien tìm được:', btUuTien);
+    // Khởi tạo: nếu URL mang ?bt= (bấm từ ô Săn sale / thẻ sản phẩm) thì CHỌN ĐÚNG
+    // biến thể đó — giá & % hiển thị khớp 100% với thẻ vừa bấm; ngược lại chọn màu
+    // đầu tiên còn hàng như cũ.
+    var btUuTien = window.FS_BT_CHON
+        ? DS.find(function (b) { return b.maSanPhamChiTiet === window.FS_BT_CHON; }) : null;
     if (btUuTien) {
         mauChon = btUuTien.maMauSac;
         sizeChon = btUuTien.maKichThuoc;
