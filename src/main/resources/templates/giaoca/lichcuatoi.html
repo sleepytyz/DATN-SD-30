@@ -59,11 +59,11 @@
     </style>
 </head>
 <body>
-<div class="layout">
+<div class="wrapper">
     <div sec:authorize="hasRole('STAFF')" th:replace="~{fragments/sidebarstaff :: sidebar-staff}"></div>
     <div sec:authorize="hasRole('ADMIN')" th:replace="~{fragments/sidebaradmin :: sidebar-admin}"></div>
 
-    <div class="main-content">
+    <div class="content-body">
         <div th:replace="~{fragments/header :: header('Lịch của tôi', 'Lịch làm việc')}"></div>
 
         <div class="content-wrapper" style="padding: 24px 28px;">
