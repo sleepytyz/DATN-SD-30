@@ -274,13 +274,8 @@
 <body>
 <div class="wrapper">
 
-    <div sec:authorize="hasRole('ADMIN')">
-        <div th:replace="fragments/sidebaradmin :: sidebar-admin"></div>
-    </div>
-
-    <div sec:authorize="hasRole('STAFF')">
-        <div th:replace="fragments/sidebarstaff :: sidebar-staff"></div>
-    </div>
+    <div sec:authorize="hasRole('STAFF')" th:replace="~{fragments/sidebarstaff :: sidebar-staff}"></div>
+    <div sec:authorize="hasRole('ADMIN')" th:replace="~{fragments/sidebaradmin :: sidebar-admin}"></div>
 
     <div class="content-wrapper">
 

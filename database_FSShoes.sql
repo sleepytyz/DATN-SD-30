@@ -191,7 +191,6 @@ CREATE TABLE SanPhamChiTiet (
     MaKichThuoc      VARCHAR(20)     NOT NULL REFERENCES KichThuoc(MaKichThuoc),
     GiaBan           DECIMAL(18,2)   NOT NULL,
     SoLuongTon       INT             NOT NULL DEFAULT 0,
-    SoLuongDangGiu   INT            NOT NULL CONSTRAINT DF_SPCT_DangGiu DEFAULT 0,   -- đang GIỮ CHỖ bởi đơn online chờ xử lý
     TrangThai        NVARCHAR(50)    NOT NULL DEFAULT N'Hoạt động',
     -- 'Hoạt động' | 'Ngừng kinh doanh'
     DuongDanAnh      NVARCHAR(500)   NULL,

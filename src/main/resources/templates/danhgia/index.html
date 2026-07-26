@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/client-layout :: head(${sp.ten})}"></head>
+<head th:replace="~{fragments/client-layout :: head(${sp.tenSanPham})}"></head>
 <body>
 <header th:replace="~{fragments/client-layout :: header}"></header>
 
@@ -14,12 +14,16 @@
         <i th:if="${sp.danhMucSanPham != null}" class="bi bi-chevron-right"></i>
         <b th:text="${sp.tenSanPham}">Tên sản phẩm</b>
     </nav>
+
+    <!-- Thông báo sau khi gửi đánh giá -->
     <div class="fs-alert fs-alert-success" th:if="${thongBaoDanhGia}">
         <i class="bi bi-check-circle-fill"></i><span th:text="${thongBaoDanhGia}"></span></div>
     <div class="fs-alert fs-alert-error" th:if="${loiDanhGia}">
         <i class="bi bi-x-circle-fill"></i><span th:text="${loiDanhGia}"></span></div>
 
+    <!-- ================= KHỐI CHÍNH ================= -->
     <div class="fs-detail">
+        <!-- Gallery -->
         <div>
             <div class="fs-gallery-main">
                 <img id="fsMainImg" th:src="${card.anh}" th:alt="${sp.tenSanPham}"
@@ -27,6 +31,8 @@
             </div>
             <div class="fs-gallery-thumbs" id="fsThumbs"></div>
         </div>
+
+        <!-- Thông tin -->
         <div>
             <div class="fs-detail-brand" th:text="${card.tenThuongHieu}">NIKE</div>
             <h1 th:text="${sp.tenSanPham}">Tên sản phẩm</h1>

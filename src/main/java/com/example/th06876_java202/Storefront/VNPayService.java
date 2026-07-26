@@ -15,7 +15,19 @@ import java.util.Map;
 import java.util.TimeZone;
 import java.util.TreeMap;
 
-
+/**
+ * CỔNG THANH TOÁN VNPAY — MÔI TRƯỜNG SANDBOX (thử nghiệm, không dùng tiền thật).
+ *
+ * Luồng chuẩn cổng thanh toán:
+ *   1. Website tạo URL thanh toán CÓ CHỮ KÝ (HMAC-SHA512) → chuyển hướng khách sang VNPay.
+ *   2. Khách thanh toán bằng thẻ test → VNPay chuyển khách về vnp_ReturnUrl kèm kết quả + chữ ký.
+ *   3. (Song song) VNPay gọi webhook IPN của website để xác nhận server-to-server.
+ *   4. Website KIỂM TRA CHỮ KÝ + số tiền rồi mới xác nhận đơn — không tin dữ liệu trần.
+ *
+ * Đăng ký tài khoản sandbox miễn phí tại https://sandbox.vnpayment.vn/devreg
+ * rồi điền vnpay.tmn-code và vnpay.hash-secret trong application.properties.
+ * Thẻ test: Ngân hàng NCB — 9704198526191432198 — NGUYEN VAN A — 07/15 — OTP 123456.
+ */
 @Service
 public class VNPayService {
 
@@ -28,11 +40,13 @@ public class VNPayService {
     @Value("${vnpay.pay-url:https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}")
     private String payUrl;
 
+    /** Đã điền TmnCode + HashSecret thật chưa (chưa thì ẩn lựa chọn VNPay ở trang thanh toán). */
     public boolean daCauHinh() {
         return tmnCode != null && !tmnCode.isBlank() && !tmnCode.startsWith("DIEN_")
                 && hashSecret != null && !hashSecret.isBlank() && !hashSecret.startsWith("DIEN_");
     }
 
+    /** Tạo URL chuyển hướng sang VNPay cho một đơn hàng đang "Chờ thanh toán". */
     public String taoUrlThanhToan(HoaDon hoaDon, HttpServletRequest request) {
         long soTien = (hoaDon.getTongTien() != null ? hoaDon.getTongTien().longValue() : 0L) * 100L;
 
@@ -40,6 +54,7 @@ public class VNPayService {
         SimpleDateFormat fmt = new SimpleDateFormat("yyyyMMddHHmmss");
         fmt.setTimeZone(TimeZone.getTimeZone("Etc/GMT-7"));
         String taoLuc = fmt.format(lich.getTime());
+        // Mỗi lượt bấm thanh toán = 1 mã giao dịch riêng (VNPay không cho trùng TxnRef trong ngày)
         String txnRef = hoaDon.getMaHoaDon() + "-" + new SimpleDateFormat("HHmmssSSS").format(lich.getTime());
         lich.add(Calendar.MINUTE, 15);
         String hetHan = fmt.format(lich.getTime());
@@ -63,6 +78,7 @@ public class VNPayService {
         return payUrl + "?" + duLieu + "&vnp_SecureHash=" + hmacSHA512(hashSecret, duLieu);
     }
 
+    /** Kiểm tra chữ ký của dữ liệu VNPay gửi về (return / IPN). */
     public boolean chuKyHopLe(Map<String, String> params) {
         String chuKy = params.get("vnp_SecureHash");
         if (chuKy == null || chuKy.isBlank()) return false;
@@ -73,12 +89,16 @@ public class VNPayService {
         return tinhLai.equalsIgnoreCase(chuKy);
     }
 
+    /** Mã đơn hàng từ vnp_TxnRef (định dạng MAHOADON-hhmmssSSS). */
     public String maDonTuTxnRef(String txnRef) {
         if (txnRef == null || txnRef.isBlank()) return null;
         int i = txnRef.indexOf('-');
         return i > 0 ? txnRef.substring(0, i) : txnRef;
     }
 
+    /* ================= tiện ích ================= */
+
+    /** Ghép query đã URL-encode, khoá xếp alphabet — đúng chuẩn ký của VNPay 2.1.0. */
     private String ghepQuery(Map<String, String> p) {
         StringBuilder sb = new StringBuilder();
         for (Map.Entry<String, String> e : p.entrySet()) {
@@ -104,6 +124,7 @@ public class VNPayService {
         }
     }
 
+    /** Địa chỉ gốc của website (hỗ trợ chạy sau ngrok/proxy nhờ X-Forwarded-*). */
     private String baseUrl(HttpServletRequest req) {
         String scheme = req.getHeader("X-Forwarded-Proto");
         if (scheme == null || scheme.isBlank()) scheme = req.getScheme();

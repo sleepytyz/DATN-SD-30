@@ -28,6 +28,11 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
 
+/**
+ * Thanh toán / đặt hàng online (yêu cầu đăng nhập tài khoản khách hàng).
+ * Hỗ trợ sổ địa chỉ, địa chỉ mới, COD hoặc Chuyển khoản (hiện mã VietQR tự động
+ * theo cấu hình vietqr.* trong application.properties).
+ */
 @Controller
 @RequestMapping("/thanh-toan")
 @RequiredArgsConstructor
@@ -36,6 +41,8 @@ public class ThanhToanController {
     private final GioHang gioHang;
     private final VNPayService vnPayService;
     private final GiaoHangNhanhService giaoHangNhanhService;
+
+    /* ===== MUA NGAY: giữ riêng trong phiên, KHÔNG đụng tới giỏ hàng của khách ===== */
     public static final String MN_SPCT = "MUA_NGAY_SPCT";
     public static final String MN_SL = "MUA_NGAY_SL";
     public static final String MN_VOUCHER = "MUA_NGAY_VOUCHER";
@@ -60,6 +67,10 @@ public class ThanhToanController {
         return khachHangService.findByTenDangNhap(authentication.getName());
     }
 
+    /**
+     * Giỏ dùng cho trang thanh toán: nếu khách bấm "Mua ngay" thì dựng một giỏ TẠM
+     * chỉ chứa đúng sản phẩm đó (giỏ hàng thật giữ nguyên, không bị thêm/xoá gì).
+     */
     private GioHang gioHangDangThanhToan(HttpSession session) {
         Object ma = session.getAttribute(MN_SPCT);
         if (ma == null) return gioHang;
@@ -81,6 +92,7 @@ public class ThanhToanController {
         session.removeAttribute(MN_VOUCHER);
     }
 
+    /** Bấm "Mua ngay" ở trang chi tiết: đi thẳng tới thanh toán, KHÔNG thêm vào giỏ. */
     @PostMapping("/mua-ngay")
     public String muaNgay(@RequestParam String maSanPhamChiTiet,
                           @RequestParam(defaultValue = "1") int soLuong,
@@ -88,7 +100,7 @@ public class ThanhToanController {
                           RedirectAttributes ra) {
         GioHang thu = new GioHang();
         String loi = gioHangService.themVaoGio(thu, maSanPhamChiTiet, Math.max(1, soLuong));
-        if (loi != null && thu.isEmpty()) {
+        if (loi != null && thu.isEmpty()) {          // không thêm được (hết hàng / ngừng bán...)
             ra.addFlashAttribute("thongBaoGioHang", loi);
             return "redirect:/cua-hang/san-pham";
         }
@@ -98,12 +110,14 @@ public class ThanhToanController {
         return "redirect:/thanh-toan";
     }
 
+    /** Thoát chế độ "Mua ngay" để quay về thanh toán cả giỏ hàng. */
     @GetMapping("/huy-mua-ngay")
     public String huyMuaNgay(HttpSession session) {
         xoaMuaNgay(session);
         return "redirect:/gio-hang";
     }
 
+    /** Áp dụng voucher NGAY TẠI trang thanh toán (dùng chung cho giỏ thường và mua ngay). */
     @PostMapping("/ap-dung-voucher")
     public String apDungVoucher(@RequestParam String maVoucher,
                                 Authentication authentication,
@@ -122,6 +136,7 @@ public class ThanhToanController {
         return "redirect:/thanh-toan";
     }
 
+    /** Bỏ voucher đang áp dụng. */
     @PostMapping("/bo-voucher")
     public String boVoucher(HttpSession session, RedirectAttributes ra) {
         if (dangMuaNgay(session)) {
@@ -133,20 +148,26 @@ public class ThanhToanController {
         return "redirect:/thanh-toan";
     }
 
+    // =====================================================================
+    // TRANG THANH TOÁN
+    // =====================================================================
 
     @GetMapping
     public String trangThanhToan(Model model, Authentication authentication,
                                  HttpSession session,
                                  @RequestParam(value = "tuGio", required = false) String tuGio,
                                  RedirectAttributes redirectAttributes) {
-        if (tuGio != null) xoaMuaNgay(session);
+        if (tuGio != null) xoaMuaNgay(session);       // bấm thanh toán từ giỏ -> thoát chế độ mua ngay
         KhachHang kh = khachHangHienTai(authentication);
         if (kh == null) {
             redirectAttributes.addFlashAttribute("thongBaoGioHang", "Không tìm thấy hồ sơ khách hàng cho tài khoản này.");
             return "redirect:/gio-hang";
         }
 
+        // Cước ban đầu tính luôn theo địa chỉ mặc định (nếu địa chỉ đó đã có mã GHN)
         List<DiaChi> soDiaChi = diaChiService.findByKhachHang(kh.getMaKH());
+        // Địa chỉ lưu TRƯỚC khi tích hợp GHN chỉ có chữ (Hà Nội / Cầu Giấy / Dịch Vọng)
+        // nên không tính được cước -> tự dò mã địa giới từ tên rồi lưu lại, lần sau dùng ngay.
         if (giaoHangNhanhService.daCauHinh()) {
             for (DiaChi d : soDiaChi) {
                 if (d.getMaQuanHuyenGHN() != null && d.getMaPhuongXaGHN() != null) continue;
@@ -194,6 +215,9 @@ public class ThanhToanController {
         return "thanhtoan/index";
     }
 
+    // =====================================================================
+    // ĐẶT HÀNG
+    // =====================================================================
 
     @PostMapping("/dat-hang")
     public String datHang(@RequestParam String chonDiaChi,
@@ -287,6 +311,9 @@ public class ThanhToanController {
         }
     }
 
+    // =====================================================================
+    // ĐẶT HÀNG THÀNH CÔNG (+ mã VietQR nếu chuyển khoản)
+    // =====================================================================
 
     @GetMapping("/thanh-cong/{id}")
     public String thanhCong(@PathVariable String id, Model model, Authentication authentication) {
