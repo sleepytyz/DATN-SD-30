@@ -85,7 +85,7 @@ public class HoTroChatService {
         HoTroTinNhan nvGanNhat = repo.findTopByMaPhienAndNguoiGuiOrderByMaTinNhanDesc(maPhien, "NHANVIEN");
         if (nvGanNhat != null && nvGanNhat.getThoiGian() != null
                 && Duration.between(nvGanNhat.getThoiGian(), LocalDateTime.now())
-                           .compareTo(NHAN_VIEN_DANG_TRUC) < 0) {
+                .compareTo(NHAN_VIEN_DANG_TRUC) < 0) {
             return ketQua;
         }
 

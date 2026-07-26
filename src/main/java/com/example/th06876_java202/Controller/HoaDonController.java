@@ -18,11 +18,13 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.io.ByteArrayInputStream;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -44,7 +46,7 @@ public class HoaDonController {
 
     @GetMapping("/index")
     public String index(
-            @PageableDefault(size = 5, sort = "maHoaDon", direction = Sort.Direction.DESC) Pageable pageable,
+            @PageableDefault(size = 5, sort = "ngayTao", direction = Sort.Direction.DESC) Pageable pageable,
             @RequestParam(required = false) String mahd,
             @RequestParam(required = false) String tt,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate ngay,
@@ -54,10 +56,8 @@ public class HoaDonController {
 
         model.addAttribute("activeMenu", "hoadon");
 
-        // Danh sách trạng thái cho trang HÓA ĐƠN (khác với Đơn hàng)
         List<String> allowedStatuses = Arrays.asList("Đã thanh toán", "Đã giao", "Đã trả hàng", "Đã huỷ");
 
-        // Xử lý lọc nhanh
         if (filterType != null && !filterType.isEmpty()) {
             LocalDate today = LocalDate.now();
             switch (filterType) {
@@ -88,27 +88,20 @@ public class HoaDonController {
         }
 
         Page<HoaDon> page = null;
-
-        // Xử lý lọc theo trạng thái
         if (tt != null && !tt.trim().isEmpty()) {
-            // Nếu trạng thái được chọn nằm trong danh sách cho phép
             if (allowedStatuses.contains(tt)) {
                 page = service.findByTrangThai(tt, pageable);
             } else {
-                // Nếu chọn trạng thái không được phép, vẫn hiển thị các trạng thái cho phép
                 page = service.findByTrangThaiIn(allowedStatuses, pageable);
             }
         } else if (ngay != null || ngay2 != null) {
-            // Lọc theo ngày và chỉ lấy các trạng thái cho phép
             LocalDateTime startDateTime = ngay != null ? ngay.atStartOfDay() : null;
             LocalDateTime endDateTime = ngay2 != null ? ngay2.atTime(23, 59, 59) : null;
             page = service.searchByNgayTaodhAndStatus(startDateTime, endDateTime, allowedStatuses, pageable);
         } else {
-            // Mặc định: chỉ lấy các trạng thái cho phép (Đã thanh toán, Đã giao, Đã trả hàng, Đã huỷ)
             page = service.findByTrangThaiIn(allowedStatuses, pageable);
         }
 
-        // Nếu page vẫn null (trường hợp lỗi), lấy danh sách mặc định
         if (page == null) {
             page = service.findByTrangThaiIn(allowedStatuses, pageable);
         }
@@ -121,30 +114,56 @@ public class HoaDonController {
         model.addAttribute("ngay", ngay);
         model.addAttribute("ngay2", ngay2);
 
-        // Thống kê số lượng theo từng trạng thái (chỉ trong danh sách cho phép)
+        // Thống kê số lượng theo từng trạng thái
         model.addAttribute("totalDaThanhToan", service.countByTrangThai("Đã thanh toán"));
         model.addAttribute("totalDaGiao", service.countByTrangThai("Đã giao"));
         model.addAttribute("totalDaTraHang", service.countByTrangThai("Đã trả hàng"));
         model.addAttribute("totalDaHuy", service.countByTrangThai("Đã huỷ"));
 
-        // Lấy chi tiết hóa đơn nếu có mahd
-        HoaDon hd = null;
+        // ⭐ QUAN TRỌNG: Khởi tạo hd = null để tránh lỗi khi không có mahd
+        model.addAttribute("hd", null);
+        model.addAttribute("listsp", new ArrayList<>());
+        model.addAttribute("hoaDon", new HoaDon());
+
+        // Nếu có mahd thì lấy chi tiết
         if (mahd != null && !mahd.trim().isEmpty()) {
-            hd = service.findById(mahd);
+            HoaDon hd = service.findById(mahd);
             if (hd != null && allowedStatuses.contains(hd.getTrangThai())) {
+                model.addAttribute("hd", hd);
                 model.addAttribute("listsp", hoaDonChiTietService.findById(mahd));
-            } else {
-                model.addAttribute("listsp", List.of());
-                hd = null; // Không hiển thị nếu không thuộc trạng thái cho phép
             }
-        } else {
-            model.addAttribute("listsp", List.of());
+        }
+
+        return "hoadon/index";
+    }
+
+    // =============================================
+    // CHI TIẾT HÓA ĐƠN - TRANG RIÊNG
+    // =============================================
+    @GetMapping("/detail")
+    public String detail(@RequestParam("mahd") String maHoaDon, Model model, RedirectAttributes redirectAttributes) {
+        model.addAttribute("activeMenu", "hoadon");
+
+        HoaDon hd = service.findById(maHoaDon);
+        if (hd == null) {
+            redirectAttributes.addFlashAttribute("errorMess", "Không tìm thấy hóa đơn!");
+            return "redirect:/hoa-don/index";
+        }
+
+        // Kiểm tra trạng thái hợp lệ cho hóa đơn
+        List<String> allowedStatuses = Arrays.asList("Đã thanh toán", "Đã giao", "Đã trả hàng", "Đã huỷ");
+        if (!allowedStatuses.contains(hd.getTrangThai())) {
+            redirectAttributes.addFlashAttribute("errorMess", "Hóa đơn chưa hoàn tất, vui lòng kiểm tra lại!");
+            return "redirect:/hoa-don/index";
         }
 
         model.addAttribute("hd", hd);
-        model.addAttribute("hoaDon", new HoaDon());
 
-        return "hoadon/index";
+        // Lấy danh sách sản phẩm
+        List<HoaDonChiTiet> chiTietList = hoaDonChiTietService.findById(maHoaDon);
+        model.addAttribute("listsp", chiTietList != null ? chiTietList : new ArrayList<>());
+
+        return "hoadon/detail";
     }
 
     @GetMapping("/export-excel")
@@ -163,10 +182,8 @@ public class HoaDonController {
             System.out.println("ngay2: [" + ngay2 + "]");
             System.out.println("filterType: [" + filterType + "]");
 
-            // Danh sách trạng thái cho trang HÓA ĐƠN
             List<String> allowedStatuses = Arrays.asList("Đã thanh toán", "Đã giao", "Đã trả hàng", "Đã huỷ");
 
-            // Xử lý lọc nhanh
             if (filterType != null && !filterType.isEmpty()) {
                 LocalDate today = LocalDate.now();
                 switch (filterType) {
@@ -198,7 +215,6 @@ public class HoaDonController {
             List<HoaDon> hoaDonList;
 
             if (mahd != null && !mahd.trim().isEmpty()) {
-                // Xuất chi tiết 1 hóa đơn
                 List<HoaDonChiTiet> chiTietList = hoaDonChiTietService.findById(mahd);
                 if (chiTietList != null && !chiTietList.isEmpty()) {
                     ByteArrayInputStream in = excelExportService.exportChiTietHoaDonToExcel(chiTietList);
@@ -225,7 +241,6 @@ public class HoaDonController {
                     return ResponseEntity.badRequest().build();
                 }
             } else {
-                // Lọc theo điều kiện
                 if (tt != null && !tt.trim().isEmpty() && allowedStatuses.contains(tt)) {
                     hoaDonList = service.findAllByTrangThai(tt);
                 } else if (ngay != null || ngay2 != null) {
@@ -271,22 +286,20 @@ public class HoaDonController {
             return ResponseEntity.badRequest().build();
         }
     }
-    // ===== CÁC HÀM CHUYỂN TRẠNG THÁI =====
-    @GetMapping("/suatt")
-    public String suatt(@RequestParam(required = false) String mahd) {
-        service.suatt(mahd);
-        return "redirect:/hoa-don/index";
-    }
 
-    @GetMapping("/suattdg")
-    public String suattdg(@RequestParam(required = false) String mahd) {
-        service.suattdg(mahd);
-        return "redirect:/hoa-don/index";
-    }
+    // =============================================
+    // IN HÓA ĐƠN
+    // =============================================
+    @GetMapping("/inhoadon")
+    public String inHoaDon(@RequestParam("mahd") String maHoaDon, Model model) {
+        HoaDon hd = service.findById(maHoaDon);
+        if (hd == null) {
+            return "redirect:/hoa-don/index";
+        }
 
-    @GetMapping("/suattdgg")
-    public String suattdgg(@RequestParam(required = false) String mahd) {
-        service.suattdgg(mahd);
-        return "redirect:/hoa-don/index";
+        model.addAttribute("hd", hd);
+        model.addAttribute("listsp", hoaDonChiTietService.findById(maHoaDon));
+
+        return "hoadon/inhoadon";
     }
 }

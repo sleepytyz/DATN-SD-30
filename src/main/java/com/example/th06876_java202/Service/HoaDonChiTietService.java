@@ -55,25 +55,24 @@ public class HoaDonChiTietService {
         return hoaDonChiTietRepository.findByMaHoaDon(hoaDon);
     }
 
+    public List<HoaDonChiTiet> findAllByMaHoaDonAndMaSanPhamChiTiet(String mahd, String mactsp) {
+        return hoaDonChiTietRepository.findAllByMaHoaDonAndMaSanPhamChiTiet(mahd, mactsp);
+    }
+
     @Transactional
     public void capNhatGiaSanPham(String maHoaDon, String maSPCT) {
         HoaDonChiTiet hdct = hoaDonChiTietRepository.findByMaHoaDonAndMaSanPhamChiTiet(maHoaDon, maSPCT);
-
-        // Cách 2: Nếu method trên chưa có, dùng cách này
-        // HoaDonChiTiet hdct = hoaDonChiTietRepository.findByMaHoaDonAndMaSanPhamChiTiet(maHoaDon, maSPCT);
 
         if (hdct == null) {
             throw new RuntimeException("Không tìm thấy sản phẩm trong hóa đơn!");
         }
 
-        // Tìm sản phẩm chi tiết để lấy giá mới
-        SanPhamChiTiet sp = sanPhamChiTietRepository.findById(maSPCT)  // ← DÙNG SANPHAM REPO
+        SanPhamChiTiet sp = sanPhamChiTietRepository.findById(maSPCT)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy sản phẩm trong database!"));
 
-        // Cập nhật giá mới
-        BigDecimal giaMoi = sp.getGiaBan();  // Hoặc sp.getGiaSauGiam() nếu có giảm giá
+        BigDecimal giaMoi = sp.getGiaBan();
         int soLuong = hdct.getSoLuong();
-        BigDecimal thanhTienMoi = giaMoi.multiply(BigDecimal.valueOf(soLuong));  // ← SỬA ĐÚNG
+        BigDecimal thanhTienMoi = giaMoi.multiply(BigDecimal.valueOf(soLuong));
 
         hdct.setDonGia(giaMoi);
         hdct.setThanhTien(thanhTienMoi);
@@ -93,11 +92,5 @@ public class HoaDonChiTietService {
         }
     }
 
-    /**
-     * Lấy danh sách sản phẩm trong hóa đơn với giá mới nhất
-     */
-    public List<Object[]> getCartItemsWithLatestPrice(String maHoaDon) {
-        return hoaDonChiTietRepository.findCartItemsWithLatestPrice(maHoaDon);
-    }
 
 }

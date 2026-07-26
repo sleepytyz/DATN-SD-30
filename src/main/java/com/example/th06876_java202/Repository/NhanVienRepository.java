@@ -44,7 +44,6 @@ public interface NhanVienRepository extends JpaRepository<NhanVien, String> {
     boolean existsByEmail(String email);
     boolean existsBySoDienThoai(String soDienThoai);
 
-    // Dùng cho UPDATE - loại trừ chính nó
     @Query("SELECT COUNT(nv) > 0 FROM NhanVien nv WHERE nv.email = :email AND nv.maNhanVien != :maNhanVien")
     boolean existsByEmailAndNotMaNhanVien(@Param("email") String email, @Param("maNhanVien") String maNhanVien);
 
@@ -61,4 +60,12 @@ public interface NhanVienRepository extends JpaRepository<NhanVien, String> {
     List<NhanVien> findAllByFilter(@Param("keyword") String keyword,
                                    @Param("role") String role,
                                    @Param("status") String status);
+
+    @Query("SELECT n FROM NhanVien n WHERE " +
+            "LOWER(n.hoTen) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+            "LOWER(n.maNhanVien) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+            "LOWER(n.soDienThoai) LIKE LOWER(CONCAT('%', :keyword, '%'))")
+    List<NhanVien> findTop10ByHoTenContainingOrMaNhanVienContaining(
+            @Param("keyword") String keyword
+    );
 }

@@ -309,9 +309,9 @@
     // Trang cần dùng: nạp SockJS + STOMP (CDN) rồi gọi fsKetNoiDonHang('HD...')
     // Quy ước DOM: #fsTTChip (chip trạng thái), #fsTimeline .fs-step[data-buoc=1..4], #fsHuyNote
     // =====================================================================
-    var TT_BUOC = { 'Chờ xác nhận': 1, 'Đã xác nhận': 2, 'Đang giao': 3, 'Đã giao': 4 };
+    var TT_BUOC = { 'Chờ thanh toán': 1, 'Chờ xác nhận': 1, 'Đã xác nhận': 2, 'Đang giao': 3, 'Đã giao': 4 };
     var TT_CLASS = {
-        'Chờ xác nhận': 'fs-tt-cho', 'Đã xác nhận': 'fs-tt-xacnhan',
+        'Chờ thanh toán': 'fs-tt-cho', 'Chờ xác nhận': 'fs-tt-cho', 'Đã xác nhận': 'fs-tt-xacnhan',
         'Đang giao': 'fs-tt-giao', 'Đã giao': 'fs-tt-xong', 'Đã huỷ': 'fs-tt-huy'
     };
 
@@ -336,7 +336,7 @@
         var huy = document.getElementById('fsHuyNote');
         if (huy) huy.style.display = (tt === 'Đã huỷ') ? '' : 'none';
         var nutHuy = document.getElementById('fsNutHuyDon');
-        if (nutHuy) nutHuy.style.display = (tt === 'Chờ xác nhận') ? '' : 'none';
+        if (nutHuy) nutHuy.style.display = (tt === 'Chờ xác nhận' || tt === 'Chờ thanh toán') ? '' : 'none';
     }
     window.fsVeTrangThai = fsVeTrangThai;
 
@@ -391,4 +391,29 @@
             document.querySelectorAll('.fs-nav-drop.open').forEach(function (d) { d.classList.remove('open'); });
         }
     });
+})();
+
+
+/* ===== Highlight ô nav của TRANG ĐANG MỞ ===== */
+(function fsNavActive() {
+    var nav = document.querySelector('.fs-nav');
+    if (!nav) return;
+    var duongDan = location.pathname;
+    var truyVan = location.search || '';
+    var links = nav.querySelectorAll('.fs-nav-inner > a, .fs-nav-drop > a');
+    var tot = null, diemTot = -1;
+    links.forEach(function (a) {
+        var href = a.getAttribute('href') || '';
+        if (!href || href.charAt(0) === '#') return;
+        var phan = href.split('?');
+        var path = phan[0], query = phan[1] || '';
+        var khopPath = (path === '/') ? (duongDan === '/')
+            : (duongDan === path || duongDan.indexOf(path + '/') === 0 || duongDan.indexOf(path) === 0);
+        if (!khopPath) return;
+        // Ưu tiên link khớp cả tham số (vd Bán chạy ?sapXep=ban-chay), sau đó tới path dài nhất
+        var diem = path.length + (query && truyVan.indexOf(query) >= 0 ? 1000 : 0);
+        if (query && truyVan.indexOf(query) < 0 && path !== '/') diem -= 1; // link có query không khớp thì lép vế
+        if (diem > diemTot) { diemTot = diem; tot = a; }
+    });
+    if (tot) tot.classList.add('active');
 })();

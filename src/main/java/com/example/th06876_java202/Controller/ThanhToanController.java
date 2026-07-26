@@ -14,6 +14,10 @@ import com.example.th06876_java202.Storefront.DonHangOnlineService;
 import com.example.th06876_java202.Storefront.GioHang;
 import com.example.th06876_java202.Storefront.GioHangService;
 import com.example.th06876_java202.Storefront.GioHangView;
+import com.example.th06876_java202.Storefront.GiaoHangNhanhService;
+import jakarta.servlet.http.HttpSession;
+import com.example.th06876_java202.Storefront.VNPayService;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
@@ -24,17 +28,17 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
 
-/**
- * Thanh toán / đặt hàng online (yêu cầu đăng nhập tài khoản khách hàng).
- * Hỗ trợ sổ địa chỉ, địa chỉ mới, COD hoặc Chuyển khoản (hiện mã VietQR tự động
- * theo cấu hình vietqr.* trong application.properties).
- */
 @Controller
 @RequestMapping("/thanh-toan")
 @RequiredArgsConstructor
 public class ThanhToanController {
 
     private final GioHang gioHang;
+    private final VNPayService vnPayService;
+    private final GiaoHangNhanhService giaoHangNhanhService;
+    public static final String MN_SPCT = "MUA_NGAY_SPCT";
+    public static final String MN_SL = "MUA_NGAY_SL";
+    public static final String MN_VOUCHER = "MUA_NGAY_VOUCHER";
     private final GioHangService gioHangService;
     private final KhachHangService khachHangService;
     private final DiaChiService diaChiService;
@@ -56,26 +60,125 @@ public class ThanhToanController {
         return khachHangService.findByTenDangNhap(authentication.getName());
     }
 
-    // =====================================================================
-    // TRANG THANH TOÁN
-    // =====================================================================
+    private GioHang gioHangDangThanhToan(HttpSession session) {
+        Object ma = session.getAttribute(MN_SPCT);
+        if (ma == null) return gioHang;
+        GioHang tam = new GioHang();
+        Object sl = session.getAttribute(MN_SL);
+        tam.themSanPham((String) ma, sl instanceof Integer ? (Integer) sl : 1);
+        Object v = session.getAttribute(MN_VOUCHER);
+        if (v != null) tam.setMaGiamGiaApDung((String) v);
+        return tam;
+    }
+
+    private boolean dangMuaNgay(HttpSession session) {
+        return session.getAttribute(MN_SPCT) != null;
+    }
+
+    private void xoaMuaNgay(HttpSession session) {
+        session.removeAttribute(MN_SPCT);
+        session.removeAttribute(MN_SL);
+        session.removeAttribute(MN_VOUCHER);
+    }
+
+    @PostMapping("/mua-ngay")
+    public String muaNgay(@RequestParam String maSanPhamChiTiet,
+                          @RequestParam(defaultValue = "1") int soLuong,
+                          HttpSession session,
+                          RedirectAttributes ra) {
+        GioHang thu = new GioHang();
+        String loi = gioHangService.themVaoGio(thu, maSanPhamChiTiet, Math.max(1, soLuong));
+        if (loi != null && thu.isEmpty()) {
+            ra.addFlashAttribute("thongBaoGioHang", loi);
+            return "redirect:/cua-hang/san-pham";
+        }
+        session.setAttribute(MN_SPCT, maSanPhamChiTiet);
+        session.setAttribute(MN_SL, Math.max(1, soLuong));
+        session.removeAttribute(MN_VOUCHER);
+        return "redirect:/thanh-toan";
+    }
+
+    @GetMapping("/huy-mua-ngay")
+    public String huyMuaNgay(HttpSession session) {
+        xoaMuaNgay(session);
+        return "redirect:/gio-hang";
+    }
+
+    @PostMapping("/ap-dung-voucher")
+    public String apDungVoucher(@RequestParam String maVoucher,
+                                Authentication authentication,
+                                HttpSession session,
+                                RedirectAttributes ra) {
+        KhachHang kh = khachHangHienTai(authentication);
+        String maKH = kh != null ? kh.getMaKH() : null;
+        GioHang gio = gioHangDangThanhToan(session);
+        String loi = gioHangService.apDungVoucher(gio, maKH, maVoucher);
+        if (loi != null) {
+            ra.addFlashAttribute("loiVoucher", loi);
+        } else {
+            if (dangMuaNgay(session)) session.setAttribute(MN_VOUCHER, gio.getMaGiamGiaApDung());
+            ra.addFlashAttribute("thongBaoVoucher", "Đã áp dụng mã giảm giá \"" + maVoucher + "\".");
+        }
+        return "redirect:/thanh-toan";
+    }
+
+    @PostMapping("/bo-voucher")
+    public String boVoucher(HttpSession session, RedirectAttributes ra) {
+        if (dangMuaNgay(session)) {
+            session.removeAttribute(MN_VOUCHER);
+        } else {
+            gioHang.setMaGiamGiaApDung(null);
+        }
+        ra.addFlashAttribute("thongBaoVoucher", "Đã bỏ mã giảm giá.");
+        return "redirect:/thanh-toan";
+    }
+
 
     @GetMapping
-    public String trangThanhToan(Model model, Authentication authentication, RedirectAttributes redirectAttributes) {
+    public String trangThanhToan(Model model, Authentication authentication,
+                                 HttpSession session,
+                                 @RequestParam(value = "tuGio", required = false) String tuGio,
+                                 RedirectAttributes redirectAttributes) {
+        if (tuGio != null) xoaMuaNgay(session);
         KhachHang kh = khachHangHienTai(authentication);
         if (kh == null) {
             redirectAttributes.addFlashAttribute("thongBaoGioHang", "Không tìm thấy hồ sơ khách hàng cho tài khoản này.");
             return "redirect:/gio-hang";
         }
 
-        GioHangView view = gioHangService.xemGioHang(gioHang, kh.getMaKH());
+        List<DiaChi> soDiaChi = diaChiService.findByKhachHang(kh.getMaKH());
+        if (giaoHangNhanhService.daCauHinh()) {
+            for (DiaChi d : soDiaChi) {
+                if (d.getMaQuanHuyenGHN() != null && d.getMaPhuongXaGHN() != null) continue;
+                try {
+                    java.util.Map<String, Object> ma = giaoHangNhanhService.doDiaChi(
+                            d.getTinhThanh(), d.getQuanHuyen(), d.getPhuongXa());
+                    Object huyen = ma.get("districtId");
+                    Object xa = ma.get("wardCode");
+                    if (huyen != null && xa != null) {
+                        d.setMaQuanHuyenGHN(Integer.parseInt(String.valueOf(huyen)));
+                        d.setMaPhuongXaGHN(String.valueOf(xa));
+                        diaChiService.save(d);
+                    }
+                } catch (Exception ignored) { }
+            }
+        }
+        DiaChi macDinh = soDiaChi.stream()
+                .filter(d -> Boolean.TRUE.equals(d.getDiaChiMacDinh()))
+                .findFirst()
+                .orElse(soDiaChi.isEmpty() ? null : soDiaChi.get(0));
+        GioHang gioDung = gioHangDangThanhToan(session);
+        GioHangView view = gioHangService.xemGioHang(gioDung, kh.getMaKH(),
+                macDinh != null ? macDinh.getMaQuanHuyenGHN() : null,
+                macDinh != null ? macDinh.getMaPhuongXaGHN() : null);
         if (view.getDongHang().isEmpty() || view.getTongTienHang().signum() <= 0) {
+            xoaMuaNgay(session);
             redirectAttributes.addFlashAttribute("thongBaoGioHang",
                     "Giỏ hàng của bạn đang trống, vui lòng chọn sản phẩm trước khi thanh toán.");
             return "redirect:/gio-hang";
         }
 
-        List<DiaChi> diaChis = diaChiService.findByKhachHang(kh.getMaKH());
+        List<DiaChi> diaChis = soDiaChi;
         List<GiamGia> voucherKhaDung = List.of();
         try {
             voucherKhaDung = giamGiaService.getVoucherKhaDungChoKhachHang(kh.getMaKH());
@@ -85,12 +188,12 @@ public class ThanhToanController {
         model.addAttribute("diaChis", diaChis);
         model.addAttribute("khachHang", kh);
         model.addAttribute("voucherKhaDung", voucherKhaDung);
+        model.addAttribute("vnpayBat", vnPayService.daCauHinh());
+        model.addAttribute("ghnBat", giaoHangNhanhService.daCauHinh());
+        model.addAttribute("muaNgay", dangMuaNgay(session));
         return "thanhtoan/index";
     }
 
-    // =====================================================================
-    // ĐẶT HÀNG
-    // =====================================================================
 
     @PostMapping("/dat-hang")
     public String datHang(@RequestParam String chonDiaChi,
@@ -99,12 +202,15 @@ public class ThanhToanController {
                           @RequestParam(required = false) String tinhThanh,
                           @RequestParam(required = false) String quanHuyen,
                           @RequestParam(required = false) String phuongXa,
+                          @RequestParam(required = false) Integer maQuanHuyenGHN,
+                          @RequestParam(required = false) String maPhuongXaGHN,
                           @RequestParam(required = false) String diaChiCuThe,
                           @RequestParam(defaultValue = "false") boolean luuDiaChi,
                           @RequestParam(defaultValue = "false") boolean datMacDinh,
                           @RequestParam String phuongThucThanhToan,
                           @RequestParam(required = false) String ghiChu,
                           Authentication authentication,
+                          HttpSession session,
                           RedirectAttributes redirectAttributes) {
 
         KhachHang kh = khachHangHienTai(authentication);
@@ -134,6 +240,9 @@ public class ThanhToanController {
                 diaChiMoi.setQuanHuyen(quanHuyen.trim());
                 diaChiMoi.setPhuongXa(phuongXa.trim());
                 diaChiMoi.setDiaChiCuThe(diaChiCuThe.trim());
+                diaChiMoi.setMaQuanHuyenGHN(maQuanHuyenGHN);
+                diaChiMoi.setMaPhuongXaGHN(maPhuongXaGHN != null && !maPhuongXaGHN.isBlank()
+                        ? maPhuongXaGHN.trim() : null);
 
                 boolean chuaCoDiaChiNao = diaChiService.findByKhachHang_MaKH(kh.getMaKH()).isEmpty();
                 diaChiMoi.setDiaChiMacDinh(datMacDinh || chuaCoDiaChiNao);
@@ -158,9 +267,18 @@ public class ThanhToanController {
                     return "redirect:/thanh-toan";
                 }
                 diaChiGiaoHangText = dinhDangDiaChi(diaChi);
+                maQuanHuyenGHN = diaChi.getMaQuanHuyenGHN();
+                maPhuongXaGHN = diaChi.getMaPhuongXaGHN();
             }
 
-            HoaDon hoaDon = donHangOnlineService.datHang(kh, gioHang, diaChiGiaoHangText, phuongThucThanhToan, ghiChu);
+            HoaDon hoaDon = donHangOnlineService.datHang(kh, gioHangDangThanhToan(session), diaChiGiaoHangText,
+                    phuongThucThanhToan, ghiChu, maQuanHuyenGHN, maPhuongXaGHN);
+            xoaMuaNgay(session);          // xong "mua ngay" -> trả trang thanh toán về giỏ thường
+            if (hoaDon.getPhuongThucThanhToan() != null
+                    && hoaDon.getPhuongThucThanhToan().toLowerCase().contains("vnpay")) {
+                // Chuyển thẳng sang cổng VNPay (sandbox) để thanh toán ngay
+                return "redirect:/thanh-toan/vnpay/" + hoaDon.getMaHoaDon();
+            }
             return "redirect:/thanh-toan/thanh-cong/" + hoaDon.getMaHoaDon();
 
         } catch (DatHangException ex) {
@@ -169,9 +287,6 @@ public class ThanhToanController {
         }
     }
 
-    // =====================================================================
-    // ĐẶT HÀNG THÀNH CÔNG (+ mã VietQR nếu chuyển khoản)
-    // =====================================================================
 
     @GetMapping("/thanh-cong/{id}")
     public String thanhCong(@PathVariable String id, Model model, Authentication authentication) {
@@ -189,6 +304,9 @@ public class ThanhToanController {
         boolean chuyenKhoan = hoaDon.getPhuongThucThanhToan() != null
                 && hoaDon.getPhuongThucThanhToan().toLowerCase().contains("chuyển khoản");
         model.addAttribute("chuyenKhoan", chuyenKhoan);
+        boolean vnPay = hoaDon.getPhuongThucThanhToan() != null
+                && hoaDon.getPhuongThucThanhToan().toLowerCase().contains("vnpay");
+        model.addAttribute("vnPay", vnPay);
         if (chuyenKhoan) {
             long soTien = hoaDon.getTongTien() != null ? hoaDon.getTongTien().longValue() : 0L;
             String qrUrl = "https://img.vietqr.io/image/" + vietqrBank + "-" + vietqrAccount
@@ -201,6 +319,155 @@ public class ThanhToanController {
             model.addAttribute("chuTaiKhoan", vietqrAccountName.replace("%20", " "));
         }
         return "thanhtoan/thanh-cong";
+    }
+
+    // =====================================================================
+    // KHÁCH XÁC NHẬN ĐÃ CHUYỂN KHOẢN
+    // =====================================================================
+
+    @PostMapping("/da-chuyen-khoan/{id}")
+    public String daChuyenKhoan(@PathVariable String id,
+                                Authentication authentication,
+                                RedirectAttributes redirectAttributes) {
+        KhachHang kh = khachHangHienTai(authentication);
+        HoaDon hoaDon = hoaDonService.findById(id);
+        if (hoaDon == null || kh == null || hoaDon.getMaKhachHang() == null
+                || !hoaDon.getMaKhachHang().getMaKH().equals(kh.getMaKH())) {
+            return "redirect:/";
+        }
+        try {
+            donHangOnlineService.khachXacNhanChuyenKhoan(hoaDon, kh);
+            redirectAttributes.addFlashAttribute("thongBaoThanhToan",
+                    "Đã ghi nhận bạn chuyển khoản — đơn chuyển sang CHỜ XÁC NHẬN. "
+                            + "Cửa hàng sẽ đối soát giao dịch và duyệt đơn trong thời gian sớm nhất.");
+        } catch (DatHangException ex) {
+            redirectAttributes.addFlashAttribute("canhBaoThanhToan", ex.getMessage());
+        }
+        return "redirect:/thanh-toan/thanh-cong/" + id;
+    }
+
+    // =====================================================================
+    // CỔNG THANH TOÁN VNPAY (SANDBOX)
+    // =====================================================================
+
+    /** Bước 1: chuyển hướng khách sang trang thanh toán VNPay (đơn phải đang "Chờ thanh toán"). */
+    @GetMapping("/vnpay/{id}")
+    public String vnpay(@PathVariable String id,
+                        Authentication authentication,
+                        HttpServletRequest request,
+                        RedirectAttributes ra) {
+        KhachHang kh = khachHangHienTai(authentication);
+        HoaDon hoaDon = hoaDonService.findById(id);
+        if (hoaDon == null || kh == null || hoaDon.getMaKhachHang() == null
+                || !hoaDon.getMaKhachHang().getMaKH().equals(kh.getMaKH())) {
+            return "redirect:/";
+        }
+        if (!vnPayService.daCauHinh()) {
+            ra.addFlashAttribute("canhBaoThanhToan",
+                    "Cổng VNPay chưa được cấu hình (điền vnpay.tmn-code và vnpay.hash-secret "
+                            + "trong application.properties — đăng ký sandbox miễn phí tại sandbox.vnpayment.vn/devreg).");
+            return "redirect:/thanh-toan/thanh-cong/" + id;
+        }
+        if (!"Chờ thanh toán".equals(hoaDon.getTrangThai())) {
+            return "redirect:/thanh-toan/thanh-cong/" + id;
+        }
+        return "redirect:" + vnPayService.taoUrlThanhToan(hoaDon, request);
+    }
+
+    /** Bước 2: VNPay đưa khách quay về đây kèm kết quả + chữ ký — kiểm chữ ký rồi mới xác nhận đơn. */
+    @GetMapping("/vnpay-return")
+    public String vnpayReturn(HttpServletRequest request, RedirectAttributes ra) {
+        java.util.Map<String, String> p = new java.util.HashMap<>();
+        request.getParameterMap().forEach((k, v) -> p.put(k, v.length > 0 ? v[0] : ""));
+
+        String maHoaDon = vnPayService.maDonTuTxnRef(p.get("vnp_TxnRef"));
+        HoaDon hoaDon = maHoaDon != null ? hoaDonService.findById(maHoaDon) : null;
+        if (hoaDon == null) return "redirect:/";
+        String ve = "redirect:/thanh-toan/thanh-cong/" + maHoaDon;
+
+        if (!vnPayService.chuKyHopLe(p)) {
+            ra.addFlashAttribute("canhBaoThanhToan",
+                    "Dữ liệu VNPay trả về có CHỮ KÝ KHÔNG HỢP LỆ — giao dịch bị từ chối để bảo đảm an toàn.");
+            return ve;
+        }
+        boolean thanhCong = "00".equals(p.get("vnp_ResponseCode"))
+                && "00".equals(p.get("vnp_TransactionStatus"));
+        if (!thanhCong) {
+            String maLoi = p.getOrDefault("vnp_ResponseCode", "?");
+            ra.addFlashAttribute("canhBaoThanhToan",
+                    "Thanh toán VNPay chưa hoàn tất (mã " + maLoi
+                            + ("24".equals(maLoi) ? " — bạn đã huỷ giao dịch" : "")
+                            + "). Đơn vẫn ở trạng thái Chờ thanh toán — bạn có thể thanh toán lại bên dưới.");
+            return ve;
+        }
+        if (!"Chờ thanh toán".equals(hoaDon.getTrangThai())) {
+            ra.addFlashAttribute("thongBaoThanhToan", "Đơn hàng đã được xác nhận thanh toán trước đó.");
+            return ve;    // idempotent: webhook IPN có thể đã xử lý xong
+        }
+        long soTienDon = (hoaDon.getTongTien() != null ? hoaDon.getTongTien().longValue() : 0L) * 100L;
+        if (!String.valueOf(soTienDon).equals(p.get("vnp_Amount"))) {
+            ra.addFlashAttribute("canhBaoThanhToan",
+                    "Số tiền VNPay báo về KHÔNG KHỚP với đơn hàng — giao dịch bị từ chối, vui lòng liên hệ cửa hàng.");
+            return ve;
+        }
+        try {
+            donHangOnlineService.thanhToanOnlineThanhCong(hoaDon);
+            ra.addFlashAttribute("thongBaoThanhToan",
+                    "VNPay xác nhận thanh toán THÀNH CÔNG (GD " + p.getOrDefault("vnp_TransactionNo", "-")
+                            + ") — đơn hàng đã chuyển sang ĐÃ XÁC NHẬN và sẽ sớm được giao.");
+        } catch (DatHangException ex) {
+            // Phân biệt 2 tình huống nhờ đọc lại trạng thái MỚI NHẤT:
+            //  - Request song song (IPN) vừa xác nhận xong -> coi là thành công (idempotent).
+            //  - Hết hàng thật (đơn khác đã lấy hết tồn) -> HUỶ đơn + báo lỗi rõ ràng.
+            HoaDon kiemTraLai = hoaDonService.findById(maHoaDon);
+            String ttMoi = kiemTraLai != null ? kiemTraLai.getTrangThai() : null;
+            if (ttMoi != null && !"Chờ thanh toán".equals(ttMoi) && !"Đã huỷ".equals(ttMoi)) {
+                ra.addFlashAttribute("thongBaoThanhToan", "Đơn hàng đã được xác nhận thanh toán.");
+            } else {
+                donHangOnlineService.huyDonHetHangSauThanhToan(kiemTraLai != null ? kiemTraLai : hoaDon);
+                ra.addFlashAttribute("loiThanhToan",
+                        "ĐẶT HÀNG KHÔNG THÀNH CÔNG: " + ex.getMessage()
+                                + " Sản phẩm đã được khách khác mua hết trong lúc bạn thanh toán nên đơn đã bị HUỶ. "
+                                + "(Môi trường sandbox không trừ tiền thật; ở môi trường thật, giao dịch VNPay này sẽ được hoàn tiền.)");
+            }
+        }
+        return ve;
+    }
+
+    /** Bước 3 (webhook IPN — server VNPay gọi thẳng khi có URL công khai, ví dụ chạy qua ngrok). */
+    @GetMapping("/vnpay-ipn")
+    @ResponseBody
+    public java.util.Map<String, String> vnpayIpn(HttpServletRequest request) {
+        java.util.Map<String, String> p = new java.util.HashMap<>();
+        request.getParameterMap().forEach((k, v) -> p.put(k, v.length > 0 ? v[0] : ""));
+
+        if (!vnPayService.chuKyHopLe(p)) {
+            return java.util.Map.of("RspCode", "97", "Message", "Invalid signature");
+        }
+        String maHoaDon = vnPayService.maDonTuTxnRef(p.get("vnp_TxnRef"));
+        HoaDon hoaDon = maHoaDon != null ? hoaDonService.findById(maHoaDon) : null;
+        if (hoaDon == null) return java.util.Map.of("RspCode", "01", "Message", "Order not found");
+        long soTienDon = (hoaDon.getTongTien() != null ? hoaDon.getTongTien().longValue() : 0L) * 100L;
+        if (!String.valueOf(soTienDon).equals(p.get("vnp_Amount"))) {
+            return java.util.Map.of("RspCode", "04", "Message", "Invalid amount");
+        }
+        if (!"Chờ thanh toán".equals(hoaDon.getTrangThai())) {
+            return java.util.Map.of("RspCode", "02", "Message", "Order already confirmed");
+        }
+        if (!"00".equals(p.get("vnp_ResponseCode")) || !"00".equals(p.get("vnp_TransactionStatus"))) {
+            return java.util.Map.of("RspCode", "00", "Message", "Payment failed - recorded");
+        }
+        try {
+            donHangOnlineService.thanhToanOnlineThanhCong(hoaDon);
+        } catch (DatHangException ex) {
+            HoaDon kiemTraLai = hoaDonService.findById(maHoaDon);
+            String ttMoi = kiemTraLai != null ? kiemTraLai.getTrangThai() : null;
+            if (ttMoi != null && !"Chờ thanh toán".equals(ttMoi) && !"Đã huỷ".equals(ttMoi)) {
+                return java.util.Map.of("RspCode", "02", "Message", "Order already confirmed");
+            }
+            donHangOnlineService.huyDonHetHangSauThanhToan(kiemTraLai != null ? kiemTraLai : hoaDon);
+        }
+        return java.util.Map.of("RspCode", "00", "Message", "Confirm success");
     }
 
     private boolean isBlank(String s) {

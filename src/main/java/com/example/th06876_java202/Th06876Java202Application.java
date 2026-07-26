@@ -12,7 +12,8 @@ import java.util.TimeZone;
 public class Th06876Java202Application {
 
     public static void main(String[] args) {
-        // [MERGE - fix lỗi Invalid value for NanoOfSecond do timezone Asia/Saigon LMT]
+        // [MERGE] Fix loi Invalid value for NanoOfSecond khi doc cot TIME.
+        // Gio cham cong lay qua lop GioVN de dung gio Viet Nam.
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
         SpringApplication.run(Th06876Java202Application.class, args);
     }

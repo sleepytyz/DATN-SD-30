@@ -8,6 +8,7 @@ import com.example.th06876_java202.Repository.HoaDonChiTietRepository;
 import com.example.th06876_java202.Repository.SanPhamChiTietRepository;
 import com.example.th06876_java202.Service.DotGiamGiaService;
 import com.example.th06876_java202.Service.HoaDonService;
+import com.example.th06876_java202.Service.SanPhamChiTietService;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +26,13 @@ import java.util.stream.Collectors;
 @RequestMapping("/banhang")
 public class BanHangApiController {
 
+    private int khaDungQuay(com.example.th06876_java202.Entity.SanPhamChiTiet s) {
+        int ton = s.getSoLuongTon() != null ? s.getSoLuongTon() : 0;
+        int giu = s.getSoLuongDangGiu() != null ? s.getSoLuongDangGiu() : 0;
+        return Math.max(0, ton - giu);
+    }
+
+
     @Autowired
     private GiamGiaChiTietRepo giamGiaChiTietRepository;
 
@@ -38,12 +46,14 @@ public class BanHangApiController {
     private SanPhamChiTietRepository sanPhamChiTietRepository;
 
     @Autowired
+    SanPhamChiTietService sanPhamChiTietService;
+
+    @Autowired
     private DotGiamGiaService dotGiamGiaService;
 
     @Autowired
     private HoaDonService hoaDonService;
 
-    // ===== CÁC METHOD KHÁC GIỮ NGUYÊN =====
     @PostMapping("/capnhatgia")
     @ResponseBody
     public ResponseEntity<?> capNhatGiaSanPham(
@@ -174,7 +184,6 @@ public class BanHangApiController {
                 item.put("daThayDoiGia", daThayDoiGia);
                 item.put("lyDoThayDoi", lyDoThayDoi);
 
-                // ===== KIỂM TRA TỒN KHO =====
                 int soLuongTrongHoaDon = hdct.getSoLuong();
                 int tonKhoHienTai = sp.getSoLuongTon();
                 boolean khongDuTonKho = tonKhoHienTai < soLuongTrongHoaDon;
@@ -203,9 +212,6 @@ public class BanHangApiController {
 
 
 
-    /**
-     * Lấy danh sách đợt giảm giá đang hoạt động cho sản phẩm
-     */
     private List<com.example.th06876_java202.Entity.DotGiamGia> getActiveDotGiamGia(String maSanPham) {
         List<com.example.th06876_java202.Entity.DotGiamGia> dggList = dotGiamGiaService.getBymasp(maSanPham);
         if (dggList == null || dggList.isEmpty()) {
@@ -233,9 +239,6 @@ public class BanHangApiController {
         return activeList;
     }
 
-    /**
-     * Kiểm tra đợt giảm giá có hiệu lực tại thời điểm hiện tại
-     */
     private boolean isDotGiamGiaActive(com.example.th06876_java202.Entity.DotGiamGia dgg) {
         if (dgg == null) return false;
         if (!"Hoạt động".equals(dgg.getTrangThai())) return false;
@@ -250,8 +253,6 @@ public class BanHangApiController {
         LocalDate end = (ngayKetThuc);
 
         if (start == null || end == null) return false;
-
-        // Kiểm tra ngày hiện tại nằm trong khoảng [start, end]
         return (today.isEqual(start) || today.isAfter(start)) &&
                 (today.isEqual(end) || today.isBefore(end));
     }
@@ -267,7 +268,6 @@ public class BanHangApiController {
                     dotGiamGiaService.getBymasp(maSanPham);
 
             if (dggList != null && !dggList.isEmpty()) {
-                // ⭐ LẤY NGÀY HIỆN TẠI
                 LocalDate today = LocalDate.now();
 
                 for (com.example.th06876_java202.Entity.DotGiamGia dgg : dggList) {
@@ -290,7 +290,6 @@ public class BanHangApiController {
                         }
                     }
                 }
-                // Nếu không có đợt giảm giá nào đang hoạt động
                 System.out.println("    ❌ Sản phẩm KHÔNG trong đợt giảm giá: " + maSanPham);
                 return false;
             }
@@ -348,7 +347,6 @@ public class BanHangApiController {
         }
     }
 
-    // ===== CÁC METHOD KHÁC GIỮ NGUYÊN =====
     @PostMapping("/xoatatca")
     @ResponseBody
     public ResponseEntity<?> xoaNhieuSanPham(
@@ -478,9 +476,12 @@ public class BanHangApiController {
             System.out.println("Chenh lech: " + chenhLech);
             System.out.println("Ton kho hien tai: " + spct.getSoLuongTon());
 
+            sanPhamChiTietRepository.khoaBienTheDeDatHang(spct.getMaSanPhamChiTiet());
             if (chenhLech > 0) {
-                if (spct.getSoLuongTon() < chenhLech) {
-                    throw new RuntimeException("Không đủ tồn kho! Còn " + spct.getSoLuongTon());
+                if (khaDungQuay(spct) < chenhLech) {
+                    throw new RuntimeException("Không đủ tồn kho! Còn có thể bán " + khaDungQuay(spct)
+                            + (spct.getSoLuongDangGiu() != null && spct.getSoLuongDangGiu() > 0
+                               ? " (một phần đang giữ chỗ cho đơn online)" : ""));
                 }
                 spct.setSoLuongTon(spct.getSoLuongTon() - chenhLech);
             } else if (chenhLech < 0) {
@@ -514,49 +515,49 @@ public class BanHangApiController {
         }
     }
 
-    @PostMapping("/xoasp")
-    @ResponseBody
-    public ResponseEntity<?> xoaSanPham(
-            @RequestParam("mahd") String maHoaDon,
-            @RequestParam("mactsp") String maSPCT) {
-
-        try {
-            System.out.println("=== XOA SAN PHAM ===");
-            System.out.println("Ma HD: " + maHoaDon);
-            System.out.println("Ma SPCT: " + maSPCT);
-
-            HoaDonChiTiet hdct = hoaDonChiTietRepository
-                    .findByMaHoaDon_MaHoaDonAndSanPhamChiTiet_MaSanPhamChiTiet(maHoaDon, maSPCT);
-
-            if (hdct == null) {
-                Map<String, Object> response = new HashMap<>();
-                response.put("success", false);
-                response.put("message", "Không tìm thấy sản phẩm trong hóa đơn!");
-                return ResponseEntity.badRequest().body(response);
-            }
-
-            // Lấy số lượng để hoàn lại tồn kho
-            int soLuongHoan = hdct.getSoLuong();
-            SanPhamChiTiet spct = hdct.getSanPhamChiTiet();
-            spct.setSoLuongTon(spct.getSoLuongTon() + soLuongHoan);
-            sanPhamChiTietRepository.save(spct);
-
-            // Xóa chi tiết hóa đơn
-            hoaDonChiTietRepository.delete(hdct);
-
-            Map<String, Object> response = new HashMap<>();
-            response.put("success", true);
-            response.put("message", "Đã xóa sản phẩm và hoàn " + soLuongHoan + " SP vào kho!");
-            return ResponseEntity.ok(response);
-
-        } catch (Exception e) {
-            e.printStackTrace();
-            Map<String, Object> response = new HashMap<>();
-            response.put("success", false);
-            response.put("message", "Lỗi: " + e.getMessage());
-            return ResponseEntity.badRequest().body(response);
-        }
-    }
+//    @PostMapping("/xoasp")
+//    @ResponseBody
+//    public ResponseEntity<?> xoaSanPham(
+//            @RequestParam("mahd") String maHoaDon,
+//            @RequestParam("mactsp") String maSPCT) {
+//
+//        try {
+//            System.out.println("=== XOA SAN PHAM ===");
+//            System.out.println("Ma HD: " + maHoaDon);
+//            System.out.println("Ma SPCT: " + maSPCT);
+//
+//            HoaDonChiTiet hdct = hoaDonChiTietRepository
+//                    .findByMaHoaDon_MaHoaDonAndSanPhamChiTiet_MaSanPhamChiTiet(maHoaDon, maSPCT);
+//
+//            if (hdct == null) {
+//                Map<String, Object> response = new HashMap<>();
+//                response.put("success", false);
+//                response.put("message", "Không tìm thấy sản phẩm trong hóa đơn!");
+//                return ResponseEntity.badRequest().body(response);
+//            }
+//
+//            // Lấy số lượng để hoàn lại tồn kho
+//            int soLuongHoan = hdct.getSoLuong();
+//            SanPhamChiTiet spct = hdct.getSanPhamChiTiet();
+//            spct.setSoLuongTon(spct.getSoLuongTon() + soLuongHoan);
+//            sanPhamChiTietRepository.save(spct);
+//
+//            // Xóa chi tiết hóa đơn
+//            hoaDonChiTietRepository.delete(hdct);
+//
+//            Map<String, Object> response = new HashMap<>();
+//            response.put("success", true);
+//            response.put("message", "Đã xóa sản phẩm và hoàn " + soLuongHoan + " SP vào kho!");
+//            return ResponseEntity.ok(response);
+//
+//        } catch (Exception e) {
+//            e.printStackTrace();
+//            Map<String, Object> response = new HashMap<>();
+//            response.put("success", false);
+//            response.put("message", "Lỗi: " + e.getMessage());
+//            return ResponseEntity.badRequest().body(response);
+//        }
+//    }
 
 
 

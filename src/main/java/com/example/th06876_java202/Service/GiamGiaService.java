@@ -30,20 +30,16 @@ public class GiamGiaService {
 
     private final Random random = new Random();
 
-    // Trong GiamGiaService.java - Thêm method
-
     @Transactional
     public void markVoucherAsUsed(String maKhachHang, String maGiamGia) {
         GiamGiaChiTietId id = new GiamGiaChiTietId(maKhachHang, maGiamGia);
         GiamGiaChiTiet ct = giamGiaChiTietRepo.findById(id).orElse(null);
 
         if (ct != null) {
-            ct.setTrangThaiSuDung(1);  // Đánh dấu đã sử dụng
+            ct.setTrangThaiSuDung(1);
             giamGiaChiTietRepo.save(ct);
         }
     }
-
-    // ===== TẠO MÃ GIẢM GIÁ TỰ ĐỘNG =====
     public String generateMaGiamGia() {
         String code;
         boolean exists;
@@ -65,7 +61,6 @@ public class GiamGiaService {
         return code;
     }
 
-    // ===== LƯU - TỰ ĐỘNG SET NGÀY TẠO =====
     public GiamGia save(GiamGia giamGia) {
         if (giamGia.getNgayTao() == null) {
             giamGia.setNgayTao(LocalDateTime.now());
@@ -73,23 +68,12 @@ public class GiamGiaService {
         return giamGiaRepository.save(giamGia);
     }
 
-    // ===== LẤY TẤT CẢ SẮP XẾP THEO NGÀY TẠO GIẢM DẦN =====
-    public List<GiamGia> getGiamGia() {
-        return giamGiaRepository.findAllOrderByNgayTaoDesc();
-    }
-
-    // ===== CÁC METHOD KHÁC =====
     public List<GiamGia> getGiamGia3() {
         return giamGiaRepository.findDanhSachCanCapNhat();
     }
 
-    // ⭐ Lấy voucher đang hoạt động và còn số lượng (dùng cho khách hàng)
     public List<GiamGia> getGiamGia1() {
         List<GiamGia> result = giamGiaRepository.findSoLuongVoucher();
-
-        System.out.println("========== getGiamGia1 ==========");
-        System.out.println("Tổng số voucher lấy được: " + (result != null ? result.size() : 0));
-
         if (result != null) {
             for (GiamGia gg : result) {
                 System.out.println("  - " + gg.getMaGiamGia() +
@@ -99,29 +83,11 @@ public class GiamGiaService {
                         " | Vô hạn: " + gg.getIsVoHan());
             }
         }
-        System.out.println("==================================");
-
         return result;
     }
 
-    // ⭐ Lấy TẤT CẢ voucher (không filter) - Dùng cho admin
     public List<GiamGia> getAllVouchers() {
         return giamGiaRepository.findAllVouchers();
-    }
-
-    // ⭐ Lấy voucher đang hoạt động
-    public List<GiamGia> getActiveVouchers() {
-        return giamGiaRepository.findActiveVouchers();
-    }
-
-    // ⭐ Lấy voucher có thể sử dụng (hoạt động + còn số lượng)
-    public List<GiamGia> getAvailableVouchers() {
-        return giamGiaRepository.findAvailableVouchers();
-    }
-
-    // ⭐ Lấy voucher đang hoạt động (còn hạn + còn số lượng)
-    public List<GiamGia> getVoucherDangHoatDong() {
-        return giamGiaRepository.findVoucherDangHoatDong();
     }
 
     public void giamSoLuongVoucher(String id){
@@ -130,10 +96,6 @@ public class GiamGiaService {
 
     public Optional<GiamGia> getGiamGiaById(String id) {
         return giamGiaRepository.findById(id);
-    }
-
-    public void suattt(String magg){
-        giamGiaRepository.updateGiamGiaaa(magg);
     }
 
     public List<GiamGia> timkiem(String keyword) {
@@ -152,16 +114,11 @@ public class GiamGiaService {
         return giamGiaRepository.timkiemngay(date,time);
     }
 
-    public boolean existsTenGiamGia(String tenChuongTrinh) {
-        return giamGiaRepository.existsByTenGiamGia(tenChuongTrinh);
-    }
-
     @Transactional
     public void activateVoucher(String id) {
         giamGiaRepository.activateVoucher(id);
     }
 
-    // ===== FILTER WITH LOAI_AP_DUNG =====
     public Page<GiamGia> getFilteredGiamGia(String kw, String tt, String lg, Integer loaiApDung,
                                             LocalDateTime start, LocalDateTime end, int page) {
         Pageable pageable = PageRequest.of(page, 5);
@@ -173,31 +130,19 @@ public class GiamGiaService {
         return giamGiaRepository.findAllFiltered(kw, tt, lg, loaiApDung, start, end);
     }
 
-    @Transactional
-    public void xoaMem(String id) {
-        giamGiaRepository.updateTrangThai("Ngừng hoạt động", id);
-        giamGiaChiTietRepo.updateTrangThaiByMaGiamGia(id, 0);
-    }
-
-    // ===== TÍNH TOÁN TRẠNG THÁI =====
     public String tinhToanTrangThai(GiamGia gg) {
         if (gg == null) return "Ngừng hoạt động";
 
         LocalDateTime now = LocalDateTime.now();
 
-        // ⭐ KIỂM TRA TRẠNG THÁI TRONG DB TRƯỚC
         if (gg.getTrangThai() != null && !"Hoạt động".equals(gg.getTrangThai())) {
             return gg.getTrangThai();
         }
 
-        // ⭐ KIỂM TRA NGÀY THÁNG
         if (gg.getNgayBatDau() == null || gg.getNgayKetThuc() == null) {
             return "Ngừng hoạt động";
         }
-
-        // ⭐ KIỂM TRA VÔ HẠN
         if (gg.getIsVoHan() != null && gg.getIsVoHan()) {
-            // Vô hạn: chỉ cần kiểm tra ngày tháng
             if (now.isBefore(gg.getNgayBatDau())) {
                 return "Sắp hoạt động";
             } else if (now.isAfter(gg.getNgayKetThuc())) {
@@ -206,8 +151,6 @@ public class GiamGiaService {
                 return "Hoạt động";
             }
         }
-
-        // ⭐ KHÔNG VÔ HẠN: KIỂM TRA SỐ LƯỢNG + NGÀY THÁNG
         if (gg.getSoLuong() == null || gg.getSoLuong() <= 0) {
             return "Hết lượt";
         }
@@ -232,16 +175,28 @@ public class GiamGiaService {
     }
 
     public Optional<GiamGia> findByTen(String tenGiamGia) {
-        return giamGiaRepository.findByTenGiamGiaIgnoreCase(tenGiamGia == null ? "" : tenGiamGia.trim());
+        if (tenGiamGia == null || tenGiamGia.isBlank()) {
+            return Optional.empty();
+        }
+        return giamGiaRepository.findActiveByTenGiamGiaIgnoreCase(tenGiamGia.trim());
     }
 
-    /**
-     * Kiểm tra voucher có dùng được cho khách hàng với tổng tiền đơn hàng hiện tại
-     */
+    public Optional<GiamGia> findByMa(String maGiamGia) {
+        if (maGiamGia == null || maGiamGia.isBlank()) {
+            return Optional.empty();
+        }
+        return giamGiaRepository.findByMaGiamGia(maGiamGia.trim());
+    }
+
     public String kiemTraVoucherHopLe(GiamGia gg, String maKhachHang, BigDecimal tongTienHang) {
         if (gg == null) return "Mã giảm giá không tồn tại.";
         if (!"Hoạt động".equals(gg.getTrangThai())) return "Mã giảm giá hiện không khả dụng.";
-        if (gg.getSoLuong() == null || gg.getSoLuong() <= 0) return "Mã giảm giá đã hết lượt sử dụng.";
+
+        if ((gg.getIsVoHan() == null || !gg.getIsVoHan()) &&
+                (gg.getSoLuong() == null || gg.getSoLuong() <= 0)) {
+            return "Mã giảm giá đã hết lượt sử dụng.";
+        }
+
         if (gg.getDonToiThieu() != null && tongTienHang.compareTo(gg.getDonToiThieu()) < 0) {
             return "Đơn hàng chưa đạt giá trị tối thiểu " + gg.getDonToiThieu().toBigInteger() + " đ để áp dụng mã này.";
         }
@@ -272,28 +227,64 @@ public class GiamGiaService {
         return soTienGiam;
     }
 
-    /**
-     * Danh sách voucher khách hàng có thể dùng: voucher công khai + voucher riêng được gán
-     */
-    public List<GiamGia> getVoucherKhaDungChoKhachHang(String maKhachHang) {
+    public List<GiamGia> getVoucherCongKhai() {
         List<GiamGia> ketQua = new ArrayList<>();
+        LocalDateTime now = LocalDateTime.now();
+
         for (GiamGia gg : giamGiaRepository.findAll()) {
             if (!"Hoạt động".equals(gg.getTrangThai())) continue;
-            if (gg.getSoLuong() == null || gg.getSoLuong() <= 0) continue;
-            if (gg.getLoaiApDung() != null && gg.getLoaiApDung() == 1) {
+
+            if (gg.getIsVoHan() == null || !gg.getIsVoHan()) {
+                if (gg.getSoLuong() == null || gg.getSoLuong() <= 0) continue;
+            }
+            if (gg.getNgayBatDau() != null && now.isBefore(gg.getNgayBatDau())) continue;
+            if (gg.getNgayKetThuc() != null && now.isAfter(gg.getNgayKetThuc())) continue;
+
+            Integer loaiApDung = gg.getLoaiApDung();
+            if (loaiApDung == null || loaiApDung == 1) {
                 ketQua.add(gg);
-            } else if (maKhachHang != null) {
-                GiamGiaChiTiet ct = giamGiaChiTietRepo
-                        .findByKhachHang_MaKHAndGiamGia_MaGiamGia(maKhachHang, gg.getMaGiamGia())
-                        .orElse(null);
-                if (ct != null && (ct.getTrangThaiSuDung() == null || ct.getTrangThaiSuDung() == 0)) {
-                    ketQua.add(gg);
-                }
             }
         }
+
+        System.out.println("✅ Voucher công khai: " + ketQua.size());
         return ketQua;
     }
 
+    public List<GiamGia> getVoucherKhaDungChoKhachHang(String maKhachHang) {
+        List<GiamGia> ketQua = new ArrayList<>();
+        LocalDateTime now = LocalDateTime.now();
+
+        for (GiamGia gg : giamGiaRepository.findAll()) {
+            if (!"Hoạt động".equals(gg.getTrangThai())) continue;
+            if (gg.getIsVoHan() == null || !gg.getIsVoHan()) {
+                if (gg.getSoLuong() == null || gg.getSoLuong() <= 0) continue;
+            }
+            if (gg.getNgayBatDau() != null && now.isBefore(gg.getNgayBatDau())) continue;
+            if (gg.getNgayKetThuc() != null && now.isAfter(gg.getNgayKetThuc())) continue;
+            Integer loaiApDung = gg.getLoaiApDung();
+            if (loaiApDung != null && loaiApDung == 1) {
+                ketQua.add(gg);
+                continue;
+            }
+            if (loaiApDung != null && loaiApDung == 2) {
+                if (maKhachHang != null) {
+                    GiamGiaChiTiet ct = giamGiaChiTietRepo
+                            .findByKhachHang_MaKHAndGiamGia_MaGiamGia(maKhachHang, gg.getMaGiamGia())
+                            .orElse(null);
+                    if (ct != null && (ct.getTrangThaiSuDung() == null || ct.getTrangThaiSuDung() == 0)) {
+                        ketQua.add(gg);
+                    }
+                }
+                continue;
+            }
+            if (loaiApDung == null) {
+                ketQua.add(gg);
+            }
+        }
+
+        System.out.println("✅ Tìm thấy " + ketQua.size() + " voucher khả dụng");
+        return ketQua;
+    }
     @Transactional
     public void danhDauDaSuDungChoKhachHang(String maKhachHang, String maGiamGia) {
         if (maKhachHang == null) return;
@@ -318,4 +309,115 @@ public class GiamGiaService {
                     });
         }
     }
+    public GiamGia findById(String maGiamGia) {
+        return giamGiaRepository.findById(maGiamGia).orElse(null);
+    }
+
+    public boolean kiemTraVoucherHopLeChoThanhToan(String maGiamGia, String maKhachHang) {
+        GiamGia voucher = giamGiaRepository.findById(maGiamGia).orElse(null);
+        if (voucher == null) {
+            System.out.println("❌ Voucher không tồn tại: " + maGiamGia);
+            return false;
+        }
+
+        if (!"Hoạt động".equals(voucher.getTrangThai())) {
+            System.out.println("❌ Voucher không hoạt động: " + voucher.getTrangThai());
+            return false;
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        if (voucher.getNgayBatDau() != null && now.isBefore(voucher.getNgayBatDau())) {
+            System.out.println("❌ Voucher chưa đến ngày bắt đầu");
+            return false;
+        }
+        if (voucher.getNgayKetThuc() != null && now.isAfter(voucher.getNgayKetThuc())) {
+            System.out.println("❌ Voucher đã hết hạn");
+            return false;
+        }
+
+        Integer loaiApDung = voucher.getLoaiApDung();
+
+        if (loaiApDung != null && loaiApDung == 2) {
+            if (maKhachHang == null || maKhachHang.isEmpty()) {
+                System.out.println("❌ Voucher cá nhân cần mã khách hàng");
+                return false;
+            }
+
+            // ⭐ KIỂM TRA CHI TIẾT VOUCHER CÁ NHÂN
+            GiamGiaChiTiet ct = giamGiaChiTietRepo
+                    .findByKhachHang_MaKHAndGiamGia_MaGiamGia(maKhachHang, maGiamGia)
+                    .orElse(null);
+
+            if (ct == null) {
+                System.out.println("❌ Khách hàng " + maKhachHang + " không có voucher này");
+                return false;
+            }
+
+            if (ct.getTrangThaiSuDung() != null && ct.getTrangThaiSuDung() == 1) {
+                System.out.println("❌ Voucher đã được sử dụng!");
+                return false;
+            }
+
+            System.out.println("✅ Voucher cá nhân hợp lệ - KH: " + maKhachHang);
+            return true;
+        }
+
+        if (loaiApDung != null && loaiApDung == 1) {
+            if (voucher.getIsVoHan() == null || !voucher.getIsVoHan()) {
+                if (voucher.getSoLuong() == null || voucher.getSoLuong() <= 0) {
+                    System.out.println("❌ Voucher công khai đã hết số lượng");
+                    return false;
+                }
+            }
+            System.out.println("✅ Voucher công khai hợp lệ");
+            return true;
+        }
+
+        System.out.println("⚠️ Loại áp dụng không xác định: " + loaiApDung);
+        return false;
+    }
+
+    @Transactional
+    public void giamSoLuongVoucherChoThanhToan(String maGiamGia, String maKhachHang) {
+        GiamGia voucher = giamGiaRepository.findById(maGiamGia).orElse(null);
+        if (voucher == null) {
+            System.out.println("⚠️ Không tìm thấy voucher: " + maGiamGia);
+            return;
+        }
+
+        Integer loaiApDung = voucher.getLoaiApDung();
+        if (loaiApDung != null && loaiApDung == 2) {
+            if (maKhachHang == null || maKhachHang.isEmpty()) {
+                System.out.println("❌ Không có mã khách hàng để giảm voucher cá nhân");
+                return;
+            }
+
+            int updated = giamGiaChiTietRepo.updateTrangThaiDaSuDung(maGiamGia, maKhachHang);
+            if (updated > 0) {
+                System.out.println("✅ Đã đánh dấu voucher cá nhân đã dùng: " + maGiamGia + " - KH: " + maKhachHang);
+            } else {
+                System.out.println("⚠️ Không tìm thấy voucher cá nhân để đánh dấu: " + maGiamGia);
+            }
+            return;
+        }
+
+        if (loaiApDung != null && loaiApDung == 1) {
+            if (voucher.getIsVoHan() == null || !voucher.getIsVoHan()) {
+                if (voucher.getSoLuong() != null && voucher.getSoLuong() > 0) {
+                    voucher.setSoLuong(voucher.getSoLuong() - 1);
+                    giamGiaRepository.save(voucher);
+                    System.out.println("✅ Đã giảm số lượng voucher công khai: " + maGiamGia + ", còn: " + voucher.getSoLuong());
+                } else {
+                    System.out.println("⚠️ Voucher công khai đã hết số lượng: " + maGiamGia);
+                }
+            } else {
+                System.out.println("✅ Voucher vô hạn, không cần giảm số lượng: " + maGiamGia);
+            }
+        }
+    }
+
+
+
+
+
 }

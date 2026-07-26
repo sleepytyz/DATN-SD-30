@@ -21,30 +21,36 @@ import java.util.Map;
 @Transactional(readOnly = true)
 public class GioHangService {
 
-    /** Đơn từ 500.000đ (sau voucher) được miễn phí vận chuyển. */
+    private final GiaoHangNhanhService giaoHangNhanhService;
+
+    /** Khả dụng để bán = tồn thật - đang giữ chỗ bởi đơn chờ xử lý (không âm). */
+    private static int khaDung(SanPhamChiTiet s) {
+        int ton = s.getSoLuongTon() != null ? s.getSoLuongTon() : 0;
+        int giu = s.getSoLuongDangGiu() != null ? s.getSoLuongDangGiu() : 0;
+        return Math.max(0, ton - giu);
+    }
+
     public static final BigDecimal NGUONG_FREESHIP = BigDecimal.valueOf(500_000);
     public static final BigDecimal PHI_SHIP_MAC_DINH = BigDecimal.valueOf(30_000);
-    /** Mỗi lần thêm tối đa 10 chiếc / biến thể (chống gom hàng). */
     public static final int SO_LUONG_TOI_DA_MOI_LAN = 10;
 
     private final SanPhamChiTietService sanPhamChiTietService;
     private final KhuyenMaiService khuyenMaiService;
     private final GiamGiaService giamGiaService;
 
-    /** Thêm sản phẩm vào giỏ, có kiểm tra tồn kho. Trả về null nếu OK, hoặc thông báo lỗi/cảnh báo. */
     public String themVaoGio(GioHang gioHang, String maSPCT, int soLuong) {
         if (soLuong <= 0) return "Số lượng không hợp lệ.";
         SanPhamChiTiet spct = sanPhamChiTietService.findbyId(maSPCT).orElse(null);
         if (spct == null) return "Sản phẩm không tồn tại.";
         String tt = spct.getTrangThai();
         if ("Ngừng bán".equals(tt) || "Ngừng kinh doanh".equals(tt)) return "Sản phẩm này đã ngừng kinh doanh.";
-        if (spct.getSoLuongTon() == null || spct.getSoLuongTon() <= 0) return "Sản phẩm đã hết hàng.";
+        if (khaDung(spct) <= 0) return "Sản phẩm đã hết hàng.";
 
         int daCo = gioHang.getDanhSach().containsKey(maSPCT)
                 ? gioHang.getDanhSach().get(maSPCT).getSoLuong() : 0;
         int soLuongMong = Math.min(soLuong, SO_LUONG_TOI_DA_MOI_LAN);
-        if (daCo + soLuongMong > spct.getSoLuongTon()) {
-            int conLai = spct.getSoLuongTon() - daCo;
+        if (daCo + soLuongMong > khaDung(spct)) {
+            int conLai = khaDung(spct) - daCo;
             if (conLai <= 0) return "Bạn đã thêm tối đa số lượng còn lại của sản phẩm này vào giỏ.";
             gioHang.themSanPham(maSPCT, conLai);
             return "Chỉ còn " + conLai + " sản phẩm, đã thêm tối đa có thể vào giỏ hàng.";
@@ -53,7 +59,6 @@ public class GioHangService {
         return null;
     }
 
-    /** Đặt lại số lượng 1 dòng giỏ. Trả về null nếu OK, hoặc cảnh báo (đã tự điều chỉnh). */
     public String capNhatSoLuong(GioHang gioHang, String maSPCT, int soLuong) {
         if (soLuong <= 0) {
             gioHang.xoaSanPham(maSPCT);
@@ -64,7 +69,7 @@ public class GioHangService {
             gioHang.xoaSanPham(maSPCT);
             return "Sản phẩm không còn tồn tại, đã xoá khỏi giỏ hàng.";
         }
-        int soLuongTon = spct.getSoLuongTon() != null ? spct.getSoLuongTon() : 0;
+        int soLuongTon = khaDung(spct);   // KHẢ DỤNG = tồn thật - đang giữ chỗ
         if (soLuong > soLuongTon) {
             gioHang.capNhatSoLuong(maSPCT, soLuongTon);
             return soLuongTon == 0 ? "Sản phẩm đã hết hàng." : "Chỉ còn " + soLuongTon + " sản phẩm trong kho.";
@@ -75,6 +80,16 @@ public class GioHangService {
 
     /** Dựng toàn cảnh giỏ hàng (KM, voucher, ship) từ dữ liệu MỚI NHẤT trong CSDL. */
     public GioHangView xemGioHang(GioHang gioHang, String maKhachHangDangNhap) {
+        return xemGioHang(gioHang, maKhachHangDangNhap, null, null);
+    }
+
+    /**
+     * Dựng giỏ hàng kèm CƯỚC VẬN CHUYỂN THẬT: nếu biết quận/huyện + phường/xã người
+     * nhận (mã GHN) và API đã cấu hình -> gọi Giao Hàng Nhanh lấy cước theo tuyến;
+     * ngược lại (chưa chọn địa chỉ / chưa cấu hình / API lỗi) -> dùng biểu phí cố định.
+     */
+    public GioHangView xemGioHang(GioHang gioHang, String maKhachHangDangNhap,
+                                  Integer maQuanHuyenGHN, String maPhuongXaGHN) {
         GioHangView view = new GioHangView();
 
         for (Map.Entry<String, GioHangItem> e : new LinkedHashMap<>(gioHang.getDanhSach()).entrySet()) {
@@ -96,7 +111,7 @@ public class GioHangService {
                 continue;
             }
 
-            int soLuongTon = spct.getSoLuongTon() != null ? spct.getSoLuongTon() : 0;
+            int soLuongTon = khaDung(spct);   // KHẢ DỤNG = tồn thật - đang giữ chỗ
             int soLuongTinh = Math.min(soLuongTrongGio, soLuongTon);
             if (soLuongTinh != soLuongTrongGio) {
                 gioHang.capNhatSoLuong(maSPCT, soLuongTinh);
@@ -156,15 +171,33 @@ public class GioHangService {
             }
         }
 
-        // Phí ship: miễn phí từ ngưỡng, tính trên tổng tiền hàng SAU voucher
         BigDecimal tienSauVoucher = tongTienHang.subtract(view.getSoTienGiamVoucher());
         boolean coHang = view.getDongHang().stream().anyMatch(CartLineVM::isConHopLe);
         if (coHang && tienSauVoucher.compareTo(NGUONG_FREESHIP) < 0) {
-            view.setTienShip(PHI_SHIP_MAC_DINH);
+            Integer phiGHN = giaoHangNhanhService.tinhPhi(
+                    maQuanHuyenGHN, maPhuongXaGHN,
+                    view.getTongSoLuong(),
+                    tienSauVoucher.longValue());
+            if (phiGHN != null) {
+                view.setTienShip(BigDecimal.valueOf(phiGHN));
+                view.setPhiShipGoc(BigDecimal.valueOf(phiGHN));
+                view.setNguonPhiShip("GHN");
+            } else {
+                view.setTienShip(PHI_SHIP_MAC_DINH);
+                view.setNguonPhiShip("CO_DINH");
+            }
             view.setConThieuDeFreeship(NGUONG_FREESHIP.subtract(tienSauVoucher));
         } else {
             view.setTienShip(BigDecimal.ZERO);
+            view.setNguonPhiShip("FREESHIP");
             view.setConThieuDeFreeship(BigDecimal.ZERO);
+            if (coHang) {
+                Integer phiGoc = giaoHangNhanhService.tinhPhi(
+                        maQuanHuyenGHN, maPhuongXaGHN,
+                        view.getTongSoLuong(),
+                        tienSauVoucher.longValue());
+                if (phiGoc != null) view.setPhiShipGoc(BigDecimal.valueOf(phiGoc));
+            }
         }
 
         BigDecimal tongThanhToan = tienSauVoucher.add(view.getTienShip());
@@ -174,17 +207,50 @@ public class GioHangService {
         return view;
     }
 
-    /** Áp voucher theo tên chương trình (khách gõ hoặc bấm chọn). Trả về null nếu OK. */
-    public String apDungVoucher(GioHang gioHang, String maKhachHangDangNhap, String tenVoucher) {
-        if (tenVoucher == null || tenVoucher.isBlank()) return "Vui lòng nhập mã giảm giá.";
-        GiamGia gg = giamGiaService.findByTen(tenVoucher.trim()).orElse(null);
-        if (gg == null) return "Mã giảm giá không tồn tại.";
+    public String apDungVoucher(GioHang gioHang, String maKhachHangDangNhap, String maVoucher) {
+        System.out.println("=== SERVICE: apDungVoucher ===");
+        System.out.println("1️⃣ tenVoucher: '" + maVoucher + "'");
+        System.out.println("2️⃣ maKhachHang: '" + maKhachHangDangNhap + "'");
+        System.out.println("3️⃣ gioHang: " + (gioHang != null ? "không null" : "NULL!"));
+
+        if (maVoucher == null || maVoucher.isBlank()) {
+            System.out.println("❌ Lỗi: voucher rỗng");
+            return "Vui lòng nhập mã giảm giá.";
+        }
+
+        String trimmed = maVoucher.trim();
+        System.out.println("4️⃣ Đang tìm voucher: '" + trimmed + "'");
+
+        GiamGia gg = giamGiaService.findByMa(trimmed).orElse(null);
+
+        if (gg == null) {
+            System.out.println("   ⚠️ Không tìm thấy theo mã, thử tìm theo tên...");
+            gg = giamGiaService.findByTen(trimmed).orElse(null);
+        }
+
+        if (gg == null) {
+            System.out.println("❌ Lỗi: Không tìm thấy voucher '" + trimmed + "'");
+            return "Mã giảm giá không tồn tại.";
+        }
+
+        System.out.println("5️⃣ Tìm thấy voucher:");
+        System.out.println("   - Mã: " + gg.getMaGiamGia());
+        System.out.println("   - Tên: " + gg.getTenGiamGia());
+        System.out.println("   - Loại áp dụng: " + gg.getLoaiApDung());
+        System.out.println("   - Số lượng: " + gg.getSoLuong());
+        System.out.println("   - Trạng thái: " + gg.getTrangThai());
+        System.out.println("   - Đơn tối thiểu: " + gg.getDonToiThieu());
 
         GioHangView tam = xemGioHang(gioHang, maKhachHangDangNhap);
+        System.out.println("6️⃣ Tổng tiền hàng: " + tam.getTongTienHang());
+
         String loi = giamGiaService.kiemTraVoucherHopLe(gg, maKhachHangDangNhap, tam.getTongTienHang());
+        System.out.println("7️⃣ Kết quả kiểm tra: " + (loi == null ? "HỢP LỆ" : "LỖI: " + loi));
+
         if (loi != null) return loi;
 
         gioHang.setMaGiamGiaApDung(gg.getMaGiamGia());
+        System.out.println("✅ Áp dụng thành công! Mã voucher: " + gg.getMaGiamGia());
         return null;
     }
 

@@ -52,10 +52,10 @@ public class NhanVienCaNhanController {
 
     @PostMapping("/cap-nhat")
     public String capNhatHoSo(@Valid @ModelAttribute("nhanVien") NhanVien form,
-                               BindingResult result,
-                               Authentication authentication,
-                               RedirectAttributes redirectAttributes,
-                               Model model) {
+                              BindingResult result,
+                              Authentication authentication,
+                              RedirectAttributes redirectAttributes,
+                              Model model) {
         NhanVien hienTai = nhanVienHienTai(authentication);
         if (hienTai == null) {
             model.addAttribute("nhanVien", null);
@@ -105,10 +105,10 @@ public class NhanVienCaNhanController {
 
     @PostMapping("/doi-mat-khau")
     public String xuLyDoiMatKhau(@Valid @ModelAttribute("doiMatKhau") DoiMatKhauDTO dto,
-                                  BindingResult result,
-                                  Authentication authentication,
-                                  Model model,
-                                  RedirectAttributes redirectAttributes) {
+                                 BindingResult result,
+                                 Authentication authentication,
+                                 Model model,
+                                 RedirectAttributes redirectAttributes) {
         if (!result.hasErrors() && !dto.getMatKhauMoi().equals(dto.getXnMatKhauMoi())) {
             result.rejectValue("xnMatKhauMoi", "error.doiMatKhau", "Mật khẩu xác nhận không khớp.");
         }

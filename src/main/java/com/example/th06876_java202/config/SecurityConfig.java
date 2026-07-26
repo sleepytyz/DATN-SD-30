@@ -1,6 +1,7 @@
 package com.example.th06876_java202.config;
 
 import com.example.th06876_java202.Service.TaiKhoanService;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.web.embedded.tomcat.TomcatServletWebServerFactory;
 import org.springframework.boot.web.server.WebServerFactoryCustomizer;
 import org.springframework.context.annotation.Bean;
@@ -19,11 +20,16 @@ import org.thymeleaf.extras.springsecurity6.dialect.SpringSecurityDialect;
 import org.springframework.security.web.session.HttpSessionEventPublisher;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import java.math.BigDecimal;
+
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
 @EnableAsync
 public class SecurityConfig {
+
+    @Value("${free.ship.threshold:2000000}")
+    private BigDecimal freeShipThreshold;
 
     @Bean
     public WebServerFactoryCustomizer<TomcatServletWebServerFactory> tomcatCustomizer() {
@@ -89,6 +95,8 @@ public class SecurityConfig {
                 // === Website bán hàng FS Shoes: xem sản phẩm & giỏ hàng không cần đăng nhập ===
                 .requestMatchers("/cua-hang/**").permitAll()
                 .requestMatchers("/gio-hang", "/gio-hang/**").permitAll()
+                // API địa giới + tính cước GHN (dữ liệu công khai, chỉ đọc)
+                .requestMatchers("/api/giao-hang/**").permitAll()
                 .requestMatchers("/api/cua-hang/**").permitAll()
 
                 // === Trang nội dung công khai: giới thiệu, liên hệ, theo dõi đơn, xem đánh giá ===
@@ -117,14 +125,9 @@ public class SecurityConfig {
                         "/kichthuoc/**", "/kieugiay/**", "/mausac/**", "/nhan-vien/**", "/nhap-hang/**",
                         "/sanphamct/**", "/sanpham/**", "/tai-khoan/**", "/thong-ke/**", "/thuonghieu/**",
                         "/cham-cong/**", "/nv-ca-nhan/**", "/staff/**",
-                        // [THÊM - GIAO CA] Ca bán hàng CỦA CHÍNH NHÂN VIÊN: mở ca, đóng ca,
-                        // xem tổng kết & lịch sử ca của mình, lịch làm việc của mình.
-                        // Phải khai báo TRƯỚC rule "/giao-ca/**" hasRole(ADMIN) ở dưới, nếu không
-                        // STAFF sẽ bị chặn và rơi vào vòng lặp khi bị đẩy sang màn hình mở ca.
+                        // [MERGE] Ca ban hang CUA CHINH NHAN VIEN (phai dat TRUOC rule /giao-ca/** = ADMIN)
                         "/giao-ca/phien", "/giao-ca/mo-ca", "/giao-ca/dong-ca",
-                        "/giao-ca/tong-ket", "/giao-ca/lich-su", "/giao-ca/lich-cua-toi",
-                        // Trang "Thống kê của tôi" (doanh số + chấm công cá nhân) cho cả STAFF
-                        "/thong-ke/ca-nhan", "/thong-ke/ca-nhan/**"
+                        "/giao-ca/tong-ket", "/giao-ca/lich-su", "/giao-ca/lich-cua-toi"
                 ).hasAnyRole("ADMIN", "STAFF")
 
                 // === Khu vực quản trị: sản phẩm, thuộc tính sản phẩm, nhân viên,

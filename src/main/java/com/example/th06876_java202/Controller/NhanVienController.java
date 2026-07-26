@@ -31,7 +31,9 @@ import java.io.IOException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.Period;
+import java.util.*;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Controller
 @RequestMapping("/nhan-vien")
@@ -348,5 +350,40 @@ public class NhanVienController {
     public String delete(@PathVariable("id") String id) {
         nhanVienRepository.updateTrangThai(id);
         return "redirect:/nhan-vien";
+    }
+
+    @GetMapping("/api/search-suggestions")
+    @ResponseBody
+    public ResponseEntity<?> searchSuggestions(@RequestParam("q") String keyword) {
+        try {
+            if (keyword == null || keyword.trim().isEmpty()) {
+                return ResponseEntity.ok(new ArrayList<>());
+            }
+
+            List<NhanVien> suggestions = nhanVienRepository.findTop10ByHoTenContainingOrMaNhanVienContaining(
+                    keyword.trim()
+            );
+            if (suggestions.size() > 10) {
+                suggestions = suggestions.subList(0, 10);
+            }
+
+            List<Map<String, String>> result = suggestions.stream()
+                    .map(nv -> {
+                        Map<String, String> map = new HashMap<>();
+                        map.put("maNhanVien", nv.getMaNhanVien());
+                        map.put("hoTen", nv.getHoTen());
+                        map.put("soDienThoai", nv.getSoDienThoai() != null ? nv.getSoDienThoai() : "");
+                        map.put("chucVu", nv.getChucVu() != null ? nv.getChucVu() : "");
+                        map.put("email", nv.getEmail() != null ? nv.getEmail() : "");
+                        return map;
+                    })
+                    .collect(Collectors.toList());
+
+            return ResponseEntity.ok(result);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Collections.singletonMap("error", "Có lỗi xảy ra khi tìm kiếm gợi ý"));
+        }
     }
 }

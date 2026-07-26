@@ -390,58 +390,6 @@
             font-size: 1rem;
         }
 
-        .invoice-stepper {
-            display: flex;
-            justify-content: space-between;
-            position: relative;
-            margin-bottom: 2rem;
-        }
-        .invoice-stepper::before {
-            content: "";
-            position: absolute;
-            top: 25px;
-            left: 0;
-            right: 0;
-            height: 4px;
-            background: #e0e0e0;
-            z-index: 1;
-        }
-        .timeline-step {
-            position: relative;
-            z-index: 2;
-            text-align: center;
-            flex: 1;
-        }
-        .timeline-step .icon {
-            width: 50px;
-            height: 50px;
-            border-radius: 50%;
-            background: #fff;
-            border: 3px solid #e0e0e0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin: 0 auto 10px;
-            transition: all 0.3s ease;
-            color: #a0a0a0;
-            font-size: 1.2rem;
-        }
-        .timeline-step.active .icon {
-            background: #c92327;
-            border-color: #c92327;
-            color: #fff;
-            box-shadow: 0 0 0 6px rgba(201, 35, 39, 0.15);
-        }
-        .timeline-step.active span {
-            color: #c92327;
-            font-weight: 600;
-        }
-        .timeline-step span {
-            font-size: 0.8rem;
-            color: #6c757d;
-            font-weight: 500;
-        }
-
         .filter-badge {
             display: inline-flex;
             align-items: center;
@@ -517,36 +465,36 @@
 
     <div class="content-wrapper">
 
-        <div th:replace="fragments/header :: header('Quản lý hóa đơn', 'Hóa đơn')"></div>
+        <div th:replace="~{fragments/header :: header('Quản lý hóa đơn', 'Hóa đơn')}"></div>
 
         <div class="content-body px-3 py-3">
 
             <!-- Toast Container -->
             <div class="toast-container-custom" id="toastContainer"></div>
 
-            <!-- Stats -->
-            <div class="stats-bar">
-                <div class="stats-item">
-                    <i class="bi bi-receipt text-danger"></i>
-                    Tổng hóa đơn: <span class="num" th:text="${totalItems}">0</span>
-                </div>
-                <div class="stats-item">
-                    <i class="bi bi-check-circle text-success"></i>
-                    Đã thanh toán: <span class="num" th:text="${totalDaThanhToan != null ? totalDaThanhToan : 0}">0</span>
-                </div>
-                <div class="stats-item">
-                    <i class="bi bi-truck text-primary"></i>
-                    Đã giao: <span class="num" th:text="${totalDaGiao != null ? totalDaGiao : 0}">0</span>
-                </div>
-                <div class="stats-item">
-                    <i class="bi bi-arrow-return-left text-warning"></i>
-                    Đã trả hàng: <span class="num" th:text="${totalDaTraHang != null ? totalDaTraHang : 0}">0</span>
-                </div>
-                <div class="stats-item">
-                    <i class="bi bi-x-circle text-danger"></i>
-                    Đã huỷ: <span class="num" th:text="${totalDaHuy != null ? totalDaHuy : 0}">0</span>
-                </div>
-            </div>
+<!--            &lt;!&ndash; Stats &ndash;&gt;-->
+<!--            <div class="stats-bar">-->
+<!--                <div class="stats-item">-->
+<!--                    <i class="bi bi-receipt text-danger"></i>-->
+<!--                    Tổng hóa đơn: <span class="num" th:text="${totalItems}">0</span>-->
+<!--                </div>-->
+<!--                <div class="stats-item">-->
+<!--                    <i class="bi bi-check-circle text-success"></i>-->
+<!--                    Đã thanh toán: <span class="num" th:text="${totalDaThanhToan != null ? totalDaThanhToan : 0}">0</span>-->
+<!--                </div>-->
+<!--                <div class="stats-item">-->
+<!--                    <i class="bi bi-truck text-primary"></i>-->
+<!--                    Đã giao: <span class="num" th:text="${totalDaGiao != null ? totalDaGiao : 0}">0</span>-->
+<!--                </div>-->
+<!--                <div class="stats-item">-->
+<!--                    <i class="bi bi-arrow-return-left text-warning"></i>-->
+<!--                    Đã trả hàng: <span class="num" th:text="${totalDaTraHang != null ? totalDaTraHang : 0}">0</span>-->
+<!--                </div>-->
+<!--                <div class="stats-item">-->
+<!--                    <i class="bi bi-x-circle text-danger"></i>-->
+<!--                    Đã huỷ: <span class="num" th:text="${totalDaHuy != null ? totalDaHuy : 0}">0</span>-->
+<!--                </div>-->
+<!--            </div>-->
 
             <!-- Filter Card -->
             <div class="card card-custom mb-4 shadow-sm border-0">
@@ -559,12 +507,8 @@
 
                 <div class="card-body bg-white p-4">
 
-                    <!-- ===== LỌC NHANH THEO NGÀY ===== -->
                     <div class="row mb-3">
                         <div class="col-12">
-                            <label class="form-label fw-semibold text-dark small mb-2">
-                                <i class="bi bi-clock-history text-danger me-1"></i>Lọc nhanh theo ngày
-                            </label>
                             <div class="d-flex flex-wrap gap-2">
                                 <a th:href="@{/hoa-don/index(filterType='today')}"
                                    class="btn btn-outline-danger btn-sm quick-filter-btn"
@@ -610,8 +554,6 @@
                     </div>
 
                     <hr class="my-3">
-
-                    <!-- ===== FILTER CHI TIẾT ===== -->
                     <form method="get" th:action="@{/hoa-don/index}" class="filter-form">
                         <div class="row g-3">
                             <div class="col-lg-3 col-md-6">
@@ -664,23 +606,23 @@
             </div>
 
             <div class="toolbar">
-                <div class="toolbar-left">
-                    <div class="status-tabs">
-                        <a th:href="@{/hoa-don/index}" class="tab-item" th:classappend="${param.tt == null && filterType == null} ? ' active' : ''">Tất cả</a>
-                        <a th:href="@{/hoa-don/index(tt='Đã thanh toán')}" class="tab-item" th:classappend="${param.tt == 'Đã thanh toán'} ? ' active' : ''">Đã thanh toán</a>
-                        <a th:href="@{/hoa-don/index(tt='Đã giao')}" class="tab-item" th:classappend="${param.tt == 'Đã giao'} ? ' active' : ''">Đã giao</a>
-                        <a th:href="@{/hoa-don/index(tt='Đã trả hàng')}" class="tab-item" th:classappend="${param.tt == 'Đã trả hàng'} ? ' active' : ''">Đã trả hàng</a>
-                        <a th:href="@{/hoa-don/index(tt='Đã huỷ')}" class="tab-item" th:classappend="${param.tt == 'Đã huỷ'} ? ' active' : ''">Đã huỷ</a>
-                    </div>
-                    <span th:if="${filterType != null}" class="badge bg-info ms-2">
-                        <i class="bi bi-clock me-1"></i>
-                        <span th:if="${filterType == 'today'}">Hôm nay</span>
-                        <span th:if="${filterType == 'yesterday'}">Hôm qua</span>
-                        <span th:if="${filterType == 'week'}">7 ngày</span>
-                        <span th:if="${filterType == 'month'}">30 ngày</span>
-                        <span th:if="${filterType == 'thisMonth'}">Tháng này</span>
-                    </span>
-                </div>
+<!--                <div class="toolbar-left">-->
+<!--                    <div class="status-tabs">-->
+<!--                        <a th:href="@{/hoa-don/index}" class="tab-item" th:classappend="${param.tt == null && filterType == null} ? ' active' : ''">Tất cả</a>-->
+<!--                        <a th:href="@{/hoa-don/index(tt='Đã thanh toán')}" class="tab-item" th:classappend="${param.tt == 'Đã thanh toán'} ? ' active' : ''">Đã thanh toán</a>-->
+<!--                        <a th:href="@{/hoa-don/index(tt='Đã giao')}" class="tab-item" th:classappend="${param.tt == 'Đã giao'} ? ' active' : ''">Đã giao</a>-->
+<!--                        <a th:href="@{/hoa-don/index(tt='Đã trả hàng')}" class="tab-item" th:classappend="${param.tt == 'Đã trả hàng'} ? ' active' : ''">Đã trả hàng</a>-->
+<!--                        <a th:href="@{/hoa-don/index(tt='Đã huỷ')}" class="tab-item" th:classappend="${param.tt == 'Đã huỷ'} ? ' active' : ''">Đã huỷ</a>-->
+<!--                    </div>-->
+<!--                    <span th:if="${filterType != null}" class="badge bg-info ms-2">-->
+<!--                        <i class="bi bi-clock me-1"></i>-->
+<!--                        <span th:if="${filterType == 'today'}">Hôm nay</span>-->
+<!--                        <span th:if="${filterType == 'yesterday'}">Hôm qua</span>-->
+<!--                        <span th:if="${filterType == 'week'}">7 ngày</span>-->
+<!--                        <span th:if="${filterType == 'month'}">30 ngày</span>-->
+<!--                        <span th:if="${filterType == 'thisMonth'}">Tháng này</span>-->
+<!--                    </span>-->
+<!--                </div>-->
                 <div class="toolbar-right">
                     <a th:href="@{/hoa-don/export-excel(
                         mahd=${param.mahd},
@@ -739,7 +681,7 @@
                             </td>
                             <td class="col-hanhdong">
                                 <a class="btn-action btn-action-info"
-                                   th:href="@{/hoa-don/index(mahd=${hd.maHoaDon})}"
+                                   th:href="@{/hoa-don/detail(mahd=${hd.maHoaDon})}"
                                    title="Xem chi tiết">
                                     <i class="bi bi-eye"></i>
                                 </a>
@@ -810,127 +752,6 @@
     </div>
 </div>
 
-<!-- Modal Chi tiết hóa đơn -->
-<div class="modal fade" id="hoaDonModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-xl modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg">
-
-            <div class="modal-header text-white" style="background: #c92327;">
-                <h5 class="modal-title d-flex align-items-center gap-2">
-                    <i class="bi bi-receipt-cutoff"></i>
-                    <span>Chi Tiết Hóa Đơn</span>
-                </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-
-            <div class="modal-body p-4 bg-light-subtle">
-                <!-- Stepper -->
-                <div class="invoice-stepper mb-4 pt-3">
-                    <div class="timeline-step" th:classappend="${hd != null && (hd.trangThai == 'Đã thanh toán' || hd.trangThai == 'Đã giao' || hd.trangThai == 'Đã trả hàng')} ? ' active' : ''">
-                        <div class="icon"><i class="fa-solid fa-money-check-dollar"></i></div>
-                        <span>Đã thanh toán</span>
-                    </div>
-                    <div class="timeline-step" th:classappend="${hd != null && (hd.trangThai == 'Đã giao' || hd.trangThai == 'Đã trả hàng')} ? ' active' : ''">
-                        <div class="icon"><i class="fa-solid fa-truck-fast"></i></div>
-                        <span>Đã giao</span>
-                    </div>
-                    <div class="timeline-step" th:classappend="${hd != null && hd.trangThai == 'Đã trả hàng'} ? ' active' : ''">
-                        <div class="icon"><i class="fa-solid fa-rotate-left"></i></div>
-                        <span>Đã trả hàng</span>
-                    </div>
-                    <div class="timeline-step" th:classappend="${hd != null && hd.trangThai == 'Đã huỷ'} ? ' active' : ''">
-                        <div class="icon"><i class="fa-solid fa-ban"></i></div>
-                        <span>Đã huỷ</span>
-                    </div>
-                </div>
-
-                <!-- Thông tin chi tiết -->
-                <div class="row g-3">
-                    <div class="col-md-6">
-                        <label class="form-label fw-semibold small text-secondary">Mã hóa đơn</label>
-                        <input class="form-control bg-light border-secondary-subtle fw-bold" th:value="${hd != null ? 'HD' + hd.maHoaDon : ''}" readonly>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label fw-semibold small text-secondary">Nhân viên phụ trách</label>
-                        <input class="form-control bg-light border-secondary-subtle" th:value="${hd != null && hd.maNhanVien != null ? hd.maNhanVien.hoTen : ''}" readonly>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label fw-semibold small text-secondary">Khách hàng</label>
-                        <input class="form-control bg-light border-secondary-subtle" th:value="${hd != null && hd.maKhachHang != null ? hd.maKhachHang.hoTen + ' - ' + hd.maKhachHang.sdt : 'Khách lẻ'}" readonly>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label fw-semibold small text-secondary">Tổng tiền</label>
-                        <input class="form-control bg-light border-secondary-subtle text-danger fw-bold" th:value="${hd != null ? #numbers.formatDecimal(hd.tongTien,0,'COMMA',0,'POINT') + ' ₫' : ''}" readonly>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label fw-semibold small text-secondary">Phương thức thanh toán</label>
-                        <input class="form-control bg-light border-secondary-subtle" th:value="${hd != null ? hd.phuongThucThanhToan : ''}" readonly>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label fw-semibold small text-secondary">Trạng thái</label>
-                        <input class="form-control bg-light border-secondary-subtle fw-bold" th:value="${hd != null ? hd.trangThai : ''}" readonly>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label fw-semibold small text-secondary">Loại hoá đơn</label>
-                        <input class="form-control bg-light border-secondary-subtle" th:value="${hd != null ? hd.loaiBan : ''}" readonly>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label fw-semibold small text-secondary">Ngày tạo</label>
-                        <input class="form-control bg-light border-secondary-subtle" th:value="${hd != null ? #temporals.format(hd.ngayTao, 'dd/MM/yyyy HH:mm') : ''}" readonly>
-                    </div>
-                    <div class="col-12">
-                        <label class="form-label fw-semibold small text-secondary">Ghi chú</label>
-                        <textarea class="form-control bg-light border-secondary-subtle" rows="2" readonly th:text="${hd != null ? hd.ghiChu : ''}"></textarea>
-                    </div>
-
-                    <!-- Danh sách sản phẩm -->
-                    <div class="col-12 mt-4">
-                        <h6 class="fw-bold text-dark d-flex align-items-center gap-2 mb-3">
-                            <i class="bi bi-cart-check-fill text-danger"></i>
-                            <span>Danh sách sản phẩm</span>
-                        </h6>
-                        <div class="table-responsive border rounded bg-white">
-                            <table class="table table-hover align-middle mb-0">
-                                <thead class="table-light">
-                                <tr>
-                                    <th style="width: 60px;">STT</th>
-                                    <th>Sản phẩm</th>
-                                    <th>Kích cỡ</th>
-                                    <th>Màu sắc</th>
-                                    <th style="width: 80px;">SL</th>
-                                    <th>Đơn giá</th>
-                                    <th>Giảm giá</th>
-                                    <th>Thành tiền</th>
-                                </tr>
-                                </thead>
-                                <tbody>
-                                <tr th:each="item, stt : ${listsp}">
-                                    <td th:text="${stt.count}"></td>
-                                    <td class="fw-medium" th:text="${item.sanPhamChiTiet.sanPham.tenSanPham}"></td>
-                                    <td><span class="badge bg-light text-dark border" th:text="${item.sanPhamChiTiet.kichThuoc.tenKichThuoc}"></span></td>
-                                    <td th:text="${item.sanPhamChiTiet.mauSac.tenMauSac}"></td>
-                                    <td class="fw-bold text-center" th:text="${item.soLuong}"></td>
-                                    <td th:text="${#numbers.formatDecimal(item.donGia,0,'COMMA',0,'POINT')} + ' ₫'"></td>
-                                    <td class="small text-muted" th:text="${item.maHoaDon.maGiamGia != null ? item.maHoaDon.maGiamGia.tenGiamGia + ' (-' + #numbers.formatDecimal(item.maHoaDon.maGiamGia.giaTriGiam,0,'COMMA',0,'POINT') + '₫)' : 'Không áp dụng'}"></td>
-                                    <td class="fw-bold text-dark" th:text="${#numbers.formatDecimal(item.thanhTien,0,'COMMA',0,'POINT')} + ' ₫'"></td>
-                                </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="modal-footer bg-light border-top p-3">
-                <button type="button" class="btn btn-secondary fw-semibold px-4" data-bs-dismiss="modal">
-                    <i class="bi bi-x-circle me-1"></i> Đóng
-                </button>
-            </div>
-
-        </div>
-    </div>
-</div>
-
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
 
 <script>
@@ -990,21 +811,7 @@
         if (errorMsg && errorMsg !== '' && errorMsg !== 'null' && errorMsg !== 'undefined') {
             showToast(errorMsg, 'error');
         }
-
-        // Hiển thị modal nếu có dữ liệu hóa đơn
-        var hdExists = document.querySelector('meta[name="hdExists"]')?.getAttribute('content') === 'true';
-        if (hdExists) {
-            var myModal = new bootstrap.Modal(document.getElementById('hoaDonModal'));
-            myModal.show();
-        }
     });
-
-    // ===== MODAL =====
-    th:if="${hd != null}">
-        document.addEventListener("DOMContentLoaded", function() {
-            var myModal = new bootstrap.Modal(document.getElementById('hoaDonModal'));
-            myModal.show();
-        });
 </script>
 
 </body>

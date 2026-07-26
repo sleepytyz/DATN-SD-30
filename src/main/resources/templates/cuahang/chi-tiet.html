@@ -66,6 +66,13 @@
             </div>
             <div class="fs-stock-line" id="fsStockLine">Vui lòng chọn kích thước để xem tồn kho.</div>
 
+            <!-- ===== TẤT CẢ BIẾN THỂ ĐANG GIẢM GIÁ (JS bơm) ===== -->
+            <div id="fsSaleVariants" style="display:none">
+                <div class="fs-sv-title"><i class="bi bi-lightning-charge-fill"></i>
+                    Các biến thể đang giảm giá</div>
+                <div class="fs-sv-list" id="fsSaleVariantList"></div>
+            </div>
+
             <div class="fs-buy-row">
                 <div class="fs-qty">
                     <button type="button" id="fsQtyMinus" aria-label="Giảm">−</button>
@@ -124,7 +131,6 @@
                 </div>
             </div>
 
-            <!-- Form gửi đánh giá -->
             <div class="fs-review-form" th:if="${coTheDanhGia}">
                 <b><i class="bi bi-pencil-square"></i> Bạn đã mua sản phẩm này — hãy chia sẻ cảm nhận!</b>
                 <form th:action="@{/danh-gia/gui}" method="post">
@@ -173,7 +179,6 @@
         </div>
     </div>
 
-    <!-- ================= SẢN PHẨM LIÊN QUAN ================= -->
     <section class="fs-section" th:if="${lienQuan != null && !lienQuan.isEmpty()}" style="padding-top:0">
         <div class="fs-section-head">
             <div><h2><i class="bi bi-collection"></i> Sản phẩm liên quan</h2>
@@ -193,6 +198,7 @@
 <script th:inline="javascript">
     /* Danh sách biến thể (màu/size/giá/tồn/ảnh) được bơm từ server */
     window.FS_BIEN_THE = /*[[${bienThe}]]*/ [];
+    window.FS_BT_CHON = /*[[${btChon}]]*/ null;
 </script>
 <script th:src="@{/storefront/js/chi-tiet.js}"></script>
 </body>

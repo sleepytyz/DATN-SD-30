@@ -28,6 +28,9 @@ public class DiaChiService {
     private static final Logger logger = LoggerFactory.getLogger(DiaChiService.class);
 
     @Autowired
+    private GHNLocationService ghnLocationService;
+
+    @Autowired
     private DiaChiRepo diaChiRepo;
 
     // ============ RESET ĐỊA CHỈ MẶC ĐỊNH ============
@@ -182,4 +185,6 @@ public class DiaChiService {
     public List<DiaChi> findByTenNguoiNhan(String tenNguoiNhan) {
         return diaChiRepo.findByTenNguoiNhanContaining(tenNguoiNhan);
     }
+
+
 }

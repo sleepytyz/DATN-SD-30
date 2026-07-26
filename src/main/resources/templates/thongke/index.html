@@ -208,38 +208,51 @@
 
             <!-- Charts -->
             <div class="row g-3 mb-3">
-                <div class="col-md-8">
+                <div class="col-md-12">
                     <div class="card-box">
                         <div class="card-box-header">
-                            <span><i class="bi bi-bar-chart-line me-2" style="color:#E53935"></i>Doanh thu theo ngày</span>
+                            <span><i class="bi bi-graph-up me-2" style="color:#E53935"></i>Doanh thu theo ngày</span>
                         </div>
                         <div class="chart-wrap"><canvas id="revenueChart"></canvas></div>
                     </div>
                 </div>
-                <div class="col-md-4">
-                    <div class="card-box h-100">
-                        <div class="card-box-header">
-                            <span><i class="bi bi-pie-chart-fill me-2" style="color:#E53935"></i>Doanh thu theo tháng</span>
-                        </div>
-                        <div class="chart-wrap"><canvas id="monthlyChart"></canvas></div>
-                    </div>
-                </div>
             </div>
 
-            <!-- [MỚI] Phân bổ trạng thái đơn + Top sản phẩm bán chạy -->
+            <!-- [MỚI - LIÊN QUAN GIAO CA] Doanh thu theo ca + Top sản phẩm bán chạy -->
             <div class="row g-3 mb-3">
                 <div class="col-md-5">
                     <div class="card-box h-100">
                         <div class="card-box-header">
-                            <span><i class="bi bi-pie-chart me-2" style="color:#E53935"></i>Phân bổ trạng thái đơn hàng</span>
+                            <span><i class="bi bi-clock-history me-2" style="color:#E53935"></i>Doanh thu theo ca làm việc</span>
                         </div>
-                        <div th:if="${phanBoTrangThai == null or phanBoTrangThai.isEmpty()}"
+                        <div th:if="${doanhThuTheoCa == null or doanhThuTheoCa.isEmpty()}"
                              style="text-align:center;padding:44px;color:#9CA3AF;">
                             <i class="bi bi-inbox" style="font-size:30px;"></i>
-                            <div style="margin-top:8px;">Chưa có đơn hàng nào trong kỳ này.</div>
+                            <div style="margin-top:8px;">Chưa có doanh thu theo ca trong kỳ này.</div>
                         </div>
-                        <div th:unless="${phanBoTrangThai == null or phanBoTrangThai.isEmpty()}"
-                             class="chart-wrap"><canvas id="statusChart"></canvas></div>
+                        <div th:unless="${doanhThuTheoCa == null or doanhThuTheoCa.isEmpty()}"
+                             style="padding:6px 16px 16px;">
+                            <table class="mini-table">
+                                <thead>
+                                <tr>
+                                    <th>Ca làm việc</th>
+                                    <th style="text-align:center;">Số đơn</th>
+                                    <th style="text-align:right;">Doanh thu</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="ca : ${doanhThuTheoCa}">
+                                    <td>
+                                        <i class="bi bi-clock me-1" style="color:#E53935"></i>
+                                        <span th:text="${ca.tenCa}">Ca sáng</span>
+                                    </td>
+                                    <td style="text-align:center;" th:text="${ca.soDon}">0</td>
+                                    <td style="text-align:right;font-weight:600;"
+                                        th:text="${#numbers.formatDecimal(ca.doanhThu, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 </div>
 
@@ -433,6 +446,53 @@
                 </div>
             </div>
 
+            <!-- [MỚI] Chi tiết từng đơn đã bán theo ngày -->
+            <div class="card-box">
+                <div class="card-box-header">
+                    <div>
+                        <span><i class="bi bi-receipt me-2" style="color:#E53935"></i>Chi tiết từng đơn đã bán</span>
+                        <div class="subtitle">Danh sách các đơn đã bán (đã thu tiền) trong khoảng ngày đang xem</div>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="mini-table">
+                        <thead>
+                        <tr>
+                            <th>Mã HĐ</th>
+                            <th>Thời gian</th>
+                            <th>Khách hàng</th>
+                            <th>Nhân viên</th>
+                            <th>Phương thức</th>
+                            <th style="text-align:right;">Tổng tiền</th>
+                            <th>Trạng thái</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="don : ${danhSachDon}">
+                            <td class="fw-bold" th:text="${don.maHoaDon}">HD001</td>
+                            <td th:text="${#dates.format(don.ngayTao, 'HH:mm dd/MM/yyyy')}">08:30 01/01/2026</td>
+                            <td th:text="${don.tenKhachHang}">Khách lẻ</td>
+                            <td th:text="${don.hoTenNhanVien}">--</td>
+                            <td th:text="${don.phuongThuc}">Tiền mặt</td>
+                            <td style="text-align:right;font-weight:600;color:#059669"
+                                th:text="${#numbers.formatDecimal(don.tongTien, 0, 'COMMA', 0, 'POINT') + ' ₫'}">0 ₫</td>
+                            <td>
+                                <span class="pill"
+                                      th:classappend="${don.trangThai == 'Đã thanh toán' ? 'pill-green' : 'pill-blue'}"
+                                      th:text="${don.trangThai}">Đã thanh toán</span>
+                            </td>
+                        </tr>
+                        <tr th:if="${danhSachDon == null or danhSachDon.isEmpty()}">
+                            <td colspan="7" class="text-center text-muted py-4">
+                                <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+                                Không có đơn nào đã bán trong khoảng thời gian này
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
         </div><!-- /content-body -->
     </div><!-- /content-wrapper -->
 </div>
@@ -441,35 +501,34 @@
 <script th:inline="javascript">
     /*<![CDATA[*/
     const data = /*[[${thongKeNgay}]]*/ [];
-    const monthlyData = /*[[${thongKeThang}]]*/ [];
 
     const labels = data.map(item => item.ngay || '').reverse();
     const revenueData = data.map(item => item.doanhThu || 0).reverse();
     const orderData = data.map(item => item.soDonHang || 0).reverse();
 
     new Chart(document.getElementById('revenueChart').getContext('2d'), {
-        type: 'bar',
+        type: 'line',
         data: {
             labels,
             datasets: [
                 {
                     label: 'Doanh thu',
                     data: revenueData,
-                    backgroundColor: 'rgba(229,57,53,.15)',
                     borderColor: '#E53935',
-                    borderWidth: 2,
-                    borderRadius: 5,
+                    backgroundColor: 'rgba(229,57,53,.10)',
+                    borderWidth: 2.5,
+                    tension: .4, fill: true,
+                    pointBackgroundColor: '#E53935', pointRadius: 3, pointHoverRadius: 5,
                     yAxisID: 'y', order: 1
                 },
                 {
                     label: 'Số đơn',
                     data: orderData,
-                    type: 'line',
                     borderColor: '#2563EB',
                     backgroundColor: 'rgba(37,99,235,.08)',
                     borderWidth: 2,
-                    tension: .4, fill: true,
-                    pointBackgroundColor: '#2563EB', pointRadius: 4,
+                    tension: .4, fill: false,
+                    pointBackgroundColor: '#2563EB', pointRadius: 3,
                     yAxisID: 'y1', order: 0
                 }
             ]
@@ -479,9 +538,9 @@
             plugins: {
                 legend: { position: 'top', labels: { usePointStyle: true, padding: 20, font: { size: 12 } } },
                 tooltip: { callbacks: { label: ctx => {
-                    if (ctx.dataset.label.includes('Doanh')) return ctx.dataset.label + ': ' + ctx.parsed.y.toLocaleString('vi-VN') + ' ₫';
-                    return ctx.dataset.label + ': ' + ctx.parsed.y;
-                }}}
+                            if (ctx.dataset.label.includes('Doanh')) return ctx.dataset.label + ': ' + ctx.parsed.y.toLocaleString('vi-VN') + ' ₫';
+                            return ctx.dataset.label + ': ' + ctx.parsed.y;
+                        }}}
             },
             scales: {
                 y:  { type: 'linear', position: 'left', beginAtZero: true, grid: { color: '#F3F4F6' },
@@ -491,89 +550,6 @@
         }
     });
 
-    if (monthlyData && monthlyData.length > 0) {
-        const monthLabels = monthlyData.map(item => (item.thang + '/' + item.nam));
-        const monthRevenue = monthlyData.map(item => item.doanhThu || 0);
-
-        new Chart(document.getElementById('monthlyChart').getContext('2d'), {
-            type: 'doughnut',
-            data: {
-                labels: monthLabels,
-                datasets: [{
-                    data: monthRevenue,
-                    backgroundColor: ['#E53935', '#2563EB', '#059669', '#D97706', '#7C3AED', '#0891B2'],
-                    borderColor: '#fff',
-                    borderWidth: 2,
-                }]
-            },
-            options: {
-                responsive: true, maintainAspectRatio: false,
-                plugins: {
-                    legend: { position: 'bottom', labels: { font: { size: 11 }, padding: 10, usePointStyle: true } },
-                    tooltip: { callbacks: { label: ctx => {
-                        const total = ctx.dataset.data.reduce((a,b) => a+b, 0);
-                        const pct = total > 0 ? ((ctx.parsed/total)*100).toFixed(1) : 0;
-                        return ctx.label + ': ' + ctx.parsed.toLocaleString('vi-VN') + ' ₫ (' + pct + '%)';
-                    }}}
-                },
-                cutout: '65%'
-            }
-        });
-    } else {
-        document.getElementById('monthlyChart').parentElement.innerHTML =
-            '<div class="text-center text-muted py-5"><i class="bi bi-inbox fs-2 d-block mb-2"></i>Chưa có dữ liệu theo tháng</div>';
-    }
-
-    // ============================================================
-    // [MỚI] BIỂU ĐỒ TRÒN: PHÂN BỔ TRẠNG THÁI ĐƠN HÀNG
-    // ============================================================
-    const phanBo = /*[[${phanBoTrangThai}]]*/ [];
-    const canvasTT = document.getElementById('statusChart');
-
-    if (canvasTT && phanBo && phanBo.length > 0) {
-        // Màu theo ý nghĩa trạng thái, giúp nhìn là hiểu ngay
-        const mauTheoTrangThai = {
-            'Đã thanh toán': '#16A34A',   // xanh lá - đã thu tiền
-            'Đã giao':       '#22C55E',   // xanh lá nhạt - giao xong
-            'Đang giao':     '#2563EB',   // xanh dương - đang chạy
-            'Đã xác nhận':   '#3B82F6',
-            'Đang xử lý':    '#F59E0B',   // vàng - chờ xử lý
-            'Chờ xác nhận':  '#FBBF24',
-            'Đã huỷ':        '#DC2626',   // đỏ - huỷ
-            'Đã hủy':        '#DC2626',
-            'Đã trả hàng':   '#9CA3AF'    // xám - trả hàng
-        };
-
-        const nhan = phanBo.map(p => p.trangThai);
-        const soDon = phanBo.map(p => p.soDon);
-        const mau = nhan.map(t => mauTheoTrangThai[t] || '#9CA3AF');
-        const tongDon = soDon.reduce((a, b) => a + b, 0);
-
-        new Chart(canvasTT.getContext('2d'), {
-            type: 'doughnut',
-            data: {
-                labels: nhan,
-                datasets: [{ data: soDon, backgroundColor: mau, borderWidth: 2, borderColor: '#fff' }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11.5 } } },
-                    tooltip: {
-                        callbacks: {
-                            label: function (ctx) {
-                                const pct = tongDon > 0
-                                    ? ((ctx.parsed / tongDon) * 100).toFixed(1) : 0;
-                                return ctx.label + ': ' + ctx.parsed + ' đơn (' + pct + '%)';
-                            }
-                        }
-                    }
-                },
-                cutout: '58%'
-            }
-        });
-    }
     /*]]>*/
 </script>
 </body>

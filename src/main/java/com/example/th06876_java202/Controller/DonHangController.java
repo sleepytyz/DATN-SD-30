@@ -12,6 +12,7 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -22,178 +23,163 @@ import java.util.*;
 public class DonHangController {
 
     @Autowired
-    private HoaDonService service;
+    private HoaDonService hoaDonService;
 
-    private final HoaDonChiTietService hoaDonChiTietService;
-    private final com.example.th06876_java202.Storefront.DonHangOnlineService donHangOnlineService;
+    @Autowired
+    private HoaDonChiTietService hoaDonChiTietService;
 
-    public DonHangController(HoaDonChiTietService hoaDonChiTietService,
-                            com.example.th06876_java202.Storefront.DonHangOnlineService donHangOnlineService) {
-        this.hoaDonChiTietService = hoaDonChiTietService;
-        this.donHangOnlineService = donHangOnlineService;
-    }
+    @Autowired
+    private com.example.th06876_java202.Storefront.DonHangOnlineService donHangOnlineService;
 
-    @GetMapping("/donhang")
-    public String hoaDon(Model model) {
-        model.addAttribute("pageTitle", "Hóa đơn");
-        return "donhang/index";
-    }
+    private static final int PAGE_SIZE = 5;
+
+    private static final List<String> ACTIVE_STATUSES = Arrays.asList("Chờ xác nhận", "Đã xác nhận", "Đang giao");
 
     @GetMapping("/index")
     public String index(
-            @PageableDefault(size = 5, sort = "maHoaDon", direction = Sort.Direction.DESC) Pageable pageable,
+            @PageableDefault(size = PAGE_SIZE, sort = "ngayTao", direction = Sort.Direction.DESC) Pageable pageable,
             @RequestParam(required = false) String mahd,
             @RequestParam(required = false) String tt,
-            @RequestParam(required = false) LocalDateTime ngay,
-            @RequestParam(required = false) LocalDateTime ngay2,
+            @RequestParam(required = false) String ngay,
+            @RequestParam(required = false) String ngay2,
             Model model) {
 
         model.addAttribute("activeMenu", "donhang");
+        model.addAttribute("pageSize", PAGE_SIZE);
 
-        // Danh sách trạng thái được phép hiển thị
-        List<String> allowedStatuses = Arrays.asList("Chờ xác nhận", "Đã xác nhận", "Đang giao");
+        List<String> ALL_STATUSES = Arrays.asList("Chờ xác nhận", "Đã xác nhận", "Đang giao", "Đã giao", "Đã huỷ", "Chờ thanh toán");
 
         Page<HoaDon> page = null;
 
-        // Xử lý lọc theo trạng thái
-        if (tt != null && !tt.trim().isEmpty()) {
-            // Nếu trạng thái được chọn nằm trong danh sách cho phép
-            if (allowedStatuses.contains(tt)) {
-                page = service.findByTrangThai(tt, pageable);
-            } else {
-                // Nếu chọn trạng thái không được phép, vẫn hiển thị các trạng thái cho phép
-                page = service.findByTrangThaiIn(allowedStatuses, pageable);
+        try {
+            if (tt != null && !tt.trim().isEmpty()) {
+                page = hoaDonService.findByTrangThai(tt.trim(), pageable);
             }
-        } else if (ngay != null || ngay2 != null) {
-            // Lọc theo ngày và chỉ lấy các trạng thái cho phép
-            page = service.searchByNgayTaodhAndStatus(ngay, ngay2, allowedStatuses, pageable);
-        } else if (mahd != null && !mahd.trim().isEmpty()) {
-            // Tìm theo mã và chỉ lấy các trạng thái cho phép
-            page = service.searchByMaAndStatus(mahd, allowedStatuses, pageable);
-        } else {
-            // Mặc định: chỉ lấy các trạng thái cho phép
-            page = service.findByTrangThaiIn(allowedStatuses, pageable);
+            else if ((ngay != null && !ngay.isEmpty()) || (ngay2 != null && !ngay2.isEmpty())) {
+                LocalDateTime ngayStart = null;
+                LocalDateTime ngayEnd = null;
+
+                if (ngay != null && !ngay.isEmpty()) {
+                    ngayStart = LocalDateTime.parse(ngay + "T00:00:00");
+                }
+                if (ngay2 != null && !ngay2.isEmpty()) {
+                    ngayEnd = LocalDateTime.parse(ngay2 + "T23:59:59");
+                }
+
+                page = hoaDonService.searchByNgayTaodhAndStatus(ngayStart, ngayEnd, ALL_STATUSES, pageable);
+            }
+            else if (mahd != null && !mahd.trim().isEmpty()) {
+                page = hoaDonService.searchByMaAndStatus(mahd.trim(), ALL_STATUSES, pageable);
+            }
+            else {
+                page = hoaDonService.findByTrangThaiIn(ACTIVE_STATUSES, pageable);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+            page = hoaDonService.findByTrangThaiIn(ACTIVE_STATUSES, pageable);
         }
 
-        // Nếu page vẫn null (trường hợp lỗi), lấy danh sách mặc định
         if (page == null) {
-            page = service.findByTrangThaiIn(allowedStatuses, pageable);
+            page = hoaDonService.findByTrangThaiIn(ACTIVE_STATUSES, pageable);
         }
 
         model.addAttribute("list", page.getContent());
         model.addAttribute("currentPage", page.getNumber());
         model.addAttribute("totalPages", page.getTotalPages());
         model.addAttribute("totalItems", page.getTotalElements());
+        model.addAttribute("totalChoXacNhan", hoaDonService.countByTrangThai("Chờ xác nhận"));
+        model.addAttribute("totalDaXacNhan", hoaDonService.countByTrangThai("Đã xác nhận"));
+        model.addAttribute("totalDangGiao", hoaDonService.countByTrangThai("Đang giao"));
 
-        // Thống kê số lượng theo từng trạng thái (chỉ trong danh sách cho phép)
-        model.addAttribute("totalChoXacNhan", service.countByTrangThai("Chờ xác nhận"));
-        model.addAttribute("totalDaXacNhan", service.countByTrangThai("Đã xác nhận"));
-        model.addAttribute("totalDangGiao", service.countByTrangThai("Đang giao"));
-        model.addAttribute("totalHoanThanh", 0); // Không hiển thị
-
+        model.addAttribute("mahd", mahd);
         model.addAttribute("tt", tt);
-
-        // Lấy chi tiết hóa đơn nếu có mahd
-        HoaDon hd = null;
-        if (mahd != null && !mahd.trim().isEmpty()) {
-            hd = service.findById(mahd);
-            if (hd != null && allowedStatuses.contains(hd.getTrangThai())) {
-                model.addAttribute("listsp", hoaDonChiTietService.findById(mahd));
-            } else {
-                model.addAttribute("listsp", List.of());
-                hd = null; // Không hiển thị nếu không thuộc trạng thái cho phép
-            }
-        } else {
-            model.addAttribute("listsp", List.of());
-        }
-
-        model.addAttribute("hd", hd);
-
-        // Thống kê số lượng theo trạng thái (dùng cho các thẻ đếm trên giao diện)
-        model.addAttribute("totalChoXacNhan", service.countByTrangThai("Chờ xác nhận"));
-        model.addAttribute("totalDaXacNhan", service.countByTrangThai("Đã xác nhận"));
-        model.addAttribute("totalDangGiao", service.countByTrangThai("Đang giao"));
-        model.addAttribute("totalDaGiao", service.countByTrangThai("Đã giao"));
-        model.addAttribute("totalDaHuy", service.countByTrangThai("Đã huỷ"));
-
-        model.addAttribute("listhduy", service.getALLDHHUY());
-        model.addAttribute("hoaDon", new HoaDon());
+        model.addAttribute("ngay", ngay);
+        model.addAttribute("ngay2", ngay2);
 
         return "donhang/index";
     }
 
-    @GetMapping("/edit/{id}")
-    public String edit(@PathVariable String id,
-                       @PageableDefault(size = 5, sort = "maHoaDon", direction = Sort.Direction.DESC) Pageable pageable,
-                       Model model) {
-
-        List<String> allowedStatuses = Arrays.asList("Chờ xác nhận", "Đã xác nhận", "Đang giao");
-
-        HoaDon hd = service.findById(id);
-
-        model.addAttribute("hoaDon", hd);
-        model.addAttribute("hd", hd);
-
-        if (hd != null && allowedStatuses.contains(hd.getTrangThai())) {
-            model.addAttribute("listsp", hoaDonChiTietService.findById(id));
-        } else {
-            model.addAttribute("listsp", List.of());
-        }
-
-        Page<HoaDon> page = service.findByTrangThaiIn(allowedStatuses, pageable);
-
-        model.addAttribute("list", page.getContent());
-        model.addAttribute("currentPage", page.getNumber());
-        model.addAttribute("totalPages", page.getTotalPages());
-        model.addAttribute("totalItems", page.getTotalElements());
-
-        model.addAttribute("listhduy", service.findByTrangThai("Đã huỷ"));
+    @GetMapping("/detail")
+    public String detail(@RequestParam("mahd") String maHoaDon, Model model, RedirectAttributes redirectAttributes) {
         model.addAttribute("activeMenu", "donhang");
 
-        return "donhang/index";
+        HoaDon hd = hoaDonService.findById(maHoaDon);
+        if (hd == null) {
+            redirectAttributes.addFlashAttribute("errorMess", "Không tìm thấy đơn hàng!");
+            return "redirect:/donhang/index";
+        }
+
+        model.addAttribute("hd", hd);
+        List<HoaDonChiTiet> chiTietList = hoaDonChiTietService.findById(maHoaDon);
+        model.addAttribute("listsp", chiTietList != null ? chiTietList : new ArrayList<>());
+
+        return "donhang/detail";
     }
 
     @GetMapping("/suatt")
-    public String suatt(@RequestParam(required = false) String mahd,
-                        org.springframework.web.servlet.mvc.support.RedirectAttributes ra) {
+    @ResponseBody
+    public Map<String, Object> suatt(@RequestParam String mahd) {
+        Map<String, Object> result = new HashMap<>();
         try {
-            service.suatt(mahd);
-            ra.addFlashAttribute("mess", "Đã xác nhận đơn " + mahd + " và trừ tồn kho.");
-            ra.addFlashAttribute("messageType", "success");
-        } catch (com.example.th06876_java202.Storefront.DatHangException ex) {
-            // Không đủ tồn kho -> đơn giữ nguyên "Chờ xác nhận", báo cho nhân viên
-            ra.addFlashAttribute("mess", ex.getMessage());
-            ra.addFlashAttribute("messageType", "warning");
+            hoaDonService.suatt(mahd);
+            result.put("success", true);
+            result.put("message", "Đã xác nhận đơn hàng thành công!");
+        } catch (Exception e) {
+            result.put("success", false);
+            result.put("message", e.getMessage());
         }
-        return "redirect:/donhang/index" + (mahd != null ? "?mahd=" + mahd : "");
+        return result;
     }
 
     @GetMapping("/suattdg")
-    public String suattdg(@RequestParam(required = false) String mahd, Model model) {
-        service.suattdg(mahd);
-        return "redirect:/donhang/index";
+    @ResponseBody
+    public Map<String, Object> suattdg(@RequestParam String mahd) {
+        Map<String, Object> result = new HashMap<>();
+        try {
+            hoaDonService.suattdg(mahd);
+            result.put("success", true);
+            result.put("message", "Đã chuyển sang trạng thái Đang giao!");
+        } catch (Exception e) {
+            result.put("success", false);
+            result.put("message", "Lỗi: " + e.getMessage());
+        }
+        return result;
     }
 
     @GetMapping("/suattdgg")
-    public String suattdgg(@RequestParam(required = false) String mahd, Model model) {
-        service.suattdgg(mahd);
-        return "redirect:/donhang/index";
+    @ResponseBody
+    public Map<String, Object> suattdgg(@RequestParam String mahd) {
+        Map<String, Object> result = new HashMap<>();
+        try {
+            hoaDonService.suattdgg(mahd);
+            result.put("success", true);
+            result.put("message", "Đã hoàn thành đơn hàng!");
+        } catch (Exception e) {
+            result.put("success", false);
+            result.put("message", "Lỗi: " + e.getMessage());
+        }
+        return result;
     }
 
-    /** Nhân viên/Quản lý huỷ đơn (Chờ xác nhận/Đã xác nhận/Đang giao) — hoàn lại tồn kho & voucher. */
     @GetMapping("/huy")
-    public String huy(@RequestParam(required = false) String mahd,
-                      org.springframework.web.servlet.mvc.support.RedirectAttributes ra) {
-        HoaDon hd = service.findById(mahd);
+    @ResponseBody
+    public Map<String, Object> huy(@RequestParam String mahd) {
+        Map<String, Object> result = new HashMap<>();
         try {
-            donHangOnlineService.huyDonAdmin(hd);
-            ra.addFlashAttribute("mess", "Đã huỷ đơn hàng " + mahd + " và hoàn lại tồn kho.");
-            ra.addFlashAttribute("messageType", "success");
-        } catch (com.example.th06876_java202.Storefront.DatHangException ex) {
-            ra.addFlashAttribute("mess", ex.getMessage());
-            ra.addFlashAttribute("messageType", "warning");
+            HoaDon hd = hoaDonService.findById(mahd);
+            if (hd != null) {
+                donHangOnlineService.huyDonAdmin(hd);
+                result.put("success", true);
+                result.put("message", "Đã huỷ đơn hàng " + mahd + " và hoàn lại tồn kho!");
+            } else {
+                result.put("success", false);
+                result.put("message", "Không tìm thấy đơn hàng!");
+            }
+        } catch (Exception e) {
+            result.put("success", false);
+            result.put("message", "Lỗi: " + e.getMessage());
         }
-        return "redirect:/donhang/index" + (mahd != null ? "?mahd=" + mahd : "");
+        return result;
     }
 
     @GetMapping("/api/detail")
@@ -201,7 +187,7 @@ public class DonHangController {
     public Map<String, Object> getOrderDetail(@RequestParam("mahd") String maHoaDon) {
         Map<String, Object> result = new HashMap<>();
         try {
-            HoaDon hd = service.findById(maHoaDon);
+            HoaDon hd = hoaDonService.findById(maHoaDon);
             if (hd != null) {
                 result.put("success", true);
                 result.put("maHoaDon", hd.getMaHoaDon());
@@ -209,12 +195,19 @@ public class DonHangController {
                 result.put("khachHang", hd.getMaKhachHang() != null ?
                         hd.getMaKhachHang().getHoTen() + " - " + hd.getMaKhachHang().getSdt() : "Khách lẻ");
                 result.put("tongTien", String.format("%,d", hd.getTongTien()));
-                result.put("thanhToan", hd.getPhuongThucThanhToan());
+                result.put("thanhToan", hd.getPhuongThucThanhToan() != null ? hd.getPhuongThucThanhToan() : "Chưa TT");
                 result.put("trangThai", hd.getTrangThai());
                 result.put("loaiHoaDon", hd.getLoaiBan());
                 result.put("ngayTao", hd.getNgayTao() != null ?
                         hd.getNgayTao().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")) : "");
-                result.put("ghiChu", hd.getGhiChu());
+                result.put("ghiChu", hd.getGhiChu() != null ? hd.getGhiChu() : "");
+                result.put("tienShip", hd.getTienShip() != null ? hd.getTienShip() : 0);
+
+                if (hd.getMaGiamGia() != null) {
+                    result.put("maGiamGia", hd.getMaGiamGia().getMaGiamGia());
+                    result.put("tenGiamGia", hd.getMaGiamGia().getTenGiamGia());
+                    result.put("giaTriGiam", hd.getMaGiamGia().getGiaTriGiam());
+                }
             } else {
                 result.put("success", false);
                 result.put("message", "Không tìm thấy đơn hàng");
@@ -232,21 +225,17 @@ public class DonHangController {
         List<Map<String, Object>> result = new ArrayList<>();
         try {
             List<HoaDonChiTiet> chiTietList = hoaDonChiTietService.findById(maHoaDon);
-            for (HoaDonChiTiet ct : chiTietList) {
-                Map<String, Object> item = new HashMap<>();
-                item.put("tenSanPham", ct.getSanPhamChiTiet().getSanPham().getTenSanPham());
-                item.put("kichThuoc", ct.getSanPhamChiTiet().getKichThuoc().getTenKichThuoc());
-                item.put("mauSac", ct.getSanPhamChiTiet().getMauSac().getTenMauSac());
-                item.put("soLuong", ct.getSoLuong());
-                item.put("donGia", ct.getDonGia());
-                // Tính giảm giá
-                if (ct.getMaHoaDon() != null && ct.getMaHoaDon().getMaGiamGia() != null) {
-                    item.put("giamGia", ct.getMaHoaDon().getMaGiamGia().getTenGiamGia() +
-                            " (-" + String.format("%,d", ct.getMaHoaDon().getMaGiamGia().getGiaTriGiam()) + "₫)");
-                } else {
-                    item.put("giamGia", "Không áp dụng");
+            if (chiTietList != null) {
+                for (HoaDonChiTiet ct : chiTietList) {
+                    Map<String, Object> item = new HashMap<>();
+                    item.put("tenSanPham", ct.getSanPhamChiTiet().getSanPham().getTenSanPham());
+                    item.put("kichThuoc", ct.getSanPhamChiTiet().getKichThuoc().getTenKichThuoc());
+                    item.put("mauSac", ct.getSanPhamChiTiet().getMauSac().getTenMauSac());
+                    item.put("soLuong", ct.getSoLuong());
+                    item.put("donGia", ct.getDonGia());
+                    item.put("thanhTien", ct.getThanhTien());
+                    result.add(item);
                 }
-                result.add(item);
             }
         } catch (Exception e) {
             e.printStackTrace();
@@ -254,4 +243,16 @@ public class DonHangController {
         return result;
     }
 
+    @GetMapping("/inhoadon")
+    public String inHoaDon(@RequestParam("mahd") String maHoaDon, Model model) {
+        HoaDon hd = hoaDonService.findById(maHoaDon);
+        if (hd == null) {
+            return "redirect:/donhang/index";
+        }
+
+        model.addAttribute("hd", hd);
+        model.addAttribute("listsp", hoaDonChiTietService.findById(maHoaDon));
+
+        return "donhang/inhoadon";
+    }
 }

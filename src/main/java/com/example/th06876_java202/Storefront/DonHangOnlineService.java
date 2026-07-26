@@ -19,16 +19,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Xử lý đặt hàng online — TRÁI TIM của kết nối Website bán hàng ⇄ Quản lý bán hàng:
- *  1. Kiểm tra lại tồn kho & giá tại đúng thời điểm đặt (khoá dòng biến thể bằng
- *     PESSIMISTIC_WRITE để 2 khách đặt cùng lúc không thể bán vượt tồn).
- *  2. Tạo HoaDon (LoaiBan = "Online", TrangThai = "Chờ xác nhận") + chi tiết.
- *     KHÔNG trừ tồn kho ở bước này — chỉ trừ khi Quản lý bấm "Xác nhận" (xacNhanDonTruTonKho).
- *  3. Phát thông báo THỜI GIAN THỰC (sau khi commit) để màn Quản lý đơn hàng nhận
- *     "hoá đơn chờ xác nhận" ngay lập tức kèm số lượng, tổng tiền; đồng thời cảnh báo
- *     tồn kho và cập nhật bảng trạng thái module.
- */
 @Service
 @RequiredArgsConstructor
 public class DonHangOnlineService {
@@ -39,12 +29,26 @@ public class DonHangOnlineService {
     private final SanPhamChiTietRepository sanPhamChiTietRepository;
     private final KhuyenMaiService khuyenMaiService;
     private final GiamGiaService giamGiaService;
+    private final GiaoHangNhanhService giaoHangNhanhService;
     private final ThongBaoRealtimeService thongBaoRealtimeService;
     private final TrangThaiModuleService trangThaiModuleService;
+
+    private static int khaDung(SanPhamChiTiet s) {
+        int ton = s.getSoLuongTon() != null ? s.getSoLuongTon() : 0;
+        int giu = s.getSoLuongDangGiu() != null ? s.getSoLuongDangGiu() : 0;
+        return Math.max(0, ton - giu);
+    }
 
     @Transactional
     public HoaDon datHang(KhachHang khachHang, GioHang gioHang, String diaChiGiaoHang,
                           String phuongThucThanhToan, String ghiChu) {
+        return datHang(khachHang, gioHang, diaChiGiaoHang, phuongThucThanhToan, ghiChu, null, null);
+    }
+
+    @Transactional
+    public HoaDon datHang(KhachHang khachHang, GioHang gioHang, String diaChiGiaoHang,
+                          String phuongThucThanhToan, String ghiChu,
+                          Integer maQuanHuyenGHN, String maPhuongXaGHN) {
 
         if (gioHang == null || gioHang.isEmpty()) {
             throw new DatHangException("Giỏ hàng của bạn đang trống.");
@@ -56,15 +60,11 @@ public class DonHangOnlineService {
         List<HoaDonChiTiet> dsChiTiet = new ArrayList<>();
         List<SanPhamChiTiet> dsCanLuuLaiTon = new ArrayList<>();
         BigDecimal tongTienHang = BigDecimal.ZERO;
-
-        // Bản sao để tránh ConcurrentModification khi đọc qua session bean
         Map<String, GioHangItem> banSao = new LinkedHashMap<>(gioHang.getDanhSach());
 
         for (Map.Entry<String, GioHangItem> entry : banSao.entrySet()) {
             String maSPCT = entry.getKey();
             int soLuong = entry.getValue().getSoLuong();
-
-            // KHOÁ dòng biến thể tới khi giao dịch kết thúc — chống 2 đơn cùng lúc bán vượt tồn
             SanPhamChiTiet spct = sanPhamChiTietRepository.khoaBienTheDeDatHang(maSPCT)
                     .orElseThrow(() -> new DatHangException(
                             "Một sản phẩm trong giỏ hàng không còn tồn tại, vui lòng kiểm tra lại giỏ hàng."));
@@ -75,10 +75,13 @@ public class DonHangOnlineService {
                 throw new DatHangException("Sản phẩm \"" + tenSp + "\" đã ngừng kinh doanh. Vui lòng xoá khỏi giỏ hàng.");
             }
 
-            int soLuongTon = spct.getSoLuongTon() != null ? spct.getSoLuongTon() : 0;
-            if (soLuongTon < soLuong) {
-                throw new DatHangException("Rất tiếc, sản phẩm \"" + tenSp + "\" hiện chỉ còn " + soLuongTon
-                        + " sản phẩm. Vui lòng cập nhật lại giỏ hàng.");
+            int dangGiu = spct.getSoLuongDangGiu() != null ? spct.getSoLuongDangGiu() : 0;
+            int soKhaDung = khaDung(spct);
+            if (soKhaDung < soLuong) {
+                throw new DatHangException("Rất tiếc, sản phẩm \"" + tenSp + "\" hiện chỉ còn "
+                        + soKhaDung + " sản phẩm có thể đặt"
+                        + (dangGiu > 0 ? " (một phần tồn kho đang được khách khác giữ chỗ)" : "")
+                        + ". Vui lòng cập nhật lại giỏ hàng.");
             }
 
             int phanTramGiam = khuyenMaiService.phanTramGiamChoBienThe(spct.getSanPham(), maSPCT);
@@ -96,14 +99,9 @@ public class DonHangOnlineService {
             dsChiTiet.add(ct);
 
             tongTienHang = tongTienHang.add(thanhTienDong);
-
-            // KHÔNG trừ tồn kho ở bước đặt hàng.
-            // Tồn kho chỉ bị trừ khi Quản lý bán hàng bấm "Xác nhận" đơn (xem xacNhanDonTruTonKho).
-            // Ở đây chỉ kiểm tra đủ hàng (đã làm ở trên) để báo lỗi sớm cho khách nếu hết hàng.
+            spct.setSoLuongDangGiu(dangGiu + soLuong);
             dsCanLuuLaiTon.add(spct);
         }
-
-        // Áp dụng voucher (nếu có) — kiểm tra lại lần cuối cho chắc chắn
         GiamGia voucher = null;
         BigDecimal soTienGiamVoucher = BigDecimal.ZERO;
         String maKhachHang = khachHang != null ? khachHang.getMaKH() : null;
@@ -117,20 +115,28 @@ public class DonHangOnlineService {
         }
 
         BigDecimal tienSauVoucher = tongTienHang.subtract(soTienGiamVoucher);
-        BigDecimal tienShip = tienSauVoucher.compareTo(GioHangService.NGUONG_FREESHIP) < 0
-                ? GioHangService.PHI_SHIP_MAC_DINH : BigDecimal.ZERO;
+        BigDecimal tienShip = BigDecimal.ZERO;
+        if (tienSauVoucher.compareTo(GioHangService.NGUONG_FREESHIP) < 0) {
+            int tongSoLuongDat = banSao.values().stream()
+                    .mapToInt(it -> it.getSoLuong() != null ? it.getSoLuong() : 0).sum();
+            Integer phiGHN = giaoHangNhanhService.tinhPhi(maQuanHuyenGHN, maPhuongXaGHN,
+                    tongSoLuongDat, tienSauVoucher.longValue());
+            tienShip = phiGHN != null ? BigDecimal.valueOf(phiGHN) : GioHangService.PHI_SHIP_MAC_DINH;
+        }
         BigDecimal tongThanhToan = tienSauVoucher.add(tienShip);
         if (tongThanhToan.compareTo(BigDecimal.ZERO) < 0) tongThanhToan = BigDecimal.ZERO;
 
         HoaDon hoaDon = new HoaDon();
         hoaDon.setMaHoaDon(taoMaHoaDon());
         hoaDon.setMaKhachHang(khachHang);
-        hoaDon.setMaNhanVien(null); // khách tự đặt online, chưa có nhân viên xử lý
+        hoaDon.setMaNhanVien(null);
         hoaDon.setMaGiamGia(voucher);
         hoaDon.setTongTien(tongThanhToan);
         hoaDon.setTienShip(tienShip);
         hoaDon.setPhuongThucThanhToan(phuongThucThanhToan);
-        hoaDon.setTrangThai("Chờ xác nhận");
+        String ptThuong = phuongThucThanhToan != null ? phuongThucThanhToan.toLowerCase() : "";
+        boolean thanhToanOnline = ptThuong.contains("chuyển khoản") || ptThuong.contains("vnpay");
+        hoaDon.setTrangThai(thanhToanOnline ? "Chờ thanh toán" : "Chờ xác nhận");
         hoaDon.setGhiChu(ghiChu);
         hoaDon.setNgayTao(LocalDateTime.now());
         hoaDon.setLoaiBan("Online");
@@ -142,8 +148,9 @@ public class DonHangOnlineService {
             ct.setMaHoaDon(hoaDonDaLuu);
         }
         hoaDonChiTietService.luuTatCa(dsChiTiet);
-
-        // (Không lưu lại tồn kho ở đây — tồn chưa bị thay đổi khi đặt hàng)
+        for (SanPhamChiTiet spct : dsCanLuuLaiTon) {
+            sanPhamChiTietService.them(spct);
+        }
 
         if (voucher != null) {
             giamGiaService.giamSoLuongVoucher(voucher.getMaGiamGia());
@@ -152,8 +159,6 @@ public class DonHangOnlineService {
 
         gioHang.xoaTatCa();
 
-        // ===== THỜI GIAN THỰC: đẩy "hoá đơn chờ xác nhận" + cảnh báo tồn kho sang Quản lý =====
-        // (Các thông điệp chỉ được gửi SAU KHI transaction này commit thành công)
         thongBaoRealtimeService.donHangOnlineMoi(hoaDonDaLuu, dsChiTiet);
         for (SanPhamChiTiet spct : dsCanLuuLaiTon) {
             thongBaoRealtimeService.kiemTraVaCanhBaoTonKho(spct);
@@ -163,10 +168,6 @@ public class DonHangOnlineService {
         return hoaDonDaLuu;
     }
 
-    /**
-     * Sinh mã hoá đơn duy nhất cho đơn online, dạng "HDyyMMddHHmmss" + hậu tố nếu trùng,
-     * vừa khít cột MaHoaDon VARCHAR(20).
-     */
     private String taoMaHoaDon() {
         java.time.format.DateTimeFormatter fmt = java.time.format.DateTimeFormatter.ofPattern("yyMMddHHmmss");
         String base = "HD" + LocalDateTime.now().format(fmt);
@@ -183,22 +184,16 @@ public class DonHangOnlineService {
         return ma;
     }
 
-    /**
-     * QUẢN LÝ XÁC NHẬN ĐƠN — chính là lúc TRỪ TỒN KHO.
-     * Chờ xác nhận -> Đã xác nhận. Khoá từng biến thể (PESSIMISTIC_WRITE) rồi kiểm tra
-     * & trừ tồn kho. Nếu bất kỳ sản phẩm nào không đủ hàng, toàn bộ giao dịch rollback
-     * và đơn KHÔNG được xác nhận (ném DatHangException để tầng gọi báo lỗi).
-     *
-     * @return HoaDon sau khi đã chuyển sang "Đã xác nhận".
-     */
     @Transactional
     public HoaDon xacNhanDonTruTonKho(HoaDon hoaDon) {
         if (hoaDon == null) {
             throw new DatHangException("Không tìm thấy đơn hàng.");
         }
-        if (!"Chờ xác nhận".equals(hoaDon.getTrangThai())) {
-            throw new DatHangException("Đơn ở trạng thái \"" + hoaDon.getTrangThai()
-                    + "\" không thể xác nhận.");
+        hoaDon = hoaDonRepo.khoaDonDeXuLy(hoaDon.getMaHoaDon())
+                .orElseThrow(() -> new DatHangException("Không tìm thấy đơn hàng."));
+        String ttHienTai = hoaDon.getTrangThai();
+        if (!"Chờ xác nhận".equals(ttHienTai) && !"Chờ thanh toán".equals(ttHienTai)) {
+            throw new DatHangException("Đơn ở trạng thái \"" + ttHienTai + "\" không thể xác nhận.");
         }
 
         List<HoaDonChiTiet> dsChiTiet = hoaDonChiTietService.findByHoaDOn(hoaDon);
@@ -208,8 +203,6 @@ public class DonHangOnlineService {
             SanPhamChiTiet ctSpct = ct.getSanPhamChiTiet();
             if (ctSpct == null || ctSpct.getMaSanPhamChiTiet() == null) continue;
             int soLuong = ct.getSoLuong() != null ? ct.getSoLuong() : 0;
-
-            // Khoá dòng biến thể để 2 thao tác xác nhận/đặt hàng không bán vượt tồn
             SanPhamChiTiet spct = sanPhamChiTietRepository
                     .khoaBienTheDeDatHang(ctSpct.getMaSanPhamChiTiet())
                     .orElseThrow(() -> new DatHangException(
@@ -218,12 +211,13 @@ public class DonHangOnlineService {
             String tenSp = (spct.getSanPham() != null ? spct.getSanPham().getTenSanPham() : "Sản phẩm");
             int ton = spct.getSoLuongTon() != null ? spct.getSoLuongTon() : 0;
             if (ton < soLuong) {
-                // rollback toàn bộ: đơn giữ nguyên "Chờ xác nhận"
                 throw new DatHangException("Không đủ tồn kho để xác nhận: sản phẩm \"" + tenSp
                         + "\" chỉ còn " + ton + " (đơn cần " + soLuong + "). Vui lòng nhập thêm hàng.");
             }
 
             spct.setSoLuongTon(ton - soLuong);
+            int dangGiuHienTai = spct.getSoLuongDangGiu() != null ? spct.getSoLuongDangGiu() : 0;
+            spct.setSoLuongDangGiu(Math.max(0, dangGiuHienTai - soLuong));
             sanPhamChiTietService.capNhatTrangThaii(spct);
             dsDaTru.add(spct);
         }
@@ -235,8 +229,6 @@ public class DonHangOnlineService {
         String trangThaiCu = hoaDon.getTrangThai();
         hoaDon.setTrangThai("Đã xác nhận");
         hoaDonRepo.save(hoaDon);
-
-        // Realtime: báo đổi trạng thái + cảnh báo nếu biến thể vừa chạm ngưỡng sắp/hết hàng
         thongBaoRealtimeService.trangThaiDonThayDoi(hoaDon, trangThaiCu, "Quản lý bán hàng");
         for (SanPhamChiTiet spct : dsDaTru) {
             thongBaoRealtimeService.kiemTraVaCanhBaoTonKho(spct);
@@ -246,13 +238,68 @@ public class DonHangOnlineService {
         return hoaDon;
     }
 
-    /**
-     * Khách tự huỷ đơn khi đơn còn ở trạng thái "Chờ xác nhận" (chưa được nhân viên xử lý).
-     * Hoàn lại voucher (và tồn kho nếu đơn đã được xác nhận), đồng thời báo realtime cho Quản lý.
-     */
+    @Transactional
+    public HoaDon khachXacNhanChuyenKhoan(HoaDon hoaDon, KhachHang khach) {
+        if (hoaDon == null || khach == null || hoaDon.getMaKhachHang() == null
+                || !khach.getMaKH().equals(hoaDon.getMaKhachHang().getMaKH())) {
+            throw new DatHangException("Đơn hàng không hợp lệ.");
+        }
+        String pt = hoaDon.getPhuongThucThanhToan();
+        if (pt == null || !pt.toLowerCase().contains("chuyển khoản")) {
+            throw new DatHangException("Đơn này không thanh toán bằng chuyển khoản.");
+        }
+        if (!"Chờ thanh toán".equals(hoaDon.getTrangThai())) {
+            throw new DatHangException("Đơn đã được xử lý thanh toán trước đó.");
+        }
+        ghiNhanChuyenKhoanChoXuLy(hoaDon);
+        return hoaDon;
+    }
+
+    @Transactional
+    public HoaDon thanhToanOnlineThanhCong(HoaDon hoaDon) {
+        if (hoaDon == null) {
+            throw new DatHangException("Không tìm thấy đơn hàng.");
+        }
+        HoaDon donKhoa = hoaDonRepo.khoaDonDeXuLy(hoaDon.getMaHoaDon())
+                .orElseThrow(() -> new DatHangException("Không tìm thấy đơn hàng."));
+        if (!"Chờ thanh toán".equals(donKhoa.getTrangThai())) {
+            throw new DatHangException("Đơn không ở trạng thái chờ thanh toán.");
+        }
+        donKhoa.setNgayThanhToan(java.time.LocalDateTime.now());
+        return xacNhanDonTruTonKho(donKhoa);
+    }
+
+    @Transactional
+    public void ghiNhanChuyenKhoanChoXuLy(HoaDon hoaDon) {
+        if (hoaDon == null) return;
+        hoaDon = hoaDonRepo.khoaDonDeXuLy(hoaDon.getMaHoaDon()).orElse(null);
+        if (hoaDon == null || !"Chờ thanh toán".equals(hoaDon.getTrangThai())) return;
+        hoaDon.setNgayThanhToan(java.time.LocalDateTime.now());
+        hoaDon.setTrangThai("Chờ xác nhận");
+        hoaDonRepo.save(hoaDon);
+        thongBaoRealtimeService.trangThaiDonThayDoi(hoaDon, "Chờ thanh toán", "Khách hàng (đã chuyển khoản)");
+        trangThaiModuleService.phatNgay();
+    }
+
+    @Transactional
+    public void huyDonHetHangSauThanhToan(HoaDon hoaDon) {
+        if (hoaDon == null) return;
+        hoaDon = hoaDonRepo.khoaDonDeXuLy(hoaDon.getMaHoaDon()).orElse(null);
+        if (hoaDon == null || !"Chờ thanh toán".equals(hoaDon.getTrangThai())) return;
+        hoaDon.setNgayThanhToan(java.time.LocalDateTime.now());
+        hoanTonKhoVaVoucher(hoaDon);
+        hoaDon.setTrangThai("Đã huỷ");
+        hoaDonRepo.save(hoaDon);
+        thongBaoRealtimeService.trangThaiDonThayDoi(hoaDon, "Chờ thanh toán",
+                "Hệ thống (hết hàng khi thanh toán)");
+        trangThaiModuleService.phatNgay();
+    }
+
     @Transactional
     public void khachHuyDon(HoaDon hoaDon) {
-        if (hoaDon == null || !"Chờ xác nhận".equals(hoaDon.getTrangThai())) {
+        String ttKhach = hoaDon != null ? hoaDon.getTrangThai() : null;
+        boolean khachDuocHuy = "Chờ xác nhận".equals(ttKhach) || "Chờ thanh toán".equals(ttKhach);
+        if (hoaDon == null || !khachDuocHuy) {
             throw new DatHangException("Đơn hàng này không thể huỷ ở trạng thái hiện tại. Vui lòng liên hệ FS Shoes để được hỗ trợ.");
         }
         String trangThaiCu = hoaDon.getTrangThai();
@@ -266,18 +313,14 @@ public class DonHangOnlineService {
         trangThaiModuleService.phatNgay();
     }
 
-    /**
-     * Nhân viên/Quản lý huỷ đơn online khi đơn CHƯA giao xong
-     * (Chờ xác nhận / Đã xác nhận / Đang giao). Hoàn lại tồn kho và voucher đã trừ.
-     * Không cho huỷ đơn đã ở trạng thái kết thúc (Đã giao / Đã huỷ / Đã trả hàng).
-     */
     @Transactional
     public void huyDonAdmin(HoaDon hoaDon) {
         if (hoaDon == null) {
             throw new DatHangException("Không tìm thấy đơn hàng.");
         }
         String tt = hoaDon.getTrangThai();
-        boolean coTheHuy = "Chờ xác nhận".equals(tt) || "Đã xác nhận".equals(tt) || "Đang giao".equals(tt);
+        boolean coTheHuy = "Chờ thanh toán".equals(tt) || "Chờ xác nhận".equals(tt)
+                || "Đã xác nhận".equals(tt) || "Đang giao".equals(tt);
         if (!coTheHuy) {
             throw new DatHangException("Đơn ở trạng thái \"" + tt + "\" không thể huỷ.");
         }
@@ -291,25 +334,26 @@ public class DonHangOnlineService {
         trangThaiModuleService.phatNgay();
     }
 
-    /**
-     * Hoàn voucher của một đơn sắp huỷ, và hoàn TỒN KHO **chỉ khi** tồn đã thực sự bị trừ.
-     * Tồn kho chỉ bị trừ sau khi đơn được Quản lý xác nhận, nên:
-     *   - Đơn còn "Chờ xác nhận"  -> CHƯA trừ tồn -> KHÔNG hoàn (tránh cộng khống tồn kho).
-     *   - Đơn "Đã xác nhận"/"Đang giao" -> ĐÃ trừ tồn -> hoàn lại.
-     */
     private void hoanTonKhoVaVoucher(HoaDon hoaDon) {
-        boolean daTruTon = !"Chờ xác nhận".equals(hoaDon.getTrangThai());
-        if (daTruTon) {
-            List<HoaDonChiTiet> dsChiTiet = hoaDonChiTietService.findByHoaDOn(hoaDon);
-            for (HoaDonChiTiet ct : dsChiTiet) {
-                SanPhamChiTiet spct = ct.getSanPhamChiTiet();
-                if (spct != null) {
-                    int tonHienTai = spct.getSoLuongTon() != null ? spct.getSoLuongTon() : 0;
-                    spct.setSoLuongTon(tonHienTai + (ct.getSoLuong() != null ? ct.getSoLuong() : 0));
-                    sanPhamChiTietService.capNhatTrangThaii(spct);
-                    sanPhamChiTietService.them(spct);
-                }
+        String ttTruocHuy = hoaDon.getTrangThai();
+        boolean daTruTon = !"Chờ xác nhận".equals(ttTruocHuy) && !"Chờ thanh toán".equals(ttTruocHuy);
+        List<HoaDonChiTiet> dsChiTiet = hoaDonChiTietService.findByHoaDOn(hoaDon);
+        for (HoaDonChiTiet ct : dsChiTiet) {
+            SanPhamChiTiet ctSpct = ct.getSanPhamChiTiet();
+            if (ctSpct == null || ctSpct.getMaSanPhamChiTiet() == null) continue;
+            int soLuong = ct.getSoLuong() != null ? ct.getSoLuong() : 0;
+            SanPhamChiTiet spct = sanPhamChiTietRepository
+                    .khoaBienTheDeDatHang(ctSpct.getMaSanPhamChiTiet()).orElse(null);
+            if (spct == null) continue;
+            if (daTruTon) {
+                int tonHienTai = spct.getSoLuongTon() != null ? spct.getSoLuongTon() : 0;
+                spct.setSoLuongTon(tonHienTai + soLuong);
+            } else {
+                int dangGiu = spct.getSoLuongDangGiu() != null ? spct.getSoLuongDangGiu() : 0;
+                spct.setSoLuongDangGiu(Math.max(0, dangGiu - soLuong));
             }
+            sanPhamChiTietService.capNhatTrangThaii(spct);
+            sanPhamChiTietService.them(spct);
         }
         if (hoaDon.getMaGiamGia() != null) {
             String maKH = hoaDon.getMaKhachHang() != null ? hoaDon.getMaKhachHang().getMaKH() : null;

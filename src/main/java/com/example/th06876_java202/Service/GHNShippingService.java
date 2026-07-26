@@ -2,67 +2,58 @@ package com.example.th06876_java202.Service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.*;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.HashMap;
 import java.util.Map;
 
 @Service
 public class GHNShippingService {
 
-    @Value("${ghn.api.url}")
-    private String apiUrl;
+    @Autowired
+    private GHNLocationService ghnLocationService;
 
     @Value("${ghn.api.token}")
     private String apiToken;
 
     @Value("${ghn.shop.id}")
-    private String shopId;
+    private int shopId;
 
-    @Value("${ghn.shop.district.id}")
-    private int shopDistrictId;
+    @Value("${ghn.api.url}")
+    private String apiUrl;
 
-    @Value("${ghn.shop.ward.code}")
-    private String shopWardCode;
+    // ===== ĐỊA CHỈ GỬI =====
+    @Value("${ghn.shop.province.id:201}")
+    private int fromProvinceId;
 
-    @Value("${ghn.shop.province.id}")
-    private int shopProvinceId;
+    @Value("${ghn.shop.district.id:1442}")
+    private int fromDistrictId;
 
-    // Map tên quận/huyện sang mã GHN (nếu không có API)
-    private static final Map<String, Integer> DISTRICT_NAME_TO_ID = new HashMap<>();
-    private static final Map<String, String> WARD_NAME_TO_CODE = new HashMap<>();
+    @Value("${ghn.shop.ward.code:1A0401}")
+    private String fromWardCode;
 
-    static {
-        // Hà Nội - Quận Ba Đình
-        DISTRICT_NAME_TO_ID.put("Ba Đình", 1442);
-        DISTRICT_NAME_TO_ID.put("Hoàn Kiếm", 1444);
-        DISTRICT_NAME_TO_ID.put("Tây Hồ", 1446);
-        DISTRICT_NAME_TO_ID.put("Cầu Giấy", 1448);
-        DISTRICT_NAME_TO_ID.put("Đống Đa", 1450);
-        DISTRICT_NAME_TO_ID.put("Hai Bà Trưng", 1452);
-        DISTRICT_NAME_TO_ID.put("Hoàng Mai", 1454);
-        DISTRICT_NAME_TO_ID.put("Thanh Xuân", 1456);
-        DISTRICT_NAME_TO_ID.put("Long Biên", 1458);
-        DISTRICT_NAME_TO_ID.put("Bắc Từ Liêm", 1460);
-        DISTRICT_NAME_TO_ID.put("Nam Từ Liêm", 1462);
-        DISTRICT_NAME_TO_ID.put("Hà Đông", 1464);
-        // Thêm các quận/huyện khác nếu cần
+    @Value("${ghn.shop.address:123 Hoang Hoa Tham}")
+    private String fromAddress;
 
-        // Phường/xã - chỉ thêm một số ví dụ
-        WARD_NAME_TO_CODE.put("Điện Biên", "1A0401");
-        WARD_NAME_TO_CODE.put("Cống Vị", "1A0404");
-        WARD_NAME_TO_CODE.put("Ngọc Khánh", "1A0407");
-        WARD_NAME_TO_CODE.put("Giảng Võ", "1A0410");
-        WARD_NAME_TO_CODE.put("Kim Mã", "1A0413");
-        WARD_NAME_TO_CODE.put("Thành Công", "1A0416");
-        WARD_NAME_TO_CODE.put("Trúc Bạch", "1A0112");
-        WARD_NAME_TO_CODE.put("Quán Thánh", "1A0115");
-    }
+    @Value("${ghn.shop.district.name:Ba Dinh}")
+    private String fromDistrictName;
+
+    @Value("${ghn.shop.ward.name:Ngoc Ha}")
+    private String fromWardName;
+
+    @Value("${ghn.shop.province.name:Ha Noi}")
+    private String fromProvinceName;
+
+    @Value("${ghn.service.type.id:2}")
+    private int serviceTypeId;
 
     private final RestTemplate restTemplate;
     private final ObjectMapper objectMapper;
@@ -72,191 +63,217 @@ public class GHNShippingService {
         this.objectMapper = new ObjectMapper();
     }
 
-    /**
-     * Lấy phí ship mặc định với service_type_id = 2 (tiết kiệm)
-     */
-    public BigDecimal calculateShippingFeeDefault(String toDistrict, String toWard,
-                                                  int weight, BigDecimal totalAmount) {
-        return calculateShippingFee(toDistrict, toWard, weight, totalAmount, 2);
-    }
-
-    public BigDecimal calculateShippingFee(String toDistrict, String toWard,
-                                           int weight, BigDecimal totalAmount,
-                                           int serviceTypeId) {
-        try {
-            System.out.println("========== GHN SHIPPING REQUEST ==========");
-            System.out.println("📤 To District: " + toDistrict);
-            System.out.println("📤 To Ward: " + toWard);
-            System.out.println("⚖️ Weight: " + weight + "g");
-            System.out.println("💰 Total Amount: " + totalAmount);
-
-            // Chuyển đổi tên quận/huyện sang mã GHN
-            int toDistrictId = getDistrictId(toDistrict);
-            System.out.println("📍 District ID: " + toDistrictId);
-
-            if (toDistrictId <= 0) {
-                System.err.println("⚠️ Không tìm thấy mã quận: " + toDistrict);
-                return calculateFallbackShippingFee(totalAmount, weight);
-            }
-
-            // Chuyển đổi tên phường/xã sang mã GHN
-            String toWardCode = getWardCode(toWard);
-            System.out.println("📍 Ward Code: " + toWardCode);
-
-            if (toWardCode == null || toWardCode.trim().isEmpty()) {
-                System.err.println("⚠️ Không tìm thấy mã phường: " + toWard);
-                return calculateFallbackShippingFee(totalAmount, weight);
-            }
-
-            // Tạo request body
-            Map<String, Object> requestBody = new HashMap<>();
-            requestBody.put("shop_id", Integer.parseInt(shopId));
-            requestBody.put("service_type_id", serviceTypeId);
-            requestBody.put("from_district_id", shopDistrictId);
-            requestBody.put("from_ward_code", shopWardCode);
-            requestBody.put("to_district_id", toDistrictId);
-            requestBody.put("to_ward_code", toWardCode);
-            requestBody.put("weight", weight);
-            requestBody.put("length", 30);
-            requestBody.put("width", 20);
-            requestBody.put("height", 15);
-
-//            if (totalAmount != null && totalAmount.compareTo(BigDecimal.ZERO) > 0) {
-//                requestBody.put("insurance_value", totalAmount.intValue());
-//            }
-
-            requestBody.put("insurance_value", 0);
-
-            System.out.println("📦 Request Body: " + objectMapper.writeValueAsString(requestBody));
-
-            // Tạo headers
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.APPLICATION_JSON);
-            headers.set("Token", apiToken);
-            headers.set("ShopId", shopId);
-
-            System.out.println("🔑 Token: " + apiToken.substring(0, 10) + "...");
-            System.out.println("🏪 ShopId: " + shopId);
-
-            HttpEntity<Map<String, Object>> requestEntity = new HttpEntity<>(requestBody, headers);
-
-            // Gọi API
-            ResponseEntity<String> response = restTemplate.exchange(
-                    apiUrl,
-                    HttpMethod.POST,
-                    requestEntity,
-                    String.class
-            );
-
-            System.out.println("📥 Response Status: " + response.getStatusCode());
-            System.out.println("📥 Response Body: " + response.getBody());
-
-            if (response.getStatusCode() == HttpStatus.OK) {
-                JsonNode root = objectMapper.readTree(response.getBody());
-                int code = root.path("code").asInt();
-                String message = root.path("message").asText();
-
-                System.out.println("🔍 Code: " + code);
-                System.out.println("🔍 Message: " + message);
-
-                if (code == 200) {
-                    JsonNode data = root.path("data");
-                    if (data != null && !data.isMissingNode()) {
-                        int totalFee = data.path("total").asInt();
-                        System.out.println("✅ Shipping Fee: " + totalFee + "đ");
-                        return BigDecimal.valueOf(totalFee);
-                    }
-                } else {
-                    System.err.println("❌ GHN Error: " + message);
-                }
-            }
-
-            System.out.println("⚠️ Sử dụng fallback shipping fee");
-            return calculateFallbackShippingFee(totalAmount, weight);
-
-        } catch (Exception e) {
-            System.err.println("❌ Exception khi tính phí ship:");
-            e.printStackTrace();
-            return calculateFallbackShippingFee(totalAmount, weight);
-        }
-    }
-
-    /**
-     * Phương thức fallback khi API không hoạt động
-     * ĐÃ SỬA: từ private thành public
-     */
-    public BigDecimal calculateFallbackShippingFee(BigDecimal totalAmount, int weight) {
-        BigDecimal baseFee = BigDecimal.valueOf(30000);
-
-        if (totalAmount != null) {
-            // 5% giá trị đơn hàng
-            baseFee = baseFee.add(totalAmount.multiply(BigDecimal.valueOf(0.05)));
-        }
-
-        // 2000đ/kg
-        baseFee = baseFee.add(BigDecimal.valueOf((weight / 1000) * 2000));
-
-        // Giới hạn tối đa 100.000đ
-        baseFee = baseFee.min(BigDecimal.valueOf(100000));
-
-        // Làm tròn đến hàng nghìn
-        baseFee = baseFee.divide(BigDecimal.valueOf(1000), 0, RoundingMode.HALF_UP)
-                .multiply(BigDecimal.valueOf(1000));
-
-        return baseFee.max(BigDecimal.valueOf(30000));
-    }
-
-    // ===== GETTERS =====
     public String getApiToken() {
         return apiToken;
     }
 
     public int getShopId() {
-        return Integer.parseInt(shopId);
+        return shopId;
     }
 
-    // ===== PRIVATE HELPERS =====
-    private int getDistrictId(String districtName) {
+    /**
+     * Lấy thông tin địa chỉ gửi
+     */
+    public Map<String, Object> getFromAddress() {
+        Map<String, Object> address = new HashMap<>();
+        address.put("address", fromAddress);
+        address.put("ward", fromWardName);
+        address.put("district", fromDistrictName);
+        address.put("province", fromProvinceName);
+        address.put("districtId", fromDistrictId);
+        address.put("wardCode", fromWardCode);
+        address.put("provinceId", fromProvinceId);
+        address.put("fullAddress", fromAddress + ", " + fromWardName + ", " + fromDistrictName + ", " + fromProvinceName);
+        return address;
+    }
+
+
+
+    public BigDecimal calculateShippingFee(
+            String toDistrict,
+            String toWardName,
+            String toProvince,
+            int weight,
+            BigDecimal amount) {
+
+        try {
+            System.out.println("========== TÍNH PHÍ SHIP GHN ==========");
+            System.out.println("📍 Địa chỉ gửi: " + fromAddress + ", " + fromWardName + ", " + fromDistrictName);
+            System.out.println("📍 Địa chỉ nhận: " + toDistrict + " - " + toWardName);
+
+            String wardCode = ghnLocationService.getWardCode(toWardName, toDistrict, toProvince);
+
+            System.out.println("✅ Ward Code: " + wardCode);
+
+
+            HttpHeaders headers = new HttpHeaders();
+            headers.set("Token", apiToken);
+            headers.set("ShopId", String.valueOf(shopId));
+            headers.set("Content-Type", "application/json");
+
+            Map<String, Object> requestBody = new HashMap<>();
+            requestBody.put("service_type_id", serviceTypeId);
+            requestBody.put("insurance_value", amount != null ? amount.intValue() : 0);
+            requestBody.put("from_district_id", fromDistrictId);
+            requestBody.put("to_ward_code", wardCode);
+            requestBody.put("weight", weight);
+            requestBody.put("length", 20);
+            requestBody.put("width", 20);
+            requestBody.put("height", 20);
+
+            String jsonBody = objectMapper.writeValueAsString(requestBody);
+            HttpEntity<String> entity = new HttpEntity<>(jsonBody, headers);
+
+            ResponseEntity<String> response = restTemplate.exchange(
+                    apiUrl + "/v2/shipping-order/fee",
+                    HttpMethod.POST,
+                    entity,
+                    String.class
+            );
+
+            if (response.getStatusCode().is2xxSuccessful()) {
+                JsonNode root = objectMapper.readTree(response.getBody());
+                if (root.has("data") && root.get("data").has("total")) {
+                    int totalFee = root.get("data").get("total").asInt();
+                    BigDecimal fee = BigDecimal.valueOf(totalFee);
+                    System.out.println("✅ Phí ship GHN: " + fee + "đ");
+                    return fee;
+                }
+            }
+
+
+        } catch (Exception e) {
+            System.err.println("❌ Lỗi tính phí ship: " + e.getMessage());
+            e.printStackTrace();
+
+        }
+        return amount;
+    }
+
+//    /**
+//     * Tính phí ship fallback khi API lỗi
+//     */
+//    public BigDecimal calculateFallbackShippingFee(BigDecimal amount, int weight) {
+//        BigDecimal baseFee = BigDecimal.valueOf(30000);
+//
+//        // Cộng thêm theo giá trị đơn hàng
+//        if (amount != null) {
+//            if (amount.compareTo(BigDecimal.valueOf(500000)) > 0) {
+//                baseFee = baseFee.add(BigDecimal.valueOf(10000));
+//            }
+//            if (amount.compareTo(BigDecimal.valueOf(1000000)) > 0) {
+//                baseFee = baseFee.add(BigDecimal.valueOf(15000));
+//            }
+//            if (amount.compareTo(BigDecimal.valueOf(2000000)) > 0) {
+//                baseFee = baseFee.add(BigDecimal.valueOf(20000));
+//            }
+//        }
+//
+//        // Cộng thêm theo cân nặng
+//        if (weight > 1000) {
+//            int extraWeight = (weight - 1000) / 500;
+//            baseFee = baseFee.add(BigDecimal.valueOf(extraWeight * 10000));
+//        }
+//
+//        // Giới hạn tối đa
+//        BigDecimal maxFee = BigDecimal.valueOf(150000);
+//        BigDecimal minFee = BigDecimal.valueOf(20000);
+//
+//        if (baseFee.compareTo(maxFee) > 0) {
+//            return maxFee;
+//        }
+//        if (baseFee.compareTo(minFee) < 0) {
+//            return minFee;
+//        }
+//        return baseFee;
+//    }
+//
+//    /**
+//     * Lấy District ID từ tên quận/huyện
+//     */
+    private int getDistrictIdByName(String districtName) {
         if (districtName == null || districtName.trim().isEmpty()) {
-            return 0;
+            return 1442; // Mặc định Ba Đình
         }
 
-        // Tìm chính xác
-        Integer id = DISTRICT_NAME_TO_ID.get(districtName.trim());
-        if (id != null) {
-            return id;
-        }
+        // Map các quận/huyện ở Hà Nội
+        Map<String, Integer> districtMap = new HashMap<>();
+        districtMap.put("Ba Đình", 1442);
+        districtMap.put("Ba Dinh", 1442);
+        districtMap.put("Hoàn Kiếm", 1444);
+        districtMap.put("Hoan Kiem", 1444);
+        districtMap.put("Tây Hồ", 1446);
+        districtMap.put("Tay Ho", 1446);
+        districtMap.put("Long Biên", 1448);
+        districtMap.put("Long Bien", 1448);
+        districtMap.put("Cầu Giấy", 1450);
+        districtMap.put("Cau Giay", 1450);
+        districtMap.put("Đống Đa", 1452);
+        districtMap.put("Dong Da", 1452);
+        districtMap.put("Hai Bà Trưng", 1454);
+        districtMap.put("Hai Ba Trung", 1454);
+        districtMap.put("Hoàng Mai", 1456);
+        districtMap.put("Hoang Mai", 1456);
+        districtMap.put("Thanh Xuân", 1458);
+        districtMap.put("Thanh Xuan", 1458);
+        districtMap.put("Hà Đông", 1460);
+        districtMap.put("Ha Dong", 1460);
+        districtMap.put("Bắc Từ Liêm", 1462);
+        districtMap.put("Bac Tu Liem", 1462);
+        districtMap.put("Nam Từ Liêm", 1464);
+        districtMap.put("Nam Tu Liem", 1464);
 
-        // Tìm tương đối (chứa từ khóa)
-        for (Map.Entry<String, Integer> entry : DISTRICT_NAME_TO_ID.entrySet()) {
-            if (districtName.toLowerCase().contains(entry.getKey().toLowerCase()) ||
-                    entry.getKey().toLowerCase().contains(districtName.toLowerCase())) {
+        // Tìm kiếm không phân biệt hoa thường và dấu
+        for (Map.Entry<String, Integer> entry : districtMap.entrySet()) {
+            if (entry.getKey().equalsIgnoreCase(districtName) ||
+                    districtName.toLowerCase().contains(entry.getKey().toLowerCase()) ||
+                    removeDiacritics(districtName).toLowerCase().contains(removeDiacritics(entry.getKey()).toLowerCase())) {
                 return entry.getValue();
             }
         }
 
-        return 0;
+        // Mặc định trả về Ba Đình
+        System.out.println("⚠️ Không tìm thấy District ID cho: " + districtName + ", sử dụng mặc định Ba Đình (1442)");
+        return 1442;
     }
 
-    private String getWardCode(String wardName) {
-        if (wardName == null || wardName.trim().isEmpty()) {
-            return null;
+    /**
+     * Bỏ dấu tiếng Việt
+     */
+    private String removeDiacritics(String str) {
+        if (str == null) return "";
+        String[] search = {"à","á","ạ","ả","ã","â","ầ","ấ","ậ","ẩ","ẫ","ă","ằ","ắ","ặ","ẳ","ẵ",
+                "è","é","ẹ","ẻ","ẽ","ê","ề","ế","ệ","ể","ễ",
+                "ì","í","ị","ỉ","ĩ",
+                "ò","ó","ọ","ỏ","õ","ô","ồ","ố","ộ","ổ","ỗ","ơ","ờ","ớ","ợ","ở","ỡ",
+                "ù","ú","ụ","ủ","ũ","ư","ừ","ứ","ự","ử","ữ",
+                "ỳ","ý","ỵ","ỷ","ỹ",
+                "đ",
+                "À","Á","Ạ","Ả","Ã","Â","Ầ","Ấ","Ậ","Ẩ","Ẫ","Ă","Ằ","Ắ","Ặ","Ẳ","Ẵ",
+                "È","É","Ẹ","Ẻ","Ẽ","Ê","Ề","Ế","Ệ","Ể","Ễ",
+                "Ì","Í","Ị","Ỉ","Ĩ",
+                "Ò","Ó","Ọ","Ỏ","Õ","Ô","Ồ","Ố","Ộ","Ổ","Ỗ","Ơ","Ờ","Ớ","Ợ","Ở","Ỡ",
+                "Ù","Ú","Ụ","Ủ","Ũ","Ư","Ừ","Ứ","Ự","Ử","Ữ",
+                "Ỳ","Ý","Ỵ","Ỷ","Ỹ",
+                "Đ"};
+        String[] replace = {"a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a",
+                "e","e","e","e","e","e","e","e","e","e","e",
+                "i","i","i","i","i",
+                "o","o","o","o","o","o","o","o","o","o","o","o","o","o","o","o","o",
+                "u","u","u","u","u","u","u","u","u","u","u",
+                "y","y","y","y","y",
+                "d",
+                "A","A","A","A","A","A","A","A","A","A","A","A","A","A","A","A","A",
+                "E","E","E","E","E","E","E","E","E","E","E",
+                "I","I","I","I","I",
+                "O","O","O","O","O","O","O","O","O","O","O","O","O","O","O","O","O",
+                "U","U","U","U","U","U","U","U","U","U","U",
+                "Y","Y","Y","Y","Y",
+                "D"};
+        String result = str;
+        for (int i = 0; i < search.length; i++) {
+            result = result.replaceAll(search[i], replace[i]);
         }
-
-        // Tìm chính xác
-        String code = WARD_NAME_TO_CODE.get(wardName.trim());
-        if (code != null) {
-            return code;
-        }
-
-        // Tìm tương đối (chứa từ khóa)
-        for (Map.Entry<String, String> entry : WARD_NAME_TO_CODE.entrySet()) {
-            if (wardName.toLowerCase().contains(entry.getKey().toLowerCase()) ||
-                    entry.getKey().toLowerCase().contains(wardName.toLowerCase())) {
-                return entry.getValue();
-            }
-        }
-
-        return null;
+        return result;
     }
 }

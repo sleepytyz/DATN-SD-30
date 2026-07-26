@@ -6,12 +6,6 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
-/**
- * Dữ liệu form đăng ký tài khoản khách hàng.
- * Đăng ký chỉ yêu cầu: tên đăng nhập, mật khẩu, xác nhận mật khẩu.
- * Các thông tin cá nhân khác (họ tên, SĐT, email...) khách hàng sẽ bổ sung sau
- * trong trang "Tài khoản của tôi" sau khi đăng nhập.
- */
 @Data
 public class DangKyKhachHangDTO {
 

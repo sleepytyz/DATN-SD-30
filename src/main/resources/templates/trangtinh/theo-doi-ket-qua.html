@@ -5,7 +5,7 @@
 <header th:replace="~{fragments/client-layout :: header}"></header>
 
 <div class="fs-container" style="max-width:860px"
-     th:with="b=${hoaDon.trangThai == 'Chờ xác nhận' ? 1 :
+     th:with="b=${hoaDon.trangThai == 'Chờ thanh toán' || hoaDon.trangThai == 'Chờ xác nhận' ? 1 :
                  (hoaDon.trangThai == 'Đã xác nhận' ? 2 :
                  (hoaDon.trangThai == 'Đang giao' ? 3 :
                  (hoaDon.trangThai == 'Đã giao' ? 4 : 0)))}">
@@ -20,7 +20,7 @@
             <i class="bi bi-truck" style="color:var(--fs-primary)"></i>
             Đơn <span th:text="${hoaDon.maHoaDon}">HD001</span>
             <span id="fsTTChip" class="fs-tt"
-                  th:classappend="${hoaDon.trangThai == 'Chờ xác nhận'} ? ' fs-tt-cho' :
+                  th:classappend="${hoaDon.trangThai == 'Chờ thanh toán' || hoaDon.trangThai == 'Chờ xác nhận'} ? ' fs-tt-cho' :
                                   (${hoaDon.trangThai == 'Đã xác nhận'} ? ' fs-tt-xacnhan' :
                                   (${hoaDon.trangThai == 'Đang giao'} ? ' fs-tt-giao' :
                                   (${hoaDon.trangThai == 'Đã giao'} ? ' fs-tt-xong' : ' fs-tt-huy')))"

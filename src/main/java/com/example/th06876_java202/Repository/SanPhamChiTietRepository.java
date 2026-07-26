@@ -114,7 +114,6 @@ public interface SanPhamChiTietRepository extends JpaRepository<SanPhamChiTiet, 
             @Param("gia2") BigDecimal gia2,
             @Param("tonKho") String tonKho);
 
-    // Trong SanPhamChiTietRepository.java
     @Query("SELECT s FROM SanPhamChiTiet s " +
             "WHERE (:size IS NULL OR :size = '' OR s.kichThuoc.maKichThuoc = :size) " +
             "AND (:msac IS NULL OR :msac = '' OR s.mauSac.maMauSac = :msac) " +
@@ -141,33 +140,24 @@ public interface SanPhamChiTietRepository extends JpaRepository<SanPhamChiTiet, 
             @Param("tonKho") String tonKho,
             Pageable pageable);
 
-    // Trong SanPhamChiTietRepo.java
     @Query("SELECT s FROM SanPhamChiTiet s WHERE s.sanPham.maSanPham IN :maSanPhamList")
     List<SanPhamChiTiet> findBySanPham_MaSanPhamIn(@Param("maSanPhamList") List<String> maSanPhamList);
 
-    @Query("SELECT spct FROM SanPhamChiTiet spct WHERE spct.maSanPhamChiTiet = :maSPCT")
-    Optional<SanPhamChiTiet> findByMaSanPhamChiTiet(@Param("maSPCT") String maSPCT);
-
-    // ================= Website bán hàng online (đặt hàng an toàn + trạng thái kho) =================
-
-    /**
-     * Khoá dòng biến thể (PESSIMISTIC_WRITE) trong lúc đặt hàng online để 2 khách
-     * đặt cùng lúc không thể trừ tồn kho chồng lên nhau (chống bán vượt tồn).
-     */
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT s FROM SanPhamChiTiet s WHERE s.maSanPhamChiTiet = :ma")
     Optional<SanPhamChiTiet> khoaBienTheDeDatHang(@Param("ma") String ma);
 
-    /** Số biến thể đang bán nhưng tồn kho thấp (0 < tồn <= :nguong). */
     @Query("SELECT COUNT(s) FROM SanPhamChiTiet s WHERE s.soLuongTon > 0 AND s.soLuongTon <= :nguong "
             + "AND (s.trangThai IS NULL OR (s.trangThai <> 'Ngừng bán' AND s.trangThai <> 'Ngừng kinh doanh'))")
     long demBienTheSapHet(@Param("nguong") int nguong);
 
-    /** Số biến thể đang bán nhưng đã hết hàng (tồn = 0). */
     @Query("SELECT COUNT(s) FROM SanPhamChiTiet s WHERE (s.soLuongTon IS NULL OR s.soLuongTon = 0) "
             + "AND (s.trangThai IS NULL OR (s.trangThai <> 'Ngừng bán' AND s.trangThai <> 'Ngừng kinh doanh'))")
     long demBienTheHetHang();
-    @Query(value = "select * from  SanPhamChiTiet order by NgayTao desc", nativeQuery = true)
+
+    @Query(value = "SELECT * FROM SanPhamChiTiet " +
+            "WHERE TrangThai IN (N'Còn hàng', N'Sắp hết') " +
+            "ORDER BY NgayTao DESC", nativeQuery = true)
     List<SanPhamChiTiet> findAllOrderByNgayTaoDesc();
 
     @Query("SELECT spct FROM SanPhamChiTiet spct " +
@@ -177,11 +167,6 @@ public interface SanPhamChiTietRepository extends JpaRepository<SanPhamChiTiet, 
             "WHERE spct.maSanPhamChiTiet = :id")
     Optional<SanPhamChiTiet> findByIdWithSanPham(@Param("id") String id);
 
-    /**
-     * SẢN PHẨM SẮP HẾT HÀNG (dùng cho trang Thống kê).
-     * Lấy biến thể còn hàng nhưng tồn kho <= ngưỡng cảnh báo, ít nhất lên trước.
-     * Bỏ qua sản phẩm đã ngừng bán / ngừng kinh doanh.
-     */
     @Query("SELECT spct FROM SanPhamChiTiet spct " +
             "JOIN FETCH spct.sanPham sp " +
             "LEFT JOIN FETCH spct.kichThuoc " +

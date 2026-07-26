@@ -4,7 +4,6 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
-/** Form đổi mật khẩu trong trang tài khoản cá nhân. */
 @Data
 public class DoiMatKhauDTO {
 

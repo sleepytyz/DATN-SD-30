@@ -2,6 +2,7 @@ package com.example.th06876_java202.Controller;
 
 import com.example.th06876_java202.Entity.*;
 import com.example.th06876_java202.Repository.GiamGiaChiTietRepo;
+import com.example.th06876_java202.Repository.GiamGiaRepository;
 import com.example.th06876_java202.Repository.KhachHangRepository;
 import com.example.th06876_java202.Service.*;
 import jakarta.validation.Valid;
@@ -26,10 +27,8 @@ import java.io.ByteArrayInputStream;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Controller
 @RequestMapping("/giamgia")
@@ -53,6 +52,9 @@ public class GiamGiaController {
 
     @Autowired
     ExcelExportService excelExportService;
+
+    @Autowired
+    GiamGiaRepository giamGiaRepository;
 
     @GetMapping("/api/khachhang/suggest")
     @ResponseBody
@@ -629,7 +631,6 @@ public class GiamGiaController {
         }
     }
 
-    // ===== HUỶ =====
     @GetMapping("/cancel/{id}")
     public String cancel(@PathVariable("id") String id, RedirectAttributes ra) {
         GiamGia giamGia = giamGiaService.getGiamGiaById(id).orElse(null);
@@ -716,7 +717,6 @@ public class GiamGiaController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime ngaykthuc) {
 
         try {
-            // ===== SỬA: Dùng findAllFiltered trả về List =====
             List<GiamGia> list = giamGiaService.findAllFiltered(keyword, tt, lg, loaiApDung, ngaybdau, ngaykthuc);
 
             System.out.println("=== EXPORT EXCEL ===");
@@ -729,15 +729,11 @@ public class GiamGiaController {
             if (list.isEmpty()) {
                 return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
             }
-
-            // Tạo file Excel
             ByteArrayInputStream excelStream = excelExportService.exportGiamGiaToExcel(list);
 
             if (excelStream == null) {
                 return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
             }
-
-            // Tạo tên file
             String filename = "Danh_sach_giam_gia_" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")) + ".xlsx";
 
             return ResponseEntity.ok()
@@ -750,7 +746,7 @@ public class GiamGiaController {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
     }
-    // ===== STOP - NGỪNG HOẠT ĐỘNG VOUCHER =====
+
     @GetMapping("/stop/{id}")
     public String stop(@PathVariable("id") String id, RedirectAttributes ra) {
         GiamGia giamGia = giamGiaService.getGiamGiaById(id).orElse(null);
@@ -880,6 +876,41 @@ public class GiamGiaController {
             }
         } catch (Exception e) {
             System.out.println("Error sending activation notifications: " + e.getMessage());
+        }
+    }
+
+
+    @GetMapping("/api/search-suggestions")
+    @ResponseBody
+    public ResponseEntity<?> searchSuggestions(@RequestParam("q") String keyword) {
+        try {
+            if (keyword == null || keyword.trim().isEmpty()) {
+                return ResponseEntity.ok(new ArrayList<>());
+            }
+
+            Pageable pageable = PageRequest.of(0, 10);
+            List<GiamGia> suggestions = giamGiaRepository.findTop10ByMaGiamGiaContainingOrTenGiamGiaContaining(
+                    keyword.trim(), pageable
+            );
+
+            List<Map<String, String>> result = suggestions.stream()
+                    .map(gg -> {
+                        Map<String, String> map = new HashMap<>();
+                        map.put("maGiamGia", gg.getMaGiamGia());
+                        map.put("tenGiamGia", gg.getTenGiamGia());
+                        map.put("trangThai", gg.getTrangThai());
+                        map.put("loaiGiamGia", gg.getLoaiGiamGia());
+                        map.put("giaTriGiam", String.valueOf(gg.getGiaTriGiam()));
+                        map.put("loaiApDung", gg.getLoaiApDung() == 1 ? "Công khai" : "Cá nhân");
+                        return map;
+                    })
+                    .collect(Collectors.toList());
+
+            return ResponseEntity.ok(result);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Collections.singletonMap("error", "Có lỗi xảy ra khi tìm kiếm gợi ý"));
         }
     }
 }

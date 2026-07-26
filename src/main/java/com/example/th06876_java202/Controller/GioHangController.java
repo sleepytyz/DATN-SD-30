@@ -103,20 +103,34 @@ public class GioHangController {
         kq.put("thongBao", "Đã xoá sản phẩm khỏi giỏ hàng.");
         return kq;
     }
-
-    /** Áp mã giảm giá (gõ mã hoặc bấm chọn từ danh sách gợi ý). */
     @PostMapping("/ap-dung-voucher")
     @ResponseBody
     public Map<String, Object> apDungVoucher(@RequestParam String maVoucher,
                                              Authentication authentication) {
-        String loi = gioHangService.apDungVoucher(gioHang, maKhachHangHienTai(authentication), maVoucher);
+
+        System.out.println("=== ÁP DỤNG VOUCHER ===");
+        System.out.println("📝 maVoucher nhận được: '" + maVoucher + "'");
+        System.out.println("🔐 authentication: " + (authentication != null ? "đã đăng nhập" : "chưa đăng nhập"));
+
+        String maKhachHang = maKhachHangHienTai(authentication);
+        System.out.println("👤 maKhachHang: " + maKhachHang);
+        System.out.println("🛒 gioHang: " + (gioHang != null ? "không null" : "NULL!"));
+        if (gioHang != null) {
+            System.out.println("   - Số dòng: " + gioHang.getDanhSach().size());
+            System.out.println("   - Voucher đang áp dụng: " + gioHang.getMaGiamGiaApDung());
+        }
+
+        String loi = gioHangService.apDungVoucher(gioHang, maKhachHang, maVoucher);
+
+        System.out.println("📤 Kết quả: " + (loi == null ? "THÀNH CÔNG" : "LỖI: " + loi));
+
         Map<String, Object> kq = tomTat(authentication);
         kq.put("ok", loi == null);
         kq.put("thongBao", loi == null ? "Áp dụng mã giảm giá thành công!" : loi);
+
+        System.out.println("📨 Response: " + kq);
         return kq;
     }
-
-    /** Bỏ mã giảm giá đang áp dụng. */
     @PostMapping("/bo-voucher")
     @ResponseBody
     public Map<String, Object> boVoucher(Authentication authentication) {
@@ -127,7 +141,6 @@ public class GioHangController {
         return kq;
     }
 
-    /** Tóm tắt giỏ (badge + giỏ mini trên header). */
     @GetMapping("/mini")
     @ResponseBody
     public Map<String, Object> mini(Authentication authentication) {
@@ -135,10 +148,6 @@ public class GioHangController {
         kq.put("ok", true);
         return kq;
     }
-
-    // =====================================================================
-    // Dựng phản hồi JSON: tổng tiền + từng dòng để trang giỏ tự cập nhật
-    // =====================================================================
 
     private Map<String, Object> tomTat(Authentication authentication) {
         GioHangView view = gioHangService.xemGioHang(gioHang, maKhachHangHienTai(authentication));

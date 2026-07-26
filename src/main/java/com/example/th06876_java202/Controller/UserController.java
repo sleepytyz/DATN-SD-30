@@ -20,13 +20,6 @@ import java.util.Comparator;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/**
- * Trang gốc "/": điều hướng theo vai trò.
- *  - ADMIN  → dashboard quản trị (account/admin/home) — GIỮ NGUYÊN số liệu như trước.
- *  - STAFF  → dashboard nhân viên (account/staff/home) — GIỮ NGUYÊN + sửa lỗi so sánh ngày.
- *  - Khách / USER → TRANG CHỦ website bán hàng FS Shoes (mới xây dựng lại).
- * Kèm đăng nhập / đăng ký tài khoản khách hàng.
- */
 @Controller
 @RequiredArgsConstructor
 public class UserController {
@@ -50,19 +43,13 @@ public class UserController {
                     .anyMatch(a -> a.getAuthority().equals("ROLE_STAFF"));
 
             if (isAdmin) {
-                // === DỮ LIỆU CHO ADMIN (merge từ nhánh thống kê hm) ===
                 LocalDateTime endDate = LocalDateTime.now();
                 LocalDateTime startDate = endDate.minusDays(7);
-
-                // [SỬA] thongKeTongQuan() giờ bắt buộc truyền khoảng ngày (trước đây gọi
-                // không tham số sẽ ra số liệu toàn bộ lịch sử, không khớp biểu đồ 7 ngày).
                 ThongKeTongQuanDTO tongQuan = thongKeService.thongKeTongQuan(startDate, endDate);
                 model.addAttribute("tongQuan", tongQuan);
 
                 List<ThongKeDoanhThuDTO> thongKeNgay = thongKeService.thongKeDoanhThuTheoNgay(startDate, endDate);
                 model.addAttribute("thongKeNgay", thongKeNgay);
-
-                // [THÊM] So sánh với 7 ngày liền trước để có % tăng/giảm THẬT.
                 LocalDateTime prevStart = startDate.minusDays(7);
                 ThongKeTongQuanDTO tongQuanTruoc = thongKeService.thongKeTongQuan(prevStart, startDate);
                 model.addAttribute("phanTramDoanhThu", tinhPhanTramThayDoi(tongQuan.getTongDoanhThu(), tongQuanTruoc.getTongDoanhThu()));
@@ -72,7 +59,6 @@ public class UserController {
 
                 List<KhachHang> khachHangs = khachHangService.getAllKhachHang();
                 model.addAttribute("tongKhachHang", khachHangs != null ? khachHangs.size() : 0);
-                // [THÊM] Khách mới trong 7 ngày qua.
                 LocalDate ngay7TruocLD = LocalDate.now().minusDays(7);
                 long khachMoi7Ngay = khachHangs != null ? khachHangs.stream()
                         .filter(k -> k.getNgayDangKy() != null && !k.getNgayDangKy().isBefore(ngay7TruocLD))
@@ -87,8 +73,6 @@ public class UserController {
                         .filter(s -> s.getSoLuongTon() != null && s.getSoLuongTon() <= 10 && s.getSoLuongTon() > 0)
                         .count();
                 model.addAttribute("sanPhamSapHet", sapHet);
-
-                // [SỬA] Đơn hàng gần đây: sắp xếp theo NgayTao giảm dần trước khi lấy 10 đơn.
                 List<HoaDon> hoaDonGanDay = hoaDonService.getAll().stream()
                         .sorted((a, b) -> {
                             if (a.getNgayTao() == null) return 1;
@@ -119,20 +103,16 @@ public class UserController {
                         .count();
                 model.addAttribute("tongDonHangMoi", donMoi);
 
-                // [THÊM] Sản phẩm bán chạy 30 ngày gần nhất.
                 List<SanPhamBanChayDTO> topSanPham = thongKeService.layTopSanPhamBanChay(
                         endDate.minusDays(30), endDate, 5);
                 model.addAttribute("topSanPham", topSanPham);
 
                 return "account/admin/home";
             } else if (isStaff) {
-                // === DỮ LIỆU CHO STAFF (merge từ nhánh thống kê hm) ===
                 LocalDateTime endDate = LocalDateTime.now();
                 LocalDateTime startDate = endDate.minusDays(7);
                 List<ThongKeDoanhThuDTO> thongKeNgay = thongKeService.thongKeDoanhThuTheoNgay(startDate, endDate);
                 model.addAttribute("thongKeNgay", thongKeNgay);
-
-                // [SỬA] Đơn hàng gần đây: sắp xếp theo NgayTao giảm dần.
                 List<HoaDon> hoaDonGanDay = hoaDonService.getAll().stream()
                         .sorted((a, b) -> {
                             if (a.getNgayTao() == null) return 1;

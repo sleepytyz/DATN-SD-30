@@ -3,7 +3,6 @@ package com.example.th06876_java202.Controller;
 import com.example.th06876_java202.Entity.NhanVien;
 import com.example.th06876_java202.Entity.NhanVienHieuSuatDTO;
 import com.example.th06876_java202.Entity.ThongKeDoanhThuDTO;
-import com.example.th06876_java202.Entity.ThongKeTheoThangDTO;
 import com.example.th06876_java202.Entity.ThongKeTongQuanDTO;
 import com.example.th06876_java202.Service.NhanVienService;
 import com.example.th06876_java202.Service.ThongKeService;
@@ -16,6 +15,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -27,131 +28,120 @@ public class ThongKeController {
     private final ThongKeService thongKeService;
     private final NhanVienService nhanVienService;
 
-    /**
-     * Trang thống kê tổng quan cho ADMIN: doanh thu toàn cửa hàng + hiệu suất
-     * (doanh số & chấm công) của từng nhân viên.
-     */
     @GetMapping("/doanh-thu")
     public String viewThongKeDoanhThu(
             @RequestParam(required = false)
-            @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDateTime startDate,
+            @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate startDate,
             @RequestParam(required = false)
-            @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDateTime endDate,
-            // [MỚI] Bộ lọc nhanh: homnay | tuannay | thangnay | namnay
+            @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate endDate,
             @RequestParam(required = false) String loc,
             Model model) {
 
-        // ============================================================
-        // [MỚI] BỘ LỌC NHANH - ưu tiên hơn ngày chọn tay
-        // ============================================================
-        java.time.LocalDate homNay = java.time.LocalDate.now();
+        LocalDate homNay = LocalDate.now();
+        LocalDateTime startDateTime = null;
+        LocalDateTime endDateTime = null;
+
         if (loc != null && !loc.isBlank()) {
             switch (loc) {
                 case "homnay":
-                    startDate = homNay.atStartOfDay();
-                    endDate = homNay.atStartOfDay();
+                    startDateTime = homNay.atStartOfDay();
+                    endDateTime = homNay.atStartOfDay();
                     break;
                 case "tuannay":
-                    // Tuần bắt đầu từ Thứ 2
-                    startDate = homNay.with(java.time.DayOfWeek.MONDAY).atStartOfDay();
-                    endDate = homNay.atStartOfDay();
+                    startDateTime = homNay.with(DayOfWeek.MONDAY).atStartOfDay();
+                    endDateTime = homNay.atStartOfDay();
                     break;
                 case "thangnay":
-                    startDate = homNay.withDayOfMonth(1).atStartOfDay();
-                    endDate = homNay.atStartOfDay();
+                    startDateTime = homNay.withDayOfMonth(1).atStartOfDay();
+                    endDateTime = homNay.atStartOfDay();
                     break;
                 case "namnay":
-                    startDate = homNay.withDayOfYear(1).atStartOfDay();
-                    endDate = homNay.atStartOfDay();
+                    startDateTime = homNay.withDayOfYear(1).atStartOfDay();
+                    endDateTime = homNay.atStartOfDay();
                     break;
                 default:
-                    break; // giá trị lạ -> bỏ qua, dùng ngày chọn tay
+                    break;
             }
         }
 
-        if (startDate == null) {
-            endDate = LocalDateTime.now();
-            startDate = endDate.minusDays(30);
+        if (startDate != null) {
+            startDateTime = startDate.atStartOfDay();
         }
-        if (endDate == null) {
-            endDate = LocalDateTime.now();
+        if (endDate != null) {
+            endDateTime = endDate.atTime(23, 59, 59);
         }
-        // Bao trọn hết ngày endDate (nếu không, đơn tạo lúc 15h hôm nay sẽ bị loại
-        // khi endDate = hôm nay 00:00 do người dùng chỉ chọn ngày, không chọn giờ).
-        LocalDateTime endDateInclusive = endDate.toLocalDate().atTime(23, 59, 59);
+
+        if (startDateTime == null) {
+            endDateTime = LocalDateTime.now();
+            startDateTime = endDateTime.minusDays(30);
+        }
+        if (endDateTime == null) {
+            endDateTime = LocalDateTime.now();
+        }
+        LocalDateTime endDateInclusive = endDateTime.toLocalDate().atTime(23, 59, 59);
 
         List<ThongKeDoanhThuDTO> thongKeNgay =
-                thongKeService.thongKeDoanhThuTheoNgay(startDate, endDateInclusive);
-
-        List<ThongKeTheoThangDTO> thongKeThang =
-                thongKeService.thongKeDoanhThuTheoThang(startDate, endDateInclusive);
-
-        // [SỬA] Trước đây gọi thongKeTongQuan() không truyền ngày -> luôn ra số liệu
-        // toàn bộ lịch sử, lệch với bảng/biểu đồ bên dưới đã lọc theo ngày.
-        ThongKeTongQuanDTO tongQuan = thongKeService.thongKeTongQuan(startDate, endDateInclusive);
-
-        // [MỚI] Hiệu suất từng nhân viên trong đúng khoảng ngày đang xem
+                thongKeService.thongKeDoanhThuTheoNgay(startDateTime, endDateInclusive);
+        ThongKeTongQuanDTO tongQuan = thongKeService.thongKeTongQuan(startDateTime, endDateInclusive);
         List<NhanVienHieuSuatDTO> hieuSuatNhanVien =
-                thongKeService.thongKeHieuSuatNhanVien(startDate, endDateInclusive);
+                thongKeService.thongKeHieuSuatNhanVien(startDateTime, endDateInclusive);
 
-        // ============================================================
-        // [MỚI] THỐNG KÊ NÂNG CAO
-        // ============================================================
-        // Doanh thu THỰC TẾ (đã thu tiền) vs DỰ KIẾN (đơn còn đang chạy)
         model.addAttribute("doanhThuThucTe",
-                thongKeService.doanhThuThucTe(startDate, endDateInclusive));
+                thongKeService.doanhThuThucTe(startDateTime, endDateInclusive));
         model.addAttribute("doanhThuDuKien",
-                thongKeService.doanhThuDuKien(startDate, endDateInclusive));
-
-        // Phân bổ trạng thái đơn hàng (vẽ biểu đồ tròn)
-        model.addAttribute("phanBoTrangThai",
-                thongKeService.phanBoTrangThaiDonHang(startDate, endDateInclusive));
-
-        // Top sản phẩm bán chạy trong khoảng đang xem
+                thongKeService.doanhThuDuKien(startDateTime, endDateInclusive));
         model.addAttribute("topSanPham",
-                thongKeService.layTopSanPhamBanChay(startDate, endDateInclusive, 10));
-
-        // Sản phẩm sắp hết hàng (tồn <= 10)
+                thongKeService.layTopSanPhamBanChay(startDateTime, endDateInclusive, 10));
         model.addAttribute("sanPhamSapHet", thongKeService.sanPhamSapHetHang(10));
+        model.addAttribute("doanhThuTheoCa",
+                thongKeService.doanhThuTheoCa(startDateTime, endDateInclusive));
+        model.addAttribute("danhSachDon",
+                thongKeService.danhSachDonDaBan(startDateTime, endDateInclusive));
 
         model.addAttribute("thongKeNgay", thongKeNgay);
-        model.addAttribute("thongKeThang", thongKeThang);
         model.addAttribute("tongQuan", tongQuan);
         model.addAttribute("hieuSuatNhanVien", hieuSuatNhanVien);
-        model.addAttribute("startDate", startDate);
-        model.addAttribute("endDate", endDate);
-        model.addAttribute("locHienTai", loc);   // để tô sáng nút lọc đang chọn
+        model.addAttribute("startDate", startDateTime);
+        model.addAttribute("endDate", endDateTime);
+        model.addAttribute("locHienTai", loc);
         model.addAttribute("activeMenu", "thongke");
 
         return "thongke/index";
     }
 
-    /**
-     * Trang "Thống kê của tôi" dành cho NHÂN VIÊN (STAFF, ADMIN cũng xem được số
-     * liệu của chính mình): doanh số cá nhân đã bán ra + giờ công/chấm công.
-     */
     @GetMapping("/ca-nhan")
     public String viewThongKeCaNhan(
             @RequestParam(required = false)
-            @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDateTime startDate,
+            @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate startDate,
             @RequestParam(required = false)
-            @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDateTime endDate,
+            @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate endDate,
             Authentication authentication,
             Model model) {
 
-        if (startDate == null) {
-            endDate = LocalDateTime.now();
-            startDate = endDate.minusDays(30);
+        LocalDateTime startDateTime = null;
+        LocalDateTime endDateTime = null;
+
+        if (startDate != null) {
+            startDateTime = startDate.atStartOfDay();
         }
-        if (endDate == null) {
-            endDate = LocalDateTime.now();
+        if (endDate != null) {
+            endDateTime = endDate.atTime(23, 59, 59);
         }
-        LocalDateTime endDateInclusive = endDate.toLocalDate().atTime(23, 59, 59);
+
+        if (startDateTime == null) {
+            endDateTime = LocalDateTime.now();
+            startDateTime = endDateTime.minusDays(30);
+        }
+        if (endDateTime == null) {
+            endDateTime = LocalDateTime.now();
+        }
+
+        LocalDateTime endDateInclusive = endDateTime.toLocalDate().atTime(23, 59, 59);
 
         NhanVien nv = nhanVienService.findByUsername(authentication.getName());
         model.addAttribute("activeMenu", "thongkecanhan");
-        model.addAttribute("startDate", startDate);
-        model.addAttribute("endDate", endDate);
+        model.addAttribute("startDate", startDateTime);
+        model.addAttribute("endDate", endDateTime);
 
         if (nv == null) {
             model.addAttribute("loi", "Tài khoản của bạn chưa được liên kết với hồ sơ nhân viên nào. " +
@@ -160,11 +150,11 @@ public class ThongKeController {
         }
 
         List<ThongKeDoanhThuDTO> thongKeNgay =
-                thongKeService.thongKeDoanhThuCaNhanTheoNgay(nv.getMaNhanVien(), startDate, endDateInclusive);
+                thongKeService.thongKeDoanhThuCaNhanTheoNgay(nv.getMaNhanVien(), startDateTime, endDateInclusive);
         ThongKeTongQuanDTO tongQuan =
-                thongKeService.thongKeTongQuanCaNhan(nv.getMaNhanVien(), startDate, endDateInclusive);
+                thongKeService.thongKeTongQuanCaNhan(nv.getMaNhanVien(), startDateTime, endDateInclusive);
         NhanVienHieuSuatDTO chamCong =
-                thongKeService.thongKeChamCongCaNhan(nv.getMaNhanVien(), startDate.toLocalDate(), endDate.toLocalDate());
+                thongKeService.thongKeChamCongCaNhan(nv.getMaNhanVien(), startDateTime.toLocalDate(), endDateTime.toLocalDate());
 
         model.addAttribute("nhanVien", nv);
         model.addAttribute("thongKeNgay", thongKeNgay);

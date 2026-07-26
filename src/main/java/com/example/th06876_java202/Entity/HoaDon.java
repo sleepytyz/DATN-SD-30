@@ -8,6 +8,9 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
 @Getter
 @Setter
 @NoArgsConstructor
@@ -63,4 +66,13 @@ public class HoaDon {
 
     @Column(name = "DiaChiGiaoHang", length = 1000)
     private String diaChiGiaoHang;
+
+    @Column(name = "TenNguoiNhan")
+    private String tenNguoiNhan;
+
+    @Column(name = "SdtNguoiNhan")
+    private String sdtNguoiNhan;
+
+    @OneToMany(mappedBy = "maHoaDon", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    private List<HoaDonChiTiet> hoaDonChiTiets = new ArrayList<>();
 }

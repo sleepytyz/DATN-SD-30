@@ -3,15 +3,12 @@ package com.example.th06876_java202.Storefront;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-/** Thống kê đánh giá của 1 sản phẩm: điểm trung bình + phân bố 1..5 sao (cho trang chi tiết). */
 @Data
 @NoArgsConstructor
 public class DanhGiaThongKeVM {
     private double diemTrungBinh;
     private long tongLuot;
-    /** soLuot[i] = số lượt đánh giá (i+1) sao, i = 0..4. */
     private long[] soLuot = new long[5];
-    /** phanTram[i] = % lượt (i+1) sao trên tổng, i = 0..4. */
     private int[] phanTram = new int[5];
 
     public long getSao1() { return soLuot[0]; }

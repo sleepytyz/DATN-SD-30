@@ -23,6 +23,21 @@ import java.util.*;
 @Transactional(readOnly = true)
 public class SanPhamHienThiService {
 
+    /** Khả dụng để bán = tồn thật - đang giữ chỗ (không âm). */
+    private static int khaDung(SanPhamChiTiet b) {
+        int ton = b.getSoLuongTon() != null ? b.getSoLuongTon() : 0;
+        int giu = b.getSoLuongDangGiu() != null ? b.getSoLuongDangGiu() : 0;
+        return Math.max(0, ton - giu);
+    }
+
+    /** Mốc "bán chạy" mặc định — cấu hình fsshoes.ban-chay-toi-thieu (mặc định 5). */
+    @org.springframework.beans.factory.annotation.Value("${fsshoes.ban-chay-toi-thieu:5}")
+    private long banChayToiThieu;
+
+    public long getBanChayToiThieu() {
+        return banChayToiThieu;
+    }
+
     public static final String ANH_MAC_DINH = "/storefront/img/no-image.svg";
     public static final int SO_NGAY_COI_LA_MOI = 30;
 
@@ -88,6 +103,7 @@ public class SanPhamHienThiService {
         vm.setTenThuongHieu(sp.getThuongHieu() != null ? sp.getThuongHieu().getTenThuongHieu() : "");
         vm.setTenDanhMuc(sp.getDanhMucSanPham() != null ? sp.getDanhMucSanPham().getTenDanhMuc() : "");
         vm.setDaBan(daBan.getOrDefault(sp.getMaSanPham(), 0L));
+        vm.setBanChay(vm.getDaBan() >= banChayToiThieu);
 
         double[] dg = danhGia.get(sp.getMaSanPham());
         if (dg != null) {
@@ -116,7 +132,7 @@ public class SanPhamHienThiService {
         for (SanPhamChiTiet b : bienThe) {
             if (b.getMauSac() != null && b.getMauSac().getTenMauSac() != null) mau.add(b.getMauSac().getTenMauSac());
             if (b.getKichThuoc() != null && b.getKichThuoc().getTenKichThuoc() != null) size.add(b.getKichThuoc().getTenKichThuoc());
-            tongTon += b.getSoLuongTon() != null ? b.getSoLuongTon() : 0;
+            tongTon += khaDung(b);
         }
         vm.setTenMauSacs(new ArrayList<>(mau));
         vm.setTenKichThuocs(new ArrayList<>(size));
@@ -126,7 +142,7 @@ public class SanPhamHienThiService {
         // Nguyên tắc: % giảm của biến thể nào chỉ áp cho biến thể đó (hoặc dòng gán cả
         // sản phẩm). TUYỆT ĐỐI không lấy % của biến thể khác gắn lên giá biến thể này.
         List<SanPhamChiTiet> conHang = bienThe.stream()
-                .filter(b -> b.getSoLuongTon() != null && b.getSoLuongTon() > 0)
+                .filter(b -> khaDung(b) > 0)
                 .toList();
         List<SanPhamChiTiet> nguon = conHang.isEmpty() ? bienThe : conHang;
 
@@ -160,7 +176,12 @@ public class SanPhamHienThiService {
             chonGiaCuoi = BigDecimal.ZERO;
         }
 
-        String anh = bienThe.stream()
+        // Ảnh card = ẢNH CỦA ĐÚNG BIẾN THỂ ĐANG TRƯNG ("chon"): bấm vào card, trang chi
+        // tiết tự chọn biến thể này nên ảnh bên ngoài không được lệch với bên trong.
+        // Biến thể ĐANG GIẢM GIÁ được ưu tiên chọn ở trên -> card tự hiển thị ảnh sale.
+        String anh = (chon.getAnhDaiDien() != null && !chon.getAnhDaiDien().isBlank())
+                ? chon.getAnhDaiDien()
+                : bienThe.stream()
                 .map(SanPhamChiTiet::getAnhDaiDien)
                 .filter(a -> a != null && !a.isBlank())
                 .findFirst()
@@ -170,6 +191,7 @@ public class SanPhamHienThiService {
         vm.setGiaGoc(chon.getGiaBan() != null ? chon.getGiaBan() : BigDecimal.ZERO);
         vm.setPhanTramGiam(chonPhanTram);
         vm.setGiaSauGiam(chonGiaCuoi);
+        vm.setMaBienTheHienThi(chon.getMaSanPhamChiTiet());
         vm.setConHang(!conHang.isEmpty());
         return vm;
     }
@@ -270,7 +292,7 @@ public class SanPhamHienThiService {
             vm.setGiaGoc(giaGoc);
             vm.setGiaSauGiam(khuyenMaiService.giaSauGiam(giaGoc, phanTram));
             vm.setPhanTramGiam(phanTram);
-            vm.setSoLuongTon(b.getSoLuongTon() != null ? b.getSoLuongTon() : 0);
+            vm.setSoLuongTon(khaDung(b));
             vm.setAnh(anhDaiDien);
             vm.setDanhSachAnh(anhBoSuuTap);
             list.add(vm);

@@ -14,14 +14,6 @@ import java.util.List;
 public interface HoaDonChiTietRepository extends JpaRepository<HoaDonChiTiet, Integer> {
 
     @Query("SELECT hdct FROM HoaDonChiTiet hdct " +
-            "WHERE hdct.maHoaDon.maHoaDon = :maHoaDon " +
-            "AND hdct.sanPhamChiTiet.maSanPhamChiTiet = :maSPCT")
-    HoaDonChiTiet getallsphd(
-            @Param("maHoaDon") String maHoaDon,
-            @Param("maSPCT") String maSanPhamChiTiet
-    );
-
-    @Query("SELECT hdct FROM HoaDonChiTiet hdct " +
             "WHERE hdct.maHoaDon.maHoaDon = :maHoaDon")
     List<HoaDonChiTiet> getallsphd(@Param("maHoaDon") String maHoaDon);
 
@@ -39,37 +31,20 @@ public interface HoaDonChiTietRepository extends JpaRepository<HoaDonChiTiet, In
             @Param("maSPCT") String maSPCT
     );
 
-    // Lấy sản phẩm với giá mới nhất từ database
-    @Query("SELECT hdct.id, hdct.maHoaDon.maHoaDon, " +
-            "hdct.sanPhamChiTiet.maSanPhamChiTiet, " +
-            "hdct.soLuong, hdct.donGia, " +
-            "spct.giaBan, spct.soLuongTon " +
-            "FROM HoaDonChiTiet hdct " +
-            "JOIN hdct.sanPhamChiTiet spct " +
-            "WHERE hdct.maHoaDon.maHoaDon = :maHoaDon")
-    List<Object[]> findCartItemsWithLatestPrice(@Param("maHoaDon") String maHoaDon);
+    @Query("SELECT h FROM HoaDonChiTiet h WHERE h.maHoaDon.maHoaDon = :mahd AND h.sanPhamChiTiet.maSanPhamChiTiet = :mactsp")
+    List<HoaDonChiTiet> findAllByMaHoaDonAndMaSanPhamChiTiet(@Param("mahd") String mahd, @Param("mactsp") String mactsp);
 
-    // Method này đã có thể dùng
     HoaDonChiTiet findByMaHoaDon_MaHoaDonAndSanPhamChiTiet_MaSanPhamChiTiet(
             String maHoaDon,
             String maSanPhamChiTiet
     );
 
-    // ================= Website bán hàng online =================
-
-    /**
-     * Thống kê số lượng ĐÃ BÁN theo sản phẩm (chỉ tính đơn đã hoàn tất:
-     * "Đã giao" cho online và "Đã thanh toán" cho bán tại quầy).
-     * Trả về [maSanPham, tongSoLuongDaBan] — dùng cho mục "Bán chạy" & sắp xếp.
-     */
     @Query("SELECT ct.sanPhamChiTiet.sanPham.maSanPham, SUM(ct.soLuong) " +
             "FROM HoaDonChiTiet ct " +
             "WHERE ct.maHoaDon.trangThai IN ('Đã giao', 'Đã thanh toán') " +
             "GROUP BY ct.sanPhamChiTiet.sanPham.maSanPham")
     List<Object[]> thongKeSoLuongDaBanTheoSanPham();
 
-    // [THÊM - MERGE thống kê] Top sản phẩm bán chạy trong khoảng thời gian, chỉ tính đơn đã
-    // thu tiền thật (Đã thanh toán tại quầy / Đã giao online) - dùng cho dashboard trang chủ Admin.
     @Query("SELECT new com.example.th06876_java202.Entity.SanPhamBanChayDTO(sp.tenSanPham, SUM(hdct.soLuong)) " +
             "FROM HoaDonChiTiet hdct " +
             "JOIN hdct.sanPhamChiTiet spct " +
@@ -82,5 +57,6 @@ public interface HoaDonChiTietRepository extends JpaRepository<HoaDonChiTiet, In
     List<SanPhamBanChayDTO> topSanPhamBanChay(@Param("tuNgay") java.time.LocalDateTime tuNgay,
                                               @Param("denNgay") java.time.LocalDateTime denNgay,
                                               org.springframework.data.domain.Pageable pageable);
+
 
 }

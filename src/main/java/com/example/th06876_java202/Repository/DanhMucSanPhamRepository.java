@@ -1,7 +1,6 @@
 package com.example.th06876_java202.Repository;
 
 import com.example.th06876_java202.Entity.DanhMucSanPham;
-import jakarta.validation.constraints.NotBlank;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -20,11 +19,43 @@ public interface DanhMucSanPhamRepository extends JpaRepository<DanhMucSanPham, 
     @Query(value = "update DanhMucSanPham set TrangThai = 0 where MaDanhMuc = ?", nativeQuery = true)
     int updateTrangThai(String maDanhMuc);
 
-    List<DanhMucSanPham> findByMaDanhMuc(String idd);
+    // SỬA: Bỏ OrderBy ở đây
+    Page<DanhMucSanPham> findAll(Pageable pageable);
 
-    boolean existsByTenDanhMuc(@NotBlank(message = "Tên danh mục không để trống") String tenDanhMuc);
+    Page<DanhMucSanPham> findByMaDanhMucContainingOrTenDanhMucContaining(
+            String maDanhMuc,
+            String tenDanhMuc,
+            Pageable pageable
+    );
 
-    Page<DanhMucSanPham> findAllByOrderByNgayTaoDesc(Pageable pageable);
+    Page<DanhMucSanPham> findByMaDanhMucContainingOrTenDanhMucContainingAndTrangThai(
+            String maDanhMuc,
+            String tenDanhMuc,
+            Boolean trangThai,
+            Pageable pageable
+    );
 
-    boolean existsByTenDanhMucIgnoreCase(String tenDanhMuc);
+    Page<DanhMucSanPham> findByTrangThai(Boolean trangThai, Pageable pageable);
+
+    List<DanhMucSanPham> findTop20ByMaDanhMucContainingOrTenDanhMucContainingOrderByTenDanhMucAsc(
+            String maDanhMuc,
+            String tenDanhMuc
+    );
+
+    long countByTrangThai(boolean trangThai);
+
+    List<DanhMucSanPham> findByMaDanhMucContainingOrTenDanhMucContaining(
+            String maDanhMuc,
+            String tenDanhMuc
+    );
+
+    List<DanhMucSanPham> findByMaDanhMucContainingOrTenDanhMucContainingAndTrangThai(
+            String maDanhMuc,
+            String tenDanhMuc,
+            Boolean trangThai
+    );
+
+    List<DanhMucSanPham> findByTrangThai(Boolean trangThai);
+
+    List<DanhMucSanPham> findAllByOrderByNgayTaoDesc();
 }

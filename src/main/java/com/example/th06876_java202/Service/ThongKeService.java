@@ -26,10 +26,8 @@ public class ThongKeService {
     private final HoaDonRepo hoaDonRepository;
     private final ChamCongRepository chamCongRepository;
     private final HoaDonChiTietRepository hoaDonChiTietRepository;
-    // [THÊM] Dùng cho báo cáo "Sản phẩm sắp hết hàng" ở trang Thống kê
     private final com.example.th06876_java202.Repository.SanPhamChiTietRepository sanPhamChiTietRepository;
 
-    // [THÊM] Top sản phẩm bán chạy nhất trong khoảng thời gian (dùng cho dashboard trang chủ)
     public List<SanPhamBanChayDTO> layTopSanPhamBanChay(LocalDateTime startDate, LocalDateTime endDate, int soLuong) {
         return hoaDonChiTietRepository.topSanPhamBanChay(startDate, endDate, PageRequest.of(0, soLuong));
     }
@@ -39,7 +37,6 @@ public class ThongKeService {
         return mapDoanhThuTheoNgay(hoaDonRepository.thongKeDoanhThuTheoNgay(startDate, endDate));
     }
 
-    // Thống kê doanh thu theo ngày CHỈ của 1 nhân viên (STAFF - "Thống kê của tôi")
     public List<ThongKeDoanhThuDTO> thongKeDoanhThuCaNhanTheoNgay(
             String maNhanVien, LocalDateTime startDate, LocalDateTime endDate) {
         return mapDoanhThuTheoNgay(hoaDonRepository.thongKeDoanhThuCaNhanTheoNgay(maNhanVien, startDate, endDate));
@@ -86,7 +83,6 @@ public class ThongKeService {
         return list;
     }
 
-    // Thống kê doanh thu theo tháng
     public List<ThongKeTheoThangDTO> thongKeDoanhThuTheoThang(
             LocalDateTime startDate, LocalDateTime endDate) {
 
@@ -121,9 +117,6 @@ public class ThongKeService {
         }
         return list;
     }
-
-    // [SỬA] Trước đây không nhận khoảng ngày -> luôn trả về số liệu toàn bộ lịch sử,
-    // không khớp với bộ lọc ngày người dùng chọn. Nay lọc đúng theo khoảng ngày.
     public ThongKeTongQuanDTO thongKeTongQuan(LocalDateTime startDate, LocalDateTime endDate) {
         try {
             List<Object[]> results = hoaDonRepository.thongKeTongQuan(startDate, endDate);
@@ -159,8 +152,6 @@ public class ThongKeService {
                     dto.setNgayDau(LocalDate.parse((String) ngayDauObj));
                 }
             }
-            // Nếu trong khoảng ngày lọc không có đơn hàng nào (MIN/MAX trả về NULL),
-            // vẫn hiển thị đúng khoảng ngày người dùng đã chọn thay vì để trống.
             if (dto.getNgayDau() == null) {
                 dto.setNgayDau(startDate.toLocalDate());
             }
@@ -186,7 +177,6 @@ public class ThongKeService {
         }
     }
 
-    // Tổng quan doanh số CHỈ của 1 nhân viên (STAFF)
     public ThongKeTongQuanDTO thongKeTongQuanCaNhan(String maNhanVien, LocalDateTime startDate, LocalDateTime endDate) {
         try {
             List<Object[]> results = hoaDonRepository.thongKeTongQuanCaNhan(maNhanVien, startDate, endDate);
@@ -210,9 +200,6 @@ public class ThongKeService {
         }
     }
 
-    // [MỚI] Bảng hiệu suất từng nhân viên (doanh số bán hàng + chấm công) - dùng cho ADMIN.
-    // Gộp 2 nguồn dữ liệu (HoaDon và ChamCong) theo mã nhân viên vì 1 nhân viên có thể
-    // có lịch chấm công nhưng chưa bán được đơn nào (hoặc ngược lại).
     public List<NhanVienHieuSuatDTO> thongKeHieuSuatNhanVien(LocalDateTime startDate, LocalDateTime endDate) {
         Map<String, NhanVienHieuSuatDTO> map = new LinkedHashMap<>();
 
@@ -252,7 +239,6 @@ public class ThongKeService {
         return list;
     }
 
-    // [MỚI] Số liệu chấm công (giờ công, số ngày công, số lần trễ/vắng) CHỈ của 1 nhân viên - STAFF
     public NhanVienHieuSuatDTO thongKeChamCongCaNhan(String maNhanVien, LocalDate tuNgay, LocalDate denNgay) {
         NhanVienHieuSuatDTO dto = new NhanVienHieuSuatDTO();
         dto.setMaNhanVien(maNhanVien);
@@ -270,9 +256,6 @@ public class ThongKeService {
         return dto;
     }
 
-    // Cột SoGioLam trong DB là kiểu FLOAT (không phải DECIMAL), nên driver JDBC trả về
-    // Double thay vì BigDecimal khi chạy native query -> ép kiểu (BigDecimal) trực tiếp
-    // sẽ ném ClassCastException lúc chạy. Hàm này chuyển an toàn từ mọi kiểu Number.
     private BigDecimal toBigDecimal(Object value) {
         if (value == null) return BigDecimal.ZERO;
         if (value instanceof BigDecimal) return (BigDecimal) value;
@@ -280,17 +263,8 @@ public class ThongKeService {
         return new BigDecimal(value.toString());
     }
 
-    // ==================================================================
-    // THỐNG KÊ NÂNG CAO
-    // ==================================================================
-
-    /** Ngưỡng cảnh báo sắp hết hàng (tồn <= 10) */
     public static final int NGUONG_SAP_HET = 10;
 
-    /**
-     * DOANH THU THỰC TẾ: tiền đã thực sự thu được
-     * ('Đã thanh toán' tại quầy + 'Đã giao' online thành công).
-     */
     public BigDecimal doanhThuThucTe(LocalDateTime tuNgay, LocalDateTime denNgay) {
         try {
             BigDecimal v = hoaDonRepository.doanhThuThucTe(tuNgay, denNgay);
@@ -300,11 +274,6 @@ public class ThongKeService {
         }
     }
 
-    /**
-     * DOANH THU DỰ KIẾN: tiền sắp thu, đơn còn đang chạy
-     * ('Chờ xác nhận', 'Đã xác nhận', 'Đang giao', 'Đang xử lý').
-     * KHÔNG tính đơn đã huỷ / đã trả hàng.
-     */
     public BigDecimal doanhThuDuKien(LocalDateTime tuNgay, LocalDateTime denNgay) {
         try {
             BigDecimal v = hoaDonRepository.doanhThuDuKien(tuNgay, denNgay);
@@ -314,10 +283,6 @@ public class ThongKeService {
         }
     }
 
-    /**
-     * PHÂN BỔ TRẠNG THÁI ĐƠN HÀNG -> danh sách Map để vẽ biểu đồ tròn.
-     * Mỗi phần tử: {trangThai, soDon, tongTien}
-     */
     public List<java.util.Map<String, Object>> phanBoTrangThaiDonHang(LocalDateTime tuNgay,
                                                                       LocalDateTime denNgay) {
         List<java.util.Map<String, Object>> ds = new ArrayList<>();
@@ -338,7 +303,6 @@ public class ThongKeService {
         return ds;
     }
 
-    /** SẢN PHẨM SẮP HẾT HÀNG (tồn <= ngưỡng), ít nhất lên đầu, giới hạn số dòng. */
     public List<com.example.th06876_java202.Entity.SanPhamChiTiet> sanPhamSapHetHang(int gioiHan) {
         try {
             List<com.example.th06876_java202.Entity.SanPhamChiTiet> ds =
@@ -349,5 +313,43 @@ public class ThongKeService {
             System.out.println("Lỗi lấy sản phẩm sắp hết hàng: " + e.getMessage());
             return List.of();
         }
+    }
+
+    public List<java.util.Map<String, Object>> doanhThuTheoCa(LocalDateTime tuNgay, LocalDateTime denNgay) {
+        List<java.util.Map<String, Object>> ketQua = new java.util.ArrayList<>();
+        try {
+            List<Object[]> rows = hoaDonRepository.doanhThuTheoCa(tuNgay, denNgay);
+            for (Object[] r : rows) {
+                java.util.Map<String, Object> m = new java.util.LinkedHashMap<>();
+                m.put("tenCa", r[0]);
+                m.put("soDon", r[1] != null ? ((Number) r[1]).intValue() : 0);
+                m.put("doanhThu", toBigDecimal(r[2]));
+                ketQua.add(m);
+            }
+        } catch (Exception e) {
+            System.out.println("Lỗi thống kê doanh thu theo ca: " + e.getMessage());
+        }
+        return ketQua;
+    }
+
+    public List<java.util.Map<String, Object>> danhSachDonDaBan(LocalDateTime tuNgay, LocalDateTime denNgay) {
+        List<java.util.Map<String, Object>> ketQua = new java.util.ArrayList<>();
+        try {
+            List<Object[]> rows = hoaDonRepository.danhSachDonDaBan(tuNgay, denNgay);
+            for (Object[] r : rows) {
+                java.util.Map<String, Object> m = new java.util.LinkedHashMap<>();
+                m.put("maHoaDon", r[0]);
+                m.put("ngayTao", r[1]);
+                m.put("tenKhachHang", r[2]);
+                m.put("tongTien", toBigDecimal(r[3]));
+                m.put("hoTenNhanVien", r[4]);
+                m.put("phuongThuc", r[5]);
+                m.put("trangThai", r[6]);
+                ketQua.add(m);
+            }
+        } catch (Exception e) {
+            System.out.println("Lỗi lấy danh sách đơn đã bán: " + e.getMessage());
+        }
+        return ketQua;
     }
 }

@@ -2,6 +2,7 @@ package com.example.th06876_java202.Service;
 
 import com.example.th06876_java202.Entity.*;
 import org.apache.poi.ss.usermodel.*;
+import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.stereotype.Service;
 
@@ -20,16 +21,31 @@ public class ExcelExportService {
     public ByteArrayInputStream exportSanPhamToExcel(List<SanPhamDTO> sanPhamList) {
         try (Workbook workbook = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
 
+            System.out.println("📊 Bắt đầu xuất Excel - Số lượng DTO: " +
+                    (sanPhamList != null ? sanPhamList.size() : 0));
+
+            if (sanPhamList == null || sanPhamList.isEmpty()) {
+                // Tạo file Excel với thông báo
+                Sheet sheet = workbook.createSheet("Danh sách sản phẩm");
+                Row headerRow = sheet.createRow(0);
+                Cell cell = headerRow.createCell(0);
+                cell.setCellValue("Không có dữ liệu để xuất!");
+                workbook.write(out);
+                return new ByteArrayInputStream(out.toByteArray());
+            }
+
             // Tạo sheet
             Sheet sheet = workbook.createSheet("Danh sách sản phẩm");
 
-            // Tạo font cho header
+            // ===== TẠO STYLE =====
+            // Font header
             Font headerFont = workbook.createFont();
             headerFont.setBold(true);
-            headerFont.setFontHeightInPoints((short) 12);
+            headerFont.setFontHeightInPoints((short) 11);
             headerFont.setColor(IndexedColors.WHITE.getIndex());
+            headerFont.setFontName("Arial");
 
-            // Tạo style cho header
+            // Style header
             CellStyle headerStyle = workbook.createCellStyle();
             headerStyle.setFont(headerFont);
             headerStyle.setFillForegroundColor(IndexedColors.RED.getIndex());
@@ -40,101 +56,203 @@ public class ExcelExportService {
             headerStyle.setBorderRight(BorderStyle.THIN);
             headerStyle.setAlignment(HorizontalAlignment.CENTER);
             headerStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+            headerStyle.setWrapText(true);
 
-            // Tạo style cho cell dữ liệu
-            CellStyle dataStyle = workbook.createCellStyle();
-            dataStyle.setBorderBottom(BorderStyle.THIN);
-            dataStyle.setBorderTop(BorderStyle.THIN);
-            dataStyle.setBorderLeft(BorderStyle.THIN);
-            dataStyle.setBorderRight(BorderStyle.THIN);
-            dataStyle.setAlignment(HorizontalAlignment.CENTER);
-            dataStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+            // Style data center
+            CellStyle dataStyleCenter = workbook.createCellStyle();
+            dataStyleCenter.setBorderBottom(BorderStyle.THIN);
+            dataStyleCenter.setBorderTop(BorderStyle.THIN);
+            dataStyleCenter.setBorderLeft(BorderStyle.THIN);
+            dataStyleCenter.setBorderRight(BorderStyle.THIN);
+            dataStyleCenter.setAlignment(HorizontalAlignment.CENTER);
+            dataStyleCenter.setVerticalAlignment(VerticalAlignment.CENTER);
+            dataStyleCenter.setWrapText(true);
 
-            // Tạo style cho cell text (căn trái)
+            // Style data left
             CellStyle dataStyleLeft = workbook.createCellStyle();
-            dataStyleLeft.setBorderBottom(BorderStyle.THIN);
-            dataStyleLeft.setBorderTop(BorderStyle.THIN);
-            dataStyleLeft.setBorderLeft(BorderStyle.THIN);
-            dataStyleLeft.setBorderRight(BorderStyle.THIN);
+            dataStyleLeft.cloneStyleFrom(dataStyleCenter);
             dataStyleLeft.setAlignment(HorizontalAlignment.LEFT);
-            dataStyleLeft.setVerticalAlignment(VerticalAlignment.CENTER);
 
-            // Tạo header
-            String[] headers = {"STT", "Mã SP", "Tên sản phẩm", "Thương hiệu", "Mô tả", "Giá bán", "Tồn kho", "Trạng thái"};
+            // Style data right (cho số)
+            CellStyle dataStyleRight = workbook.createCellStyle();
+            dataStyleRight.cloneStyleFrom(dataStyleCenter);
+            dataStyleRight.setAlignment(HorizontalAlignment.RIGHT);
+
+            // Style cho trạng thái
+            CellStyle statusStyleActive = workbook.createCellStyle();
+            statusStyleActive.cloneStyleFrom(dataStyleCenter);
+            Font activeFont = workbook.createFont();
+            activeFont.setColor(IndexedColors.GREEN.getIndex());
+            activeFont.setBold(true);
+            statusStyleActive.setFont(activeFont);
+
+            CellStyle statusStyleInactive = workbook.createCellStyle();
+            statusStyleInactive.cloneStyleFrom(dataStyleCenter);
+            Font inactiveFont = workbook.createFont();
+            inactiveFont.setColor(IndexedColors.RED.getIndex());
+            inactiveFont.setBold(true);
+            statusStyleInactive.setFont(inactiveFont);
+
+            // ===== TẠO HEADER - BỎ 2 CỘT GIÁ =====
+            String[] headers = {"STT", "Mã SP", "Tên sản phẩm", "Thương hiệu", "Danh mục",
+                    "Kiểu giày", "Chất liệu", "Mô tả", "Tồn kho",
+                    "SL biến thể", "Ngày tạo", "Trạng thái"};
+
             Row headerRow = sheet.createRow(0);
+            headerRow.setHeightInPoints(35);
 
             for (int i = 0; i < headers.length; i++) {
                 Cell cell = headerRow.createCell(i);
                 cell.setCellValue(headers[i]);
                 cell.setCellStyle(headerStyle);
-                sheet.setColumnWidth(i, 4000);
             }
 
             // Điều chỉnh độ rộng cột
-            sheet.setColumnWidth(0, 2000);  // STT
-            sheet.setColumnWidth(1, 4000);  // Mã SP
-            sheet.setColumnWidth(2, 6000);  // Tên
-            sheet.setColumnWidth(3, 4000);  // Thương hiệu
-            sheet.setColumnWidth(4, 8000);  // Mô tả
-            sheet.setColumnWidth(5, 5000);  // Giá
-            sheet.setColumnWidth(6, 3000);  // Tồn kho
-            sheet.setColumnWidth(7, 4000);  // Trạng thái
+            sheet.setColumnWidth(0, 2000);   // STT
+            sheet.setColumnWidth(1, 4000);   // Mã SP
+            sheet.setColumnWidth(2, 8000);   // Tên sản phẩm
+            sheet.setColumnWidth(3, 5000);   // Thương hiệu
+            sheet.setColumnWidth(4, 5000);   // Danh mục
+            sheet.setColumnWidth(5, 5000);   // Kiểu giày
+            sheet.setColumnWidth(6, 5000);   // Chất liệu
+            sheet.setColumnWidth(7, 8000);   // Mô tả
+            sheet.setColumnWidth(8, 3000);   // Tồn kho
+            sheet.setColumnWidth(9, 3500);   // SL biến thể
+            sheet.setColumnWidth(10, 5000);  // Ngày tạo
+            sheet.setColumnWidth(11, 4000);  // Trạng thái
 
-            // Đổ dữ liệu
+            // ===== ĐỔ DỮ LIỆU =====
             NumberFormat formatter = NumberFormat.getInstance(new Locale("vi", "VN"));
             int rowNum = 1;
 
+            System.out.println("📝 Bắt đầu ghi " + sanPhamList.size() + " dòng dữ liệu...");
+
             for (SanPhamDTO sp : sanPhamList) {
-                Row row = sheet.createRow(rowNum);
+                try {
+                    Row row = sheet.createRow(rowNum);
+                    row.setHeightInPoints(25);
 
-                // STT
-                Cell cell0 = row.createCell(0);
-                cell0.setCellValue(rowNum);
-                cell0.setCellStyle(dataStyle);
+                    int col = 0;
 
-                // Mã SP
-                Cell cell1 = row.createCell(1);
-                cell1.setCellValue(sp.getMaSanPham());
-                cell1.setCellStyle(dataStyle);
+                    // STT
+                    Cell cell0 = row.createCell(col++);
+                    cell0.setCellValue(rowNum);
+                    cell0.setCellStyle(dataStyleCenter);
 
-                // Tên sản phẩm
-                Cell cell2 = row.createCell(2);
-                cell2.setCellValue(sp.getTenSanPham() != null ? sp.getTenSanPham() : "");
-                cell2.setCellStyle(dataStyleLeft);
+                    // Mã SP
+                    Cell cell1 = row.createCell(col++);
+                    cell1.setCellValue(sp.getMaSanPham() != null ? sp.getMaSanPham() : "");
+                    cell1.setCellStyle(dataStyleCenter);
 
-                // Thương hiệu
-                Cell cell3 = row.createCell(3);
-                cell3.setCellValue(sp.getTenThuongHieu() != null ? sp.getTenThuongHieu() : "");
-                cell3.setCellStyle(dataStyle);
+                    // Tên sản phẩm
+                    Cell cell2 = row.createCell(col++);
+                    cell2.setCellValue(sp.getTenSanPham() != null ? sp.getTenSanPham() : "");
+                    cell2.setCellStyle(dataStyleLeft);
 
-                // Mô tả
-                Cell cell4 = row.createCell(4);
-                cell4.setCellValue(sp.getMoTa() != null ? sp.getMoTa() : "");
-                cell4.setCellStyle(dataStyleLeft);
+                    // Thương hiệu
+                    Cell cell3 = row.createCell(col++);
+                    cell3.setCellValue(sp.getTenThuongHieu() != null ? sp.getTenThuongHieu() : "");
+                    cell3.setCellStyle(dataStyleCenter);
 
-                // Giá bán
-                Cell cell5 = row.createCell(5);
-                cell5.setCellValue(sp.getGiaBanDisplay() != null ? sp.getGiaBanDisplay() : "0₫");
-                cell5.setCellStyle(dataStyle);
+                    // Danh mục
+                    Cell cell4 = row.createCell(col++);
+                    cell4.setCellValue(sp.getTenDanhMuc() != null ? sp.getTenDanhMuc() : "");
+                    cell4.setCellStyle(dataStyleCenter);
 
-                // Tồn kho
-                Cell cell6 = row.createCell(6);
-                cell6.setCellValue(sp.getTongTon() != null ? sp.getTongTon() : 0);
-                cell6.setCellStyle(dataStyle);
+                    // Kiểu giày
+                    Cell cell5 = row.createCell(col++);
+                    cell5.setCellValue(sp.getTenKieuGiay() != null ? sp.getTenKieuGiay() : "");
+                    cell5.setCellStyle(dataStyleCenter);
 
-                // Trạng thái
-                Cell cell7 = row.createCell(7);
-                cell7.setCellValue(sp.getTrangThai() != null && sp.getTrangThai() ? "Còn bán" : "Ngừng bán");
-                cell7.setCellStyle(dataStyle);
+                    // Chất liệu
+                    Cell cell6 = row.createCell(col++);
+                    cell6.setCellValue(sp.getTenChatLieu() != null ? sp.getTenChatLieu() : "");
+                    cell6.setCellStyle(dataStyleCenter);
 
-                rowNum++;
+                    // Mô tả
+                    Cell cell7 = row.createCell(col++);
+                    cell7.setCellValue(sp.getMoTa() != null ? sp.getMoTa() : "");
+                    cell7.setCellStyle(dataStyleLeft);
+
+                    // Tồn kho
+                    Cell cell8 = row.createCell(col++);
+                    cell8.setCellValue(sp.getTongTon() != null ? sp.getTongTon() : 0);
+                    cell8.setCellStyle(dataStyleCenter);
+
+                    // Số lượng biến thể
+                    Cell cell9 = row.createCell(col++);
+                    cell9.setCellValue(sp.getSoLuongBienThe() != null ? sp.getSoLuongBienThe() : 0);
+                    cell9.setCellStyle(dataStyleCenter);
+
+                    // Ngày tạo
+                    Cell cell10 = row.createCell(col++);
+                    cell10.setCellValue(sp.getNgayTaoDisplay() != null ? sp.getNgayTaoDisplay() : "");
+                    cell10.setCellStyle(dataStyleCenter);
+
+                    // Trạng thái
+                    Cell cell11 = row.createCell(col++);
+                    boolean isActive = sp.getTrangThai() != null && sp.getTrangThai();
+                    cell11.setCellValue(isActive ? "Còn bán" : "Ngừng bán");
+                    cell11.setCellStyle(isActive ? statusStyleActive : statusStyleInactive);
+
+                    rowNum++;
+
+                    if (rowNum % 10 == 0) {
+                        System.out.println("  ✅ Đã ghi " + (rowNum - 1) + " dòng...");
+                    }
+
+                } catch (Exception e) {
+                    System.err.println("❌ Lỗi khi ghi dòng " + rowNum + ": " + e.getMessage());
+                    e.printStackTrace();
+                }
             }
 
+            System.out.println("✅ Đã ghi tổng cộng " + (rowNum - 1) + " dòng dữ liệu!");
+
+            // ===== TẠO FOOTER THỐNG KÊ =====
+            int lastRowNum = rowNum;
+            Row footerRow = sheet.createRow(lastRowNum);
+            footerRow.setHeightInPoints(25);
+
+            // Tính tổng
+            int totalTon = sanPhamList.stream()
+                    .mapToInt(sp -> sp.getTongTon() != null ? sp.getTongTon() : 0)
+                    .sum();
+            long totalActive = sanPhamList.stream()
+                    .filter(sp -> sp.getTrangThai() != null && sp.getTrangThai())
+                    .count();
+            long totalInactive = sanPhamList.size() - totalActive;
+            int totalVariants = sanPhamList.stream()
+                    .mapToInt(sp -> sp.getSoLuongBienThe() != null ? sp.getSoLuongBienThe() : 0)
+                    .sum();
+
+            String footerText = String.format(
+                    "Tổng: %d sản phẩm | Còn bán: %d | Ngừng bán: %d | Tổng tồn kho: %d | Tổng biến thể: %d",
+                    sanPhamList.size(), totalActive, totalInactive, totalTon, totalVariants
+            );
+
+            Cell footerCell = footerRow.createCell(0);
+            footerCell.setCellValue(footerText);
+            footerCell.setCellStyle(dataStyleLeft);
+
+            // Merge footer
+            sheet.addMergedRegion(new CellRangeAddress(lastRowNum, lastRowNum, 0, 11));
+
+            // Tạo freeze pane
+            sheet.createFreezePane(0, 1);
+
+            // Ghi workbook
             workbook.write(out);
-            return new ByteArrayInputStream(out.toByteArray());
+            out.flush();
+
+            System.out.println("📊 Dung lượng file: " + out.size() + " bytes");
+
+            byte[] excelBytes = out.toByteArray();
+            return new ByteArrayInputStream(excelBytes);
 
         } catch (IOException e) {
             e.printStackTrace();
+            System.err.println("❌ Lỗi xuất Excel: " + e.getMessage());
             return null;
         }
     }
@@ -949,7 +1067,6 @@ public class ExcelExportService {
         }
     }
 
-    // ===== HÀM XUẤT EXCEL CHI TIẾT HÓA ĐƠN =====
     public ByteArrayInputStream exportChiTietHoaDonToExcel(List<HoaDonChiTiet> chiTietList) {
         try (Workbook workbook = new XSSFWorkbook();
              ByteArrayOutputStream out = new ByteArrayOutputStream()) {
@@ -1294,4 +1411,917 @@ public class ExcelExportService {
         }
     }
 
+    public ByteArrayInputStream exportChatLieuToExcel(List<ChatLieu> chatLieuList) {
+        try (Workbook workbook = new XSSFWorkbook();
+             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+
+            System.out.println("📊 Bắt đầu xuất Excel chất liệu - Số lượng: " +
+                    (chatLieuList != null ? chatLieuList.size() : 0));
+
+            if (chatLieuList == null || chatLieuList.isEmpty()) {
+                Sheet sheet = workbook.createSheet("Danh sách chất liệu");
+                Row headerRow = sheet.createRow(0);
+                Cell cell = headerRow.createCell(0);
+                cell.setCellValue("Không có dữ liệu để xuất!");
+                workbook.write(out);
+                return new ByteArrayInputStream(out.toByteArray());
+            }
+
+            Sheet sheet = workbook.createSheet("Danh sách chất liệu");
+
+            // ===== TẠO STYLE =====
+            // Font header
+            Font headerFont = workbook.createFont();
+            headerFont.setBold(true);
+            headerFont.setFontHeightInPoints((short) 12);
+            headerFont.setColor(IndexedColors.WHITE.getIndex());
+            headerFont.setFontName("Arial");
+
+            // Style header
+            CellStyle headerStyle = workbook.createCellStyle();
+            headerStyle.setFont(headerFont);
+            headerStyle.setFillForegroundColor(IndexedColors.RED.getIndex());
+            headerStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+            headerStyle.setBorderBottom(BorderStyle.THIN);
+            headerStyle.setBorderTop(BorderStyle.THIN);
+            headerStyle.setBorderLeft(BorderStyle.THIN);
+            headerStyle.setBorderRight(BorderStyle.THIN);
+            headerStyle.setAlignment(HorizontalAlignment.CENTER);
+            headerStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+            headerStyle.setWrapText(true);
+
+            // Style data center
+            CellStyle dataStyleCenter = workbook.createCellStyle();
+            dataStyleCenter.setBorderBottom(BorderStyle.THIN);
+            dataStyleCenter.setBorderTop(BorderStyle.THIN);
+            dataStyleCenter.setBorderLeft(BorderStyle.THIN);
+            dataStyleCenter.setBorderRight(BorderStyle.THIN);
+            dataStyleCenter.setAlignment(HorizontalAlignment.CENTER);
+            dataStyleCenter.setVerticalAlignment(VerticalAlignment.CENTER);
+
+            // Style data left
+            CellStyle dataStyleLeft = workbook.createCellStyle();
+            dataStyleLeft.cloneStyleFrom(dataStyleCenter);
+            dataStyleLeft.setAlignment(HorizontalAlignment.LEFT);
+
+            // Style cho trạng thái hoạt động
+            CellStyle statusStyleActive = workbook.createCellStyle();
+            statusStyleActive.cloneStyleFrom(dataStyleCenter);
+            Font activeFont = workbook.createFont();
+            activeFont.setColor(IndexedColors.GREEN.getIndex());
+            activeFont.setBold(true);
+            statusStyleActive.setFont(activeFont);
+
+            // Style cho trạng thái ngừng hoạt động
+            CellStyle statusStyleInactive = workbook.createCellStyle();
+            statusStyleInactive.cloneStyleFrom(dataStyleCenter);
+            Font inactiveFont = workbook.createFont();
+            inactiveFont.setColor(IndexedColors.RED.getIndex());
+            inactiveFont.setBold(true);
+            statusStyleInactive.setFont(inactiveFont);
+
+            // ===== TẠO HEADER =====
+            String[] headers = {"STT", "Mã chất liệu", "Tên chất liệu", "Trạng thái"};
+            Row headerRow = sheet.createRow(0);
+            headerRow.setHeightInPoints(30);
+
+            for (int i = 0; i < headers.length; i++) {
+                Cell cell = headerRow.createCell(i);
+                cell.setCellValue(headers[i]);
+                cell.setCellStyle(headerStyle);
+            }
+
+            // Điều chỉnh độ rộng cột
+            sheet.setColumnWidth(0, 2500);  // STT
+            sheet.setColumnWidth(1, 5000);  // Mã chất liệu
+            sheet.setColumnWidth(2, 8000);  // Tên chất liệu
+            sheet.setColumnWidth(3, 5000);  // Trạng thái
+
+            // ===== ĐỔ DỮ LIỆU =====
+            int rowNum = 1;
+
+            for (ChatLieu cl : chatLieuList) {
+                Row row = sheet.createRow(rowNum);
+                row.setHeightInPoints(25);
+
+                // STT
+                Cell cell0 = row.createCell(0);
+                cell0.setCellValue(rowNum);
+                cell0.setCellStyle(dataStyleCenter);
+
+                // Mã chất liệu
+                Cell cell1 = row.createCell(1);
+                cell1.setCellValue(cl.getMaChatLieu() != null ? cl.getMaChatLieu() : "");
+                cell1.setCellStyle(dataStyleCenter);
+
+                // Tên chất liệu
+                Cell cell2 = row.createCell(2);
+                cell2.setCellValue(cl.getTenChatLieu() != null ? cl.getTenChatLieu() : "");
+                cell2.setCellStyle(dataStyleLeft);
+
+                // Trạng thái
+                Cell cell3 = row.createCell(3);
+                if (cl.isTrangThai()) {
+                    cell3.setCellValue("Đang hoạt động");
+                    cell3.setCellStyle(statusStyleActive);
+                } else {
+                    cell3.setCellValue("Ngừng hoạt động");
+                    cell3.setCellStyle(statusStyleInactive);
+                }
+
+                rowNum++;
+            }
+
+            // ===== TẠO FOOTER THỐNG KÊ =====
+            int lastRowNum = rowNum;
+            Row footerRow = sheet.createRow(lastRowNum);
+            footerRow.setHeightInPoints(25);
+
+            long totalActive = chatLieuList.stream().filter(ChatLieu::isTrangThai).count();
+            long totalInactive = chatLieuList.size() - totalActive;
+
+            String footerText = String.format(
+                    "Tổng: %d chất liệu | Đang hoạt động: %d | Ngừng hoạt động: %d",
+                    chatLieuList.size(), totalActive, totalInactive
+            );
+
+            Cell footerCell = footerRow.createCell(0);
+            footerCell.setCellValue(footerText);
+            footerCell.setCellStyle(dataStyleLeft);
+
+            // Merge footer
+            sheet.addMergedRegion(new CellRangeAddress(lastRowNum, lastRowNum, 0, 3));
+
+            // Tạo freeze pane (cố định header)
+            sheet.createFreezePane(0, 1);
+
+            // Ghi workbook
+            workbook.write(out);
+            out.flush();
+
+            System.out.println("✅ Xuất Excel chất liệu thành công! " + (rowNum - 1) + " dòng dữ liệu.");
+            System.out.println("📊 Dung lượng file: " + out.size() + " bytes");
+
+            return new ByteArrayInputStream(out.toByteArray());
+
+        } catch (IOException e) {
+            e.printStackTrace();
+            System.err.println("❌ Lỗi xuất Excel chất liệu: " + e.getMessage());
+            return null;
+        }
+    }
+
+    public ByteArrayInputStream exportDanhMucToExcel(List<DanhMucSanPham> danhMucList) {
+        try (Workbook workbook = new XSSFWorkbook();
+             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+
+            System.out.println("📊 Bắt đầu xuất Excel danh mục - Số lượng: " +
+                    (danhMucList != null ? danhMucList.size() : 0));
+
+            if (danhMucList == null || danhMucList.isEmpty()) {
+                Sheet sheet = workbook.createSheet("Danh sách danh mục");
+                Row headerRow = sheet.createRow(0);
+                Cell cell = headerRow.createCell(0);
+                cell.setCellValue("Không có dữ liệu để xuất!");
+                workbook.write(out);
+                return new ByteArrayInputStream(out.toByteArray());
+            }
+
+            Sheet sheet = workbook.createSheet("Danh sách danh mục");
+
+            // ===== TẠO STYLE =====
+            Font headerFont = workbook.createFont();
+            headerFont.setBold(true);
+            headerFont.setFontHeightInPoints((short) 12);
+            headerFont.setColor(IndexedColors.WHITE.getIndex());
+            headerFont.setFontName("Arial");
+
+            CellStyle headerStyle = workbook.createCellStyle();
+            headerStyle.setFont(headerFont);
+            headerStyle.setFillForegroundColor(IndexedColors.RED.getIndex());
+            headerStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+            headerStyle.setBorderBottom(BorderStyle.THIN);
+            headerStyle.setBorderTop(BorderStyle.THIN);
+            headerStyle.setBorderLeft(BorderStyle.THIN);
+            headerStyle.setBorderRight(BorderStyle.THIN);
+            headerStyle.setAlignment(HorizontalAlignment.CENTER);
+            headerStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+            headerStyle.setWrapText(true);
+
+            CellStyle dataStyleCenter = workbook.createCellStyle();
+            dataStyleCenter.setBorderBottom(BorderStyle.THIN);
+            dataStyleCenter.setBorderTop(BorderStyle.THIN);
+            dataStyleCenter.setBorderLeft(BorderStyle.THIN);
+            dataStyleCenter.setBorderRight(BorderStyle.THIN);
+            dataStyleCenter.setAlignment(HorizontalAlignment.CENTER);
+            dataStyleCenter.setVerticalAlignment(VerticalAlignment.CENTER);
+
+            CellStyle dataStyleLeft = workbook.createCellStyle();
+            dataStyleLeft.cloneStyleFrom(dataStyleCenter);
+            dataStyleLeft.setAlignment(HorizontalAlignment.LEFT);
+
+            CellStyle statusStyleActive = workbook.createCellStyle();
+            statusStyleActive.cloneStyleFrom(dataStyleCenter);
+            Font activeFont = workbook.createFont();
+            activeFont.setColor(IndexedColors.GREEN.getIndex());
+            activeFont.setBold(true);
+            statusStyleActive.setFont(activeFont);
+
+            CellStyle statusStyleInactive = workbook.createCellStyle();
+            statusStyleInactive.cloneStyleFrom(dataStyleCenter);
+            Font inactiveFont = workbook.createFont();
+            inactiveFont.setColor(IndexedColors.RED.getIndex());
+            inactiveFont.setBold(true);
+            statusStyleInactive.setFont(inactiveFont);
+
+            // ===== TẠO HEADER =====
+            String[] headers = {"STT", "Mã danh mục", "Tên danh mục", "Mô tả", "Trạng thái"};
+            Row headerRow = sheet.createRow(0);
+            headerRow.setHeightInPoints(30);
+
+            for (int i = 0; i < headers.length; i++) {
+                Cell cell = headerRow.createCell(i);
+                cell.setCellValue(headers[i]);
+                cell.setCellStyle(headerStyle);
+            }
+
+            sheet.setColumnWidth(0, 2500);
+            sheet.setColumnWidth(1, 5000);
+            sheet.setColumnWidth(2, 8000);
+            sheet.setColumnWidth(3, 12000);
+            sheet.setColumnWidth(4, 5000);
+
+            // ===== ĐỔ DỮ LIỆU =====
+            int rowNum = 1;
+
+            for (DanhMucSanPham dm : danhMucList) {
+                Row row = sheet.createRow(rowNum);
+                row.setHeightInPoints(25);
+
+                Cell cell0 = row.createCell(0);
+                cell0.setCellValue(rowNum);
+                cell0.setCellStyle(dataStyleCenter);
+
+                Cell cell1 = row.createCell(1);
+                cell1.setCellValue(dm.getMaDanhMuc() != null ? dm.getMaDanhMuc() : "");
+                cell1.setCellStyle(dataStyleCenter);
+
+                Cell cell2 = row.createCell(2);
+                cell2.setCellValue(dm.getTenDanhMuc() != null ? dm.getTenDanhMuc() : "");
+                cell2.setCellStyle(dataStyleLeft);
+
+                Cell cell3 = row.createCell(3);
+                cell3.setCellValue(dm.getMoTa() != null ? dm.getMoTa() : "");
+                cell3.setCellStyle(dataStyleLeft);
+
+                Cell cell4 = row.createCell(4);
+                if (dm.isTrangThai()) {
+                    cell4.setCellValue("Đang hoạt động");
+                    cell4.setCellStyle(statusStyleActive);
+                } else {
+                    cell4.setCellValue("Ngừng hoạt động");
+                    cell4.setCellStyle(statusStyleInactive);
+                }
+
+                rowNum++;
+            }
+
+            // ===== TẠO FOOTER THỐNG KÊ =====
+            int lastRowNum = rowNum;
+            Row footerRow = sheet.createRow(lastRowNum);
+            footerRow.setHeightInPoints(25);
+
+            long totalActive = danhMucList.stream().filter(DanhMucSanPham::isTrangThai).count();
+            long totalInactive = danhMucList.size() - totalActive;
+
+            String footerText = String.format(
+                    "Tổng: %d danh mục | Đang hoạt động: %d | Ngừng hoạt động: %d",
+                    danhMucList.size(), totalActive, totalInactive
+            );
+
+            Cell footerCell = footerRow.createCell(0);
+            footerCell.setCellValue(footerText);
+            footerCell.setCellStyle(dataStyleLeft);
+
+            sheet.addMergedRegion(new CellRangeAddress(lastRowNum, lastRowNum, 0, 4));
+            sheet.createFreezePane(0, 1);
+
+            workbook.write(out);
+            out.flush();
+
+            System.out.println("✅ Xuất Excel danh mục thành công! " + (rowNum - 1) + " dòng dữ liệu.");
+            System.out.println("📊 Dung lượng file: " + out.size() + " bytes");
+
+            return new ByteArrayInputStream(out.toByteArray());
+
+        } catch (IOException e) {
+            e.printStackTrace();
+            System.err.println("❌ Lỗi xuất Excel danh mục: " + e.getMessage());
+            return null;
+        }
+    }
+
+    public ByteArrayInputStream exportKichThuocToExcel(List<KichThuoc> kichThuocList) {
+        try (Workbook workbook = new XSSFWorkbook();
+             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+
+            System.out.println("📊 Bắt đầu xuất Excel kích thước - Số lượng: " +
+                    (kichThuocList != null ? kichThuocList.size() : 0));
+
+            if (kichThuocList == null || kichThuocList.isEmpty()) {
+                Sheet sheet = workbook.createSheet("Danh sách kích thước");
+                Row headerRow = sheet.createRow(0);
+                Cell cell = headerRow.createCell(0);
+                cell.setCellValue("Không có dữ liệu để xuất!");
+                workbook.write(out);
+                return new ByteArrayInputStream(out.toByteArray());
+            }
+
+            Sheet sheet = workbook.createSheet("Danh sách kích thước");
+
+            // ===== TẠO STYLE =====
+            Font headerFont = workbook.createFont();
+            headerFont.setBold(true);
+            headerFont.setFontHeightInPoints((short) 12);
+            headerFont.setColor(IndexedColors.WHITE.getIndex());
+            headerFont.setFontName("Arial");
+
+            CellStyle headerStyle = workbook.createCellStyle();
+            headerStyle.setFont(headerFont);
+            headerStyle.setFillForegroundColor(IndexedColors.RED.getIndex());
+            headerStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+            headerStyle.setBorderBottom(BorderStyle.THIN);
+            headerStyle.setBorderTop(BorderStyle.THIN);
+            headerStyle.setBorderLeft(BorderStyle.THIN);
+            headerStyle.setBorderRight(BorderStyle.THIN);
+            headerStyle.setAlignment(HorizontalAlignment.CENTER);
+            headerStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+            headerStyle.setWrapText(true);
+
+            CellStyle dataStyleCenter = workbook.createCellStyle();
+            dataStyleCenter.setBorderBottom(BorderStyle.THIN);
+            dataStyleCenter.setBorderTop(BorderStyle.THIN);
+            dataStyleCenter.setBorderLeft(BorderStyle.THIN);
+            dataStyleCenter.setBorderRight(BorderStyle.THIN);
+            dataStyleCenter.setAlignment(HorizontalAlignment.CENTER);
+            dataStyleCenter.setVerticalAlignment(VerticalAlignment.CENTER);
+
+            CellStyle dataStyleLeft = workbook.createCellStyle();
+            dataStyleLeft.cloneStyleFrom(dataStyleCenter);
+            dataStyleLeft.setAlignment(HorizontalAlignment.LEFT);
+
+            CellStyle statusStyleActive = workbook.createCellStyle();
+            statusStyleActive.cloneStyleFrom(dataStyleCenter);
+            Font activeFont = workbook.createFont();
+            activeFont.setColor(IndexedColors.GREEN.getIndex());
+            activeFont.setBold(true);
+            statusStyleActive.setFont(activeFont);
+
+            CellStyle statusStyleInactive = workbook.createCellStyle();
+            statusStyleInactive.cloneStyleFrom(dataStyleCenter);
+            Font inactiveFont = workbook.createFont();
+            inactiveFont.setColor(IndexedColors.RED.getIndex());
+            inactiveFont.setBold(true);
+            statusStyleInactive.setFont(inactiveFont);
+
+            // ===== TẠO HEADER =====
+            String[] headers = {"STT", "Mã kích thước", "Tên kích thước", "Trạng thái"};
+            Row headerRow = sheet.createRow(0);
+            headerRow.setHeightInPoints(30);
+
+            for (int i = 0; i < headers.length; i++) {
+                Cell cell = headerRow.createCell(i);
+                cell.setCellValue(headers[i]);
+                cell.setCellStyle(headerStyle);
+            }
+
+            sheet.setColumnWidth(0, 2500);
+            sheet.setColumnWidth(1, 5000);
+            sheet.setColumnWidth(2, 5000);
+            sheet.setColumnWidth(3, 5000);
+
+            // ===== ĐỔ DỮ LIỆU =====
+            int rowNum = 1;
+
+            for (KichThuoc kt : kichThuocList) {
+                Row row = sheet.createRow(rowNum);
+                row.setHeightInPoints(25);
+
+                Cell cell0 = row.createCell(0);
+                cell0.setCellValue(rowNum);
+                cell0.setCellStyle(dataStyleCenter);
+
+                Cell cell1 = row.createCell(1);
+                cell1.setCellValue(kt.getMaKichThuoc() != null ? kt.getMaKichThuoc() : "");
+                cell1.setCellStyle(dataStyleCenter);
+
+                Cell cell2 = row.createCell(2);
+                cell2.setCellValue(kt.getTenKichThuoc() != null ? kt.getTenKichThuoc() : "");
+                cell2.setCellStyle(dataStyleLeft);
+
+                Cell cell3 = row.createCell(3);
+                if (kt.isTrangThai()) {
+                    cell3.setCellValue("Đang hoạt động");
+                    cell3.setCellStyle(statusStyleActive);
+                } else {
+                    cell3.setCellValue("Ngừng hoạt động");
+                    cell3.setCellStyle(statusStyleInactive);
+                }
+
+                rowNum++;
+            }
+
+            // ===== TẠO FOOTER THỐNG KÊ =====
+            int lastRowNum = rowNum;
+            Row footerRow = sheet.createRow(lastRowNum);
+            footerRow.setHeightInPoints(25);
+
+            long totalActive = kichThuocList.stream().filter(KichThuoc::isTrangThai).count();
+            long totalInactive = kichThuocList.size() - totalActive;
+
+            String footerText = String.format(
+                    "Tổng: %d kích thước | Đang hoạt động: %d | Ngừng hoạt động: %d",
+                    kichThuocList.size(), totalActive, totalInactive
+            );
+
+            Cell footerCell = footerRow.createCell(0);
+            footerCell.setCellValue(footerText);
+            footerCell.setCellStyle(dataStyleLeft);
+
+            sheet.addMergedRegion(new CellRangeAddress(lastRowNum, lastRowNum, 0, 3));
+            sheet.createFreezePane(0, 1);
+
+            workbook.write(out);
+            out.flush();
+
+            System.out.println("✅ Xuất Excel kích thước thành công! " + (rowNum - 1) + " dòng dữ liệu.");
+            System.out.println("📊 Dung lượng file: " + out.size() + " bytes");
+
+            return new ByteArrayInputStream(out.toByteArray());
+
+        } catch (IOException e) {
+            e.printStackTrace();
+            System.err.println("❌ Lỗi xuất Excel kích thước: " + e.getMessage());
+            return null;
+        }
+    }
+
+    public ByteArrayInputStream exportKieuGiayToExcel(List<KieuGiay> kieuGiayList) {
+        try (Workbook workbook = new XSSFWorkbook();
+             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+
+            System.out.println("📊 Bắt đầu xuất Excel kiểu giày - Số lượng: " +
+                    (kieuGiayList != null ? kieuGiayList.size() : 0));
+
+            if (kieuGiayList == null || kieuGiayList.isEmpty()) {
+                Sheet sheet = workbook.createSheet("Danh sách kiểu giày");
+                Row headerRow = sheet.createRow(0);
+                Cell cell = headerRow.createCell(0);
+                cell.setCellValue("Không có dữ liệu để xuất!");
+                workbook.write(out);
+                return new ByteArrayInputStream(out.toByteArray());
+            }
+
+            Sheet sheet = workbook.createSheet("Danh sách kiểu giày");
+
+            // Font header
+            Font headerFont = workbook.createFont();
+            headerFont.setBold(true);
+            headerFont.setFontHeightInPoints((short) 12);
+            headerFont.setColor(IndexedColors.WHITE.getIndex());
+            headerFont.setFontName("Arial");
+
+            // Style header
+            CellStyle headerStyle = workbook.createCellStyle();
+            headerStyle.setFont(headerFont);
+            headerStyle.setFillForegroundColor(IndexedColors.RED.getIndex());
+            headerStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+            headerStyle.setBorderBottom(BorderStyle.THIN);
+            headerStyle.setBorderTop(BorderStyle.THIN);
+            headerStyle.setBorderLeft(BorderStyle.THIN);
+            headerStyle.setBorderRight(BorderStyle.THIN);
+            headerStyle.setAlignment(HorizontalAlignment.CENTER);
+            headerStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+            headerStyle.setWrapText(true);
+
+            // Style data
+            CellStyle dataStyleCenter = workbook.createCellStyle();
+            dataStyleCenter.setBorderBottom(BorderStyle.THIN);
+            dataStyleCenter.setBorderTop(BorderStyle.THIN);
+            dataStyleCenter.setBorderLeft(BorderStyle.THIN);
+            dataStyleCenter.setBorderRight(BorderStyle.THIN);
+            dataStyleCenter.setAlignment(HorizontalAlignment.CENTER);
+            dataStyleCenter.setVerticalAlignment(VerticalAlignment.CENTER);
+
+            CellStyle dataStyleLeft = workbook.createCellStyle();
+            dataStyleLeft.cloneStyleFrom(dataStyleCenter);
+            dataStyleLeft.setAlignment(HorizontalAlignment.LEFT);
+
+            // Style status
+            CellStyle statusStyleActive = workbook.createCellStyle();
+            statusStyleActive.cloneStyleFrom(dataStyleCenter);
+            Font activeFont = workbook.createFont();
+            activeFont.setColor(IndexedColors.GREEN.getIndex());
+            activeFont.setBold(true);
+            statusStyleActive.setFont(activeFont);
+
+            CellStyle statusStyleInactive = workbook.createCellStyle();
+            statusStyleInactive.cloneStyleFrom(dataStyleCenter);
+            Font inactiveFont = workbook.createFont();
+            inactiveFont.setColor(IndexedColors.RED.getIndex());
+            inactiveFont.setBold(true);
+            statusStyleInactive.setFont(inactiveFont);
+
+            // Headers
+            String[] headers = {"STT", "Mã kiểu giày", "Tên kiểu giày", "Trạng thái"};
+            Row headerRow = sheet.createRow(0);
+            headerRow.setHeightInPoints(30);
+
+            for (int i = 0; i < headers.length; i++) {
+                Cell cell = headerRow.createCell(i);
+                cell.setCellValue(headers[i]);
+                cell.setCellStyle(headerStyle);
+            }
+
+            // Set column widths
+            sheet.setColumnWidth(0, 2500);
+            sheet.setColumnWidth(1, 5000);
+            sheet.setColumnWidth(2, 8000);
+            sheet.setColumnWidth(3, 5000);
+
+            // Fill data
+            int rowNum = 1;
+
+            for (KieuGiay kg : kieuGiayList) {
+                Row row = sheet.createRow(rowNum);
+                row.setHeightInPoints(25);
+
+                // STT
+                Cell cell0 = row.createCell(0);
+                cell0.setCellValue(rowNum);
+                cell0.setCellStyle(dataStyleCenter);
+
+                // Mã kiểu giày
+                Cell cell1 = row.createCell(1);
+                cell1.setCellValue(kg.getMaKieuGiay() != null ? kg.getMaKieuGiay() : "");
+                cell1.setCellStyle(dataStyleCenter);
+
+                // Tên kiểu giày
+                Cell cell2 = row.createCell(2);
+                cell2.setCellValue(kg.getTenKieuGiay() != null ? kg.getTenKieuGiay() : "");
+                cell2.setCellStyle(dataStyleLeft);
+
+                // Trạng thái
+                Cell cell3 = row.createCell(3);
+                if (kg.isTrangThai()) {
+                    cell3.setCellValue("Đang hoạt động");
+                    cell3.setCellStyle(statusStyleActive);
+                } else {
+                    cell3.setCellValue("Ngừng hoạt động");
+                    cell3.setCellStyle(statusStyleInactive);
+                }
+
+                rowNum++;
+            }
+
+            // Footer
+            int lastRowNum = rowNum;
+            Row footerRow = sheet.createRow(lastRowNum);
+            footerRow.setHeightInPoints(25);
+
+            long totalActive = kieuGiayList.stream().filter(KieuGiay::isTrangThai).count();
+            long totalInactive = kieuGiayList.size() - totalActive;
+
+            String footerText = String.format(
+                    "Tổng: %d kiểu giày | Đang hoạt động: %d | Ngừng hoạt động: %d",
+                    kieuGiayList.size(), totalActive, totalInactive
+            );
+
+            Cell footerCell = footerRow.createCell(0);
+            footerCell.setCellValue(footerText);
+            footerCell.setCellStyle(dataStyleLeft);
+
+            sheet.addMergedRegion(new CellRangeAddress(lastRowNum, lastRowNum, 0, 3));
+            sheet.createFreezePane(0, 1);
+
+            workbook.write(out);
+            out.flush();
+
+            System.out.println("✅ Xuất Excel kiểu giày thành công! " + (rowNum - 1) + " dòng dữ liệu.");
+            System.out.println("📊 Dung lượng file: " + out.size() + " bytes");
+
+            return new ByteArrayInputStream(out.toByteArray());
+
+        } catch (IOException e) {
+            e.printStackTrace();
+            System.err.println("❌ Lỗi xuất Excel kiểu giày: " + e.getMessage());
+            return null;
+        }
+    }
+
+    public ByteArrayInputStream exportMauSacToExcel(List<MauSac> mauSacList) {
+        try (Workbook workbook = new XSSFWorkbook();
+             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+
+            System.out.println("📊 Bắt đầu xuất Excel màu sắc - Số lượng: " +
+                    (mauSacList != null ? mauSacList.size() : 0));
+
+            if (mauSacList == null || mauSacList.isEmpty()) {
+                Sheet sheet = workbook.createSheet("Danh sách màu sắc");
+                Row headerRow = sheet.createRow(0);
+                Cell cell = headerRow.createCell(0);
+                cell.setCellValue("Không có dữ liệu để xuất!");
+                workbook.write(out);
+                return new ByteArrayInputStream(out.toByteArray());
+            }
+
+            Sheet sheet = workbook.createSheet("Danh sách màu sắc");
+
+            // Font header
+            Font headerFont = workbook.createFont();
+            headerFont.setBold(true);
+            headerFont.setFontHeightInPoints((short) 12);
+            headerFont.setColor(IndexedColors.WHITE.getIndex());
+            headerFont.setFontName("Arial");
+
+            // Style header
+            CellStyle headerStyle = workbook.createCellStyle();
+            headerStyle.setFont(headerFont);
+            headerStyle.setFillForegroundColor(IndexedColors.RED.getIndex());
+            headerStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+            headerStyle.setBorderBottom(BorderStyle.THIN);
+            headerStyle.setBorderTop(BorderStyle.THIN);
+            headerStyle.setBorderLeft(BorderStyle.THIN);
+            headerStyle.setBorderRight(BorderStyle.THIN);
+            headerStyle.setAlignment(HorizontalAlignment.CENTER);
+            headerStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+            headerStyle.setWrapText(true);
+
+            // Style data
+            CellStyle dataStyleCenter = workbook.createCellStyle();
+            dataStyleCenter.setBorderBottom(BorderStyle.THIN);
+            dataStyleCenter.setBorderTop(BorderStyle.THIN);
+            dataStyleCenter.setBorderLeft(BorderStyle.THIN);
+            dataStyleCenter.setBorderRight(BorderStyle.THIN);
+            dataStyleCenter.setAlignment(HorizontalAlignment.CENTER);
+            dataStyleCenter.setVerticalAlignment(VerticalAlignment.CENTER);
+
+            CellStyle dataStyleLeft = workbook.createCellStyle();
+            dataStyleLeft.cloneStyleFrom(dataStyleCenter);
+            dataStyleLeft.setAlignment(HorizontalAlignment.LEFT);
+
+            // Style status
+            CellStyle statusStyleActive = workbook.createCellStyle();
+            statusStyleActive.cloneStyleFrom(dataStyleCenter);
+            Font activeFont = workbook.createFont();
+            activeFont.setColor(IndexedColors.GREEN.getIndex());
+            activeFont.setBold(true);
+            statusStyleActive.setFont(activeFont);
+
+            CellStyle statusStyleInactive = workbook.createCellStyle();
+            statusStyleInactive.cloneStyleFrom(dataStyleCenter);
+            Font inactiveFont = workbook.createFont();
+            inactiveFont.setColor(IndexedColors.RED.getIndex());
+            inactiveFont.setBold(true);
+            statusStyleInactive.setFont(inactiveFont);
+
+            // Headers
+            String[] headers = {"STT", "Mã màu sắc", "Tên màu sắc", "Trạng thái"};
+            Row headerRow = sheet.createRow(0);
+            headerRow.setHeightInPoints(30);
+
+            for (int i = 0; i < headers.length; i++) {
+                Cell cell = headerRow.createCell(i);
+                cell.setCellValue(headers[i]);
+                cell.setCellStyle(headerStyle);
+            }
+
+            // Set column widths
+            sheet.setColumnWidth(0, 2500);
+            sheet.setColumnWidth(1, 5000);
+            sheet.setColumnWidth(2, 8000);
+            sheet.setColumnWidth(3, 5000);
+
+            // Fill data
+            int rowNum = 1;
+
+            for (MauSac ms : mauSacList) {
+                Row row = sheet.createRow(rowNum);
+                row.setHeightInPoints(25);
+
+                // STT
+                Cell cell0 = row.createCell(0);
+                cell0.setCellValue(rowNum);
+                cell0.setCellStyle(dataStyleCenter);
+
+                // Mã màu sắc
+                Cell cell1 = row.createCell(1);
+                cell1.setCellValue(ms.getMaMauSac() != null ? ms.getMaMauSac() : "");
+                cell1.setCellStyle(dataStyleCenter);
+
+                // Tên màu sắc
+                Cell cell2 = row.createCell(2);
+                cell2.setCellValue(ms.getTenMauSac() != null ? ms.getTenMauSac() : "");
+                cell2.setCellStyle(dataStyleLeft);
+
+                // Trạng thái
+                Cell cell3 = row.createCell(3);
+                if (ms.isTrangThai()) {
+                    cell3.setCellValue("Đang hoạt động");
+                    cell3.setCellStyle(statusStyleActive);
+                } else {
+                    cell3.setCellValue("Ngừng hoạt động");
+                    cell3.setCellStyle(statusStyleInactive);
+                }
+
+                rowNum++;
+            }
+
+            // Footer
+            int lastRowNum = rowNum;
+            Row footerRow = sheet.createRow(lastRowNum);
+            footerRow.setHeightInPoints(25);
+
+            long totalActive = mauSacList.stream().filter(MauSac::isTrangThai).count();
+            long totalInactive = mauSacList.size() - totalActive;
+
+            String footerText = String.format(
+                    "Tổng: %d màu sắc | Đang hoạt động: %d | Ngừng hoạt động: %d",
+                    mauSacList.size(), totalActive, totalInactive
+            );
+
+            Cell footerCell = footerRow.createCell(0);
+            footerCell.setCellValue(footerText);
+            footerCell.setCellStyle(dataStyleLeft);
+
+            sheet.addMergedRegion(new CellRangeAddress(lastRowNum, lastRowNum, 0, 3));
+            sheet.createFreezePane(0, 1);
+
+            workbook.write(out);
+            out.flush();
+
+            System.out.println("✅ Xuất Excel màu sắc thành công! " + (rowNum - 1) + " dòng dữ liệu.");
+            System.out.println("📊 Dung lượng file: " + out.size() + " bytes");
+
+            return new ByteArrayInputStream(out.toByteArray());
+
+        } catch (IOException e) {
+            e.printStackTrace();
+            System.err.println("❌ Lỗi xuất Excel màu sắc: " + e.getMessage());
+            return null;
+        }
+    }
+
+    public ByteArrayInputStream exportThuongHieuToExcel(List<ThuongHieu> thuongHieuList) {
+        try (Workbook workbook = new XSSFWorkbook();
+             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+
+            System.out.println("📊 Bắt đầu xuất Excel thương hiệu - Số lượng: " +
+                    (thuongHieuList != null ? thuongHieuList.size() : 0));
+
+            if (thuongHieuList == null || thuongHieuList.isEmpty()) {
+                Sheet sheet = workbook.createSheet("Danh sách thương hiệu");
+                Row headerRow = sheet.createRow(0);
+                Cell cell = headerRow.createCell(0);
+                cell.setCellValue("Không có dữ liệu để xuất!");
+                workbook.write(out);
+                return new ByteArrayInputStream(out.toByteArray());
+            }
+
+            Sheet sheet = workbook.createSheet("Danh sách thương hiệu");
+
+            // Font header
+            Font headerFont = workbook.createFont();
+            headerFont.setBold(true);
+            headerFont.setFontHeightInPoints((short) 12);
+            headerFont.setColor(IndexedColors.WHITE.getIndex());
+            headerFont.setFontName("Arial");
+
+            // Style header
+            CellStyle headerStyle = workbook.createCellStyle();
+            headerStyle.setFont(headerFont);
+            headerStyle.setFillForegroundColor(IndexedColors.RED.getIndex());
+            headerStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+            headerStyle.setBorderBottom(BorderStyle.THIN);
+            headerStyle.setBorderTop(BorderStyle.THIN);
+            headerStyle.setBorderLeft(BorderStyle.THIN);
+            headerStyle.setBorderRight(BorderStyle.THIN);
+            headerStyle.setAlignment(HorizontalAlignment.CENTER);
+            headerStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+            headerStyle.setWrapText(true);
+
+            // Style data
+            CellStyle dataStyleCenter = workbook.createCellStyle();
+            dataStyleCenter.setBorderBottom(BorderStyle.THIN);
+            dataStyleCenter.setBorderTop(BorderStyle.THIN);
+            dataStyleCenter.setBorderLeft(BorderStyle.THIN);
+            dataStyleCenter.setBorderRight(BorderStyle.THIN);
+            dataStyleCenter.setAlignment(HorizontalAlignment.CENTER);
+            dataStyleCenter.setVerticalAlignment(VerticalAlignment.CENTER);
+
+            CellStyle dataStyleLeft = workbook.createCellStyle();
+            dataStyleLeft.cloneStyleFrom(dataStyleCenter);
+            dataStyleLeft.setAlignment(HorizontalAlignment.LEFT);
+
+            // Style status
+            CellStyle statusStyleActive = workbook.createCellStyle();
+            statusStyleActive.cloneStyleFrom(dataStyleCenter);
+            Font activeFont = workbook.createFont();
+            activeFont.setColor(IndexedColors.GREEN.getIndex());
+            activeFont.setBold(true);
+            statusStyleActive.setFont(activeFont);
+
+            CellStyle statusStyleInactive = workbook.createCellStyle();
+            statusStyleInactive.cloneStyleFrom(dataStyleCenter);
+            Font inactiveFont = workbook.createFont();
+            inactiveFont.setColor(IndexedColors.RED.getIndex());
+            inactiveFont.setBold(true);
+            statusStyleInactive.setFont(inactiveFont);
+
+            // Headers
+            String[] headers = {"STT", "Mã thương hiệu", "Tên thương hiệu", "Trạng thái"};
+            Row headerRow = sheet.createRow(0);
+            headerRow.setHeightInPoints(30);
+
+            for (int i = 0; i < headers.length; i++) {
+                Cell cell = headerRow.createCell(i);
+                cell.setCellValue(headers[i]);
+                cell.setCellStyle(headerStyle);
+            }
+
+            // Set column widths
+            sheet.setColumnWidth(0, 2500);
+            sheet.setColumnWidth(1, 5000);
+            sheet.setColumnWidth(2, 8000);
+            sheet.setColumnWidth(3, 5000);
+
+            // Fill data
+            int rowNum = 1;
+
+            for (ThuongHieu th : thuongHieuList) {
+                Row row = sheet.createRow(rowNum);
+                row.setHeightInPoints(25);
+
+                // STT
+                Cell cell0 = row.createCell(0);
+                cell0.setCellValue(rowNum);
+                cell0.setCellStyle(dataStyleCenter);
+
+                // Mã thương hiệu
+                Cell cell1 = row.createCell(1);
+                cell1.setCellValue(th.getMaThuongHieu() != null ? th.getMaThuongHieu() : "");
+                cell1.setCellStyle(dataStyleCenter);
+
+                // Tên thương hiệu
+                Cell cell2 = row.createCell(2);
+                cell2.setCellValue(th.getTenThuongHieu() != null ? th.getTenThuongHieu() : "");
+                cell2.setCellStyle(dataStyleLeft);
+
+                // Trạng thái
+                Cell cell3 = row.createCell(3);
+                if (th.isTrangThai()) {
+                    cell3.setCellValue("Đang hoạt động");
+                    cell3.setCellStyle(statusStyleActive);
+                } else {
+                    cell3.setCellValue("Ngừng hoạt động");
+                    cell3.setCellStyle(statusStyleInactive);
+                }
+
+                rowNum++;
+            }
+
+            // Footer
+            int lastRowNum = rowNum;
+            Row footerRow = sheet.createRow(lastRowNum);
+            footerRow.setHeightInPoints(25);
+
+            long totalActive = thuongHieuList.stream().filter(ThuongHieu::isTrangThai).count();
+            long totalInactive = thuongHieuList.size() - totalActive;
+
+            String footerText = String.format(
+                    "Tổng: %d thương hiệu | Đang hoạt động: %d | Ngừng hoạt động: %d",
+                    thuongHieuList.size(), totalActive, totalInactive
+            );
+
+            Cell footerCell = footerRow.createCell(0);
+            footerCell.setCellValue(footerText);
+            footerCell.setCellStyle(dataStyleLeft);
+
+            sheet.addMergedRegion(new CellRangeAddress(lastRowNum, lastRowNum, 0, 3));
+            sheet.createFreezePane(0, 1);
+
+            workbook.write(out);
+            out.flush();
+
+            System.out.println("✅ Xuất Excel thương hiệu thành công! " + (rowNum - 1) + " dòng dữ liệu.");
+            System.out.println("📊 Dung lượng file: " + out.size() + " bytes");
+
+            return new ByteArrayInputStream(out.toByteArray());
+
+        } catch (IOException e) {
+            e.printStackTrace();
+            System.err.println("❌ Lỗi xuất Excel thương hiệu: " + e.getMessage());
+            return null;
+        }
+    }
 }

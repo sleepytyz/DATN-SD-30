@@ -51,7 +51,7 @@ public interface SanPhamRepository extends JpaRepository<SanPham, String> {
             "(:maTH IS NULL OR th.maThuongHieu = :maTH) AND " +
             "(:maKG IS NULL OR kg.maKieuGiay = :maKG) AND " +
             "(:keyword IS NULL OR s.tenSanPham LIKE %:keyword% OR CAST(s.maSanPham AS string) LIKE %:keyword%) " +
-            "ORDER BY s.maSanPham DESC")
+            "ORDER BY s.ngayTao DESC")
     Page<SanPham> searchSanPham(@Param("maDanhMuc") String maDanhMuc,
                                 @Param("tt") Boolean tt,
                                 @Param("maTH") String maTH,
@@ -60,6 +60,7 @@ public interface SanPhamRepository extends JpaRepository<SanPham, String> {
                                 Pageable pageable);
 
     long countByTrangThai(boolean trangThai);
+
 
     @Query("SELECT DISTINCT sp FROM SanPham sp " +
             "LEFT JOIN sp.danhMucSanPham dm " +
@@ -78,4 +79,14 @@ public interface SanPhamRepository extends JpaRepository<SanPham, String> {
                                      @Param("maTH") String maTH,
                                      @Param("maKG") String maKG,
                                      @Param("t") String t);
+
+    // Trong SanPhamRepository
+    @Query("SELECT sp FROM SanPham sp " +
+            "LEFT JOIN FETCH sp.thuongHieu " +
+            "WHERE LOWER(sp.tenSanPham) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
+            "OR LOWER(sp.maSanPham) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
+            "ORDER BY sp.ngayTao DESC")
+    List<SanPham> findTop10ByTenSanPhamContainingOrMaSanPhamContaining(
+            @Param("keyword") String keyword
+    );
 }

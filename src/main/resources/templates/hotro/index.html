@@ -109,163 +109,163 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/sockjs-client/1.6.1/sockjs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
 <script>
-(function () {
-    var phienList = document.getElementById('htPhienList');
-    var chuaChon = document.getElementById('htChuaChon');
-    var daChon = document.getElementById('htDaChon');
-    var chatBody = document.getElementById('htChatBody');
-    var chatInput = document.getElementById('htChatInput');
-    var chatTen = document.getElementById('htChatTen');
-    var chatPhien = document.getElementById('htChatPhien');
-    var chatAva = document.getElementById('htChatAva');
-    var tongChuaDoc = document.getElementById('htTongChuaDoc');
+    (function () {
+        var phienList = document.getElementById('htPhienList');
+        var chuaChon = document.getElementById('htChuaChon');
+        var daChon = document.getElementById('htDaChon');
+        var chatBody = document.getElementById('htChatBody');
+        var chatInput = document.getElementById('htChatInput');
+        var chatTen = document.getElementById('htChatTen');
+        var chatPhien = document.getElementById('htChatPhien');
+        var chatAva = document.getElementById('htChatAva');
+        var tongChuaDoc = document.getElementById('htTongChuaDoc');
 
-    var phienDangMo = null;
-    var idDaHien = {};
-    var subHienTai = null;
-    var stomp = null;
+        var phienDangMo = null;
+        var idDaHien = {};
+        var subHienTai = null;
+        var stomp = null;
 
-    function esc(s) {
-        return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
-            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
-        });
-    }
-    function linkify(s) {
-        var t = esc(s);
-        t = t.replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
-        t = t.replace(/(^|[\s(])(\/[A-Za-z0-9\-_/?.=&#%]+)/g, '$1<a href="$2" target="_blank">$2</a>');
-        return t;
-    }
-
-    /* ---- danh sách phiên ---- */
-    function taiDanhSach() {
-        fetch('/api/quan-ly/ho-tro/phien').then(function (r) { return r.json(); }).then(function (ds) {
-            if (!ds || ds.length === 0) {
-                phienList.innerHTML = '<div class="text-center text-muted py-4">Chưa có cuộc trò chuyện nào.</div>';
-                return;
-            }
-            phienList.innerHTML = ds.map(function (p) {
-                var guest = (p.maPhien || '').indexOf('GUEST-') === 0;
-                var chuaDoc = p.chuaDoc > 0
-                    ? '<div class="cham-do">' + (p.chuaDoc > 9 ? '9+' : p.chuaDoc) + '</div>' : '';
-                var nhan = p.nguoiGuiCuoi === 'BOT' ? '🤖 ' : (p.nguoiGuiCuoi === 'NHANVIEN' ? '↩ ' : '');
-                return '<div class="ht-phien" data-phien="' + esc(p.maPhien) + '" data-ten="' + esc(p.tenHienThi) + '">' +
-                    '<div class="ava ' + (guest ? 'guest' : '') + '"><i class="bi bi-' +
-                    (guest ? 'incognito' : 'person-fill') + '"></i></div>' +
-                    '<div style="flex:1;min-width:0">' +
-                    '<div class="ten">' + esc(p.tenHienThi) + '</div>' +
-                    '<div class="last">' + nhan + esc(p.tinCuoi) + '</div>' +
-                    '<div class="khi">' + esc(p.thoiGian) + '</div>' +
-                    '</div>' + chuaDoc + '</div>';
-            }).join('');
-            Array.prototype.forEach.call(phienList.querySelectorAll('.ht-phien'), function (el) {
-                el.addEventListener('click', function () { moPhien(el.dataset.phien, el.dataset.ten); });
-                if (el.dataset.phien === phienDangMo) el.classList.add('active');
+        function esc(s) {
+            return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
             });
-        });
-        capNhatBadge();
-    }
+        }
+        function linkify(s) {
+            var t = esc(s);
+            t = t.replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+            t = t.replace(/(^|[\s(])(\/[A-Za-z0-9\-_/?.=&#%]+)/g, '$1<a href="$2" target="_blank">$2</a>');
+            return t;
+        }
 
-    function capNhatBadge() {
-        fetch('/api/quan-ly/ho-tro/chua-doc').then(function (r) { return r.json(); }).then(function (d) {
-            if (d.tong > 0) { tongChuaDoc.textContent = d.tong; tongChuaDoc.style.display = ''; }
-            else tongChuaDoc.style.display = 'none';
-        });
-    }
+        /* ---- danh sách phiên ---- */
+        function taiDanhSach() {
+            fetch('/api/quan-ly/ho-tro/phien').then(function (r) { return r.json(); }).then(function (ds) {
+                if (!ds || ds.length === 0) {
+                    phienList.innerHTML = '<div class="text-center text-muted py-4">Chưa có cuộc trò chuyện nào.</div>';
+                    return;
+                }
+                phienList.innerHTML = ds.map(function (p) {
+                    var guest = (p.maPhien || '').indexOf('GUEST-') === 0;
+                    var chuaDoc = p.chuaDoc > 0
+                        ? '<div class="cham-do">' + (p.chuaDoc > 9 ? '9+' : p.chuaDoc) + '</div>' : '';
+                    var nhan = p.nguoiGuiCuoi === 'BOT' ? '🤖 ' : (p.nguoiGuiCuoi === 'NHANVIEN' ? '↩ ' : '');
+                    return '<div class="ht-phien" data-phien="' + esc(p.maPhien) + '" data-ten="' + esc(p.tenHienThi) + '">' +
+                        '<div class="ava ' + (guest ? 'guest' : '') + '"><i class="bi bi-' +
+                        (guest ? 'incognito' : 'person-fill') + '"></i></div>' +
+                        '<div style="flex:1;min-width:0">' +
+                        '<div class="ten">' + esc(p.tenHienThi) + '</div>' +
+                        '<div class="last">' + nhan + esc(p.tinCuoi) + '</div>' +
+                        '<div class="khi">' + esc(p.thoiGian) + '</div>' +
+                        '</div>' + chuaDoc + '</div>';
+                }).join('');
+                Array.prototype.forEach.call(phienList.querySelectorAll('.ht-phien'), function (el) {
+                    el.addEventListener('click', function () { moPhien(el.dataset.phien, el.dataset.ten); });
+                    if (el.dataset.phien === phienDangMo) el.classList.add('active');
+                });
+            });
+            capNhatBadge();
+        }
 
-    /* ---- mở 1 phiên ---- */
-    function moPhien(maPhien, ten) {
-        phienDangMo = maPhien;
-        idDaHien = {};
-        chuaChon.style.display = 'none';
-        daChon.style.display = 'flex';
-        chatTen.textContent = ten || maPhien;
-        chatPhien.textContent = 'Mã phiên: ' + maPhien;
-        var guest = maPhien.indexOf('GUEST-') === 0;
-        chatAva.innerHTML = '<i class="bi bi-' + (guest ? 'incognito' : 'person-fill') + '"></i>';
-        chatAva.style.background = guest
-            ? 'linear-gradient(135deg,#98a2b3,#c3cad6)' : 'linear-gradient(135deg,#d92d20,#f04438)';
-        chatBody.innerHTML = '<div class="text-center text-muted py-3">Đang tải lịch sử...</div>';
+        function capNhatBadge() {
+            fetch('/api/quan-ly/ho-tro/chua-doc').then(function (r) { return r.json(); }).then(function (d) {
+                if (d.tong > 0) { tongChuaDoc.textContent = d.tong; tongChuaDoc.style.display = ''; }
+                else tongChuaDoc.style.display = 'none';
+            });
+        }
 
-        Array.prototype.forEach.call(phienList.querySelectorAll('.ht-phien'), function (el) {
-            el.classList.toggle('active', el.dataset.phien === maPhien);
-        });
+        /* ---- mở 1 phiên ---- */
+        function moPhien(maPhien, ten) {
+            phienDangMo = maPhien;
+            idDaHien = {};
+            chuaChon.style.display = 'none';
+            daChon.style.display = 'flex';
+            chatTen.textContent = ten || maPhien;
+            chatPhien.textContent = 'Mã phiên: ' + maPhien;
+            var guest = maPhien.indexOf('GUEST-') === 0;
+            chatAva.innerHTML = '<i class="bi bi-' + (guest ? 'incognito' : 'person-fill') + '"></i>';
+            chatAva.style.background = guest
+                ? 'linear-gradient(135deg,#98a2b3,#c3cad6)' : 'linear-gradient(135deg,#d92d20,#f04438)';
+            chatBody.innerHTML = '<div class="text-center text-muted py-3">Đang tải lịch sử...</div>';
 
-        fetch('/api/quan-ly/ho-tro/phien/' + encodeURIComponent(maPhien))
-            .then(function (r) { return r.json(); }).then(function (d) {
+            Array.prototype.forEach.call(phienList.querySelectorAll('.ht-phien'), function (el) {
+                el.classList.toggle('active', el.dataset.phien === maPhien);
+            });
+
+            fetch('/api/quan-ly/ho-tro/phien/' + encodeURIComponent(maPhien))
+                .then(function (r) { return r.json(); }).then(function (d) {
                 chatBody.innerHTML = '';
                 (d.tinNhans || []).forEach(themTin);
                 capNhatBadge();
                 taiDanhSach();          // refresh để xoá chấm đỏ phiên vừa đọc
                 dangKyRealtime(maPhien);
             });
-    }
+        }
 
-    function themTin(m) {
-        if (m.maTinNhan && idDaHien[m.maTinNhan]) return;
-        if (m.maTinNhan) idDaHien[m.maTinNhan] = true;
-        var el = document.createElement('div');
-        var loai = m.nguoiGui === 'KHACH' ? 'khach' : (m.nguoiGui === 'NHANVIEN' ? 'nhanvien' : 'bot');
-        el.className = 'ht-msg ' + loai;
-        var who = m.nguoiGui === 'BOT' ? '<span class="who">🤖 Chatbot</span>'
-            : (m.nguoiGui === 'NHANVIEN' ? '<span class="who">👩‍💼 ' + esc(m.tenHienThi || 'Nhân viên') + '</span>'
-            : '<span class="who">👤 ' + esc(m.tenHienThi || 'Khách') + '</span>');
-        el.innerHTML = who + linkify(m.noiDung) +
-            (m.thoiGian ? '<span class="khi">' + esc(m.thoiGian) + '</span>' : '');
-        chatBody.appendChild(el);
-        chatBody.scrollTop = chatBody.scrollHeight;
-    }
+        function themTin(m) {
+            if (m.maTinNhan && idDaHien[m.maTinNhan]) return;
+            if (m.maTinNhan) idDaHien[m.maTinNhan] = true;
+            var el = document.createElement('div');
+            var loai = m.nguoiGui === 'KHACH' ? 'khach' : (m.nguoiGui === 'NHANVIEN' ? 'nhanvien' : 'bot');
+            el.className = 'ht-msg ' + loai;
+            var who = m.nguoiGui === 'BOT' ? '<span class="who">🤖 Chatbot</span>'
+                : (m.nguoiGui === 'NHANVIEN' ? '<span class="who">👩‍💼 ' + esc(m.tenHienThi || 'Nhân viên') + '</span>'
+                    : '<span class="who">👤 ' + esc(m.tenHienThi || 'Khách') + '</span>');
+            el.innerHTML = who + linkify(m.noiDung) +
+                (m.thoiGian ? '<span class="khi">' + esc(m.thoiGian) + '</span>' : '');
+            chatBody.appendChild(el);
+            chatBody.scrollTop = chatBody.scrollHeight;
+        }
 
-    /* ---- gửi trả lời ---- */
-    function gui() {
-        var noiDung = chatInput.value.trim();
-        if (!noiDung || !phienDangMo) return;
-        chatInput.value = ''; chatInput.style.height = 'auto';
-        fetch('/api/quan-ly/ho-tro/tra-loi', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ maPhien: phienDangMo, noiDung: noiDung })
-        }).then(function (r) { return r.json(); }).then(function (d) {
-            if (d.tin) themTin(d.tin);   // realtime cũng đẩy về; chống trùng theo id
+        /* ---- gửi trả lời ---- */
+        function gui() {
+            var noiDung = chatInput.value.trim();
+            if (!noiDung || !phienDangMo) return;
+            chatInput.value = ''; chatInput.style.height = 'auto';
+            fetch('/api/quan-ly/ho-tro/tra-loi', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ maPhien: phienDangMo, noiDung: noiDung })
+            }).then(function (r) { return r.json(); }).then(function (d) {
+                if (d.tin) themTin(d.tin);   // realtime cũng đẩy về; chống trùng theo id
+            });
+        }
+
+        /* ---- realtime cho phiên đang mở ---- */
+        function dangKyRealtime(maPhien) {
+            if (!stomp || !stomp.connected) return;
+            if (subHienTai) { try { subHienTai.unsubscribe(); } catch (e) {} subHienTai = null; }
+            subHienTai = stomp.subscribe('/topic/hotro/phien/' + maPhien, function (f) {
+                try {
+                    var m = JSON.parse(f.body);
+                    if (m.maPhien === phienDangMo) themTin(m);
+                } catch (e) {}
+            });
+        }
+
+        function ketNoi() {
+            var sock = new SockJS('/ws');
+            stomp = Stomp.over(sock);
+            stomp.debug = null;
+            stomp.connect({}, function () {
+                // kênh tổng: có tin mới ở bất kỳ phiên nào → cập nhật danh sách + badge
+                stomp.subscribe('/topic/hotro/quanly', function () { taiDanhSach(); });
+                if (phienDangMo) dangKyRealtime(phienDangMo);
+            }, function () { setTimeout(ketNoi, 5000); });
+        }
+
+        document.getElementById('htChatSend').addEventListener('click', gui);
+        document.getElementById('htLamMoi').addEventListener('click', taiDanhSach);
+        chatInput.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); gui(); }
         });
-    }
-
-    /* ---- realtime cho phiên đang mở ---- */
-    function dangKyRealtime(maPhien) {
-        if (!stomp || !stomp.connected) return;
-        if (subHienTai) { try { subHienTai.unsubscribe(); } catch (e) {} subHienTai = null; }
-        subHienTai = stomp.subscribe('/topic/hotro/phien/' + maPhien, function (f) {
-            try {
-                var m = JSON.parse(f.body);
-                if (m.maPhien === phienDangMo) themTin(m);
-            } catch (e) {}
+        chatInput.addEventListener('input', function () {
+            chatInput.style.height = 'auto';
+            chatInput.style.height = Math.min(chatInput.scrollHeight, 110) + 'px';
         });
-    }
 
-    function ketNoi() {
-        var sock = new SockJS('/ws');
-        stomp = Stomp.over(sock);
-        stomp.debug = null;
-        stomp.connect({}, function () {
-            // kênh tổng: có tin mới ở bất kỳ phiên nào → cập nhật danh sách + badge
-            stomp.subscribe('/topic/hotro/quanly', function () { taiDanhSach(); });
-            if (phienDangMo) dangKyRealtime(phienDangMo);
-        }, function () { setTimeout(ketNoi, 5000); });
-    }
-
-    document.getElementById('htChatSend').addEventListener('click', gui);
-    document.getElementById('htLamMoi').addEventListener('click', taiDanhSach);
-    chatInput.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); gui(); }
-    });
-    chatInput.addEventListener('input', function () {
-        chatInput.style.height = 'auto';
-        chatInput.style.height = Math.min(chatInput.scrollHeight, 110) + 'px';
-    });
-
-    taiDanhSach();
-    ketNoi();
-    setInterval(capNhatBadge, 30000);
-})();
+        taiDanhSach();
+        ketNoi();
+        setInterval(capNhatBadge, 30000);
+    })();
 </script>
 </body>
 </html>

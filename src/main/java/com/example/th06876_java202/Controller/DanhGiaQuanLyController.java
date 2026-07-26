@@ -15,12 +15,6 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.util.List;
 import java.util.stream.Collectors;
 
-/**
- * MODULE QUẢN LÝ ĐÁNH GIÁ (khu quản lý — ADMIN/STAFF):
- * xem toàn bộ đánh giá của khách, lọc theo sản phẩm / số sao / trạng thái /
- * từ khoá; Ẩn các đánh giá không phù hợp hoặc Hiện lại (đánh giá ẩn không xuất
- * hiện trên website bán hàng và không tính vào điểm trung bình).
- */
 @Controller
 @RequestMapping("/danhgia")
 @RequiredArgsConstructor
@@ -75,7 +69,6 @@ public class DanhGiaQuanLyController {
         return "danhgia/index";
     }
 
-    /** Ẩn / hiện một đánh giá. */
     @GetMapping("/doi")
     public String doi(@RequestParam Integer id,
                       @RequestParam boolean hien,
