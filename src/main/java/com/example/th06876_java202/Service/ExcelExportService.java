@@ -14,6 +14,7 @@ import java.text.NumberFormat;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 @Service
 public class ExcelExportService {
@@ -34,7 +35,6 @@ public class ExcelExportService {
                 return new ByteArrayInputStream(out.toByteArray());
             }
 
-            // Tạo sheet
             Sheet sheet = workbook.createSheet("Danh sách sản phẩm");
 
             // ===== TẠO STYLE =====
@@ -2190,14 +2190,12 @@ public class ExcelExportService {
 
             Sheet sheet = workbook.createSheet("Danh sách thương hiệu");
 
-            // Font header
             Font headerFont = workbook.createFont();
             headerFont.setBold(true);
             headerFont.setFontHeightInPoints((short) 12);
             headerFont.setColor(IndexedColors.WHITE.getIndex());
             headerFont.setFontName("Arial");
 
-            // Style header
             CellStyle headerStyle = workbook.createCellStyle();
             headerStyle.setFont(headerFont);
             headerStyle.setFillForegroundColor(IndexedColors.RED.getIndex());
@@ -2209,8 +2207,6 @@ public class ExcelExportService {
             headerStyle.setAlignment(HorizontalAlignment.CENTER);
             headerStyle.setVerticalAlignment(VerticalAlignment.CENTER);
             headerStyle.setWrapText(true);
-
-            // Style data
             CellStyle dataStyleCenter = workbook.createCellStyle();
             dataStyleCenter.setBorderBottom(BorderStyle.THIN);
             dataStyleCenter.setBorderTop(BorderStyle.THIN);
@@ -2223,7 +2219,6 @@ public class ExcelExportService {
             dataStyleLeft.cloneStyleFrom(dataStyleCenter);
             dataStyleLeft.setAlignment(HorizontalAlignment.LEFT);
 
-            // Style status
             CellStyle statusStyleActive = workbook.createCellStyle();
             statusStyleActive.cloneStyleFrom(dataStyleCenter);
             Font activeFont = workbook.createFont();
@@ -2238,7 +2233,6 @@ public class ExcelExportService {
             inactiveFont.setBold(true);
             statusStyleInactive.setFont(inactiveFont);
 
-            // Headers
             String[] headers = {"STT", "Mã thương hiệu", "Tên thương hiệu", "Trạng thái"};
             Row headerRow = sheet.createRow(0);
             headerRow.setHeightInPoints(30);
@@ -2249,13 +2243,10 @@ public class ExcelExportService {
                 cell.setCellStyle(headerStyle);
             }
 
-            // Set column widths
             sheet.setColumnWidth(0, 2500);
             sheet.setColumnWidth(1, 5000);
             sheet.setColumnWidth(2, 8000);
             sheet.setColumnWidth(3, 5000);
-
-            // Fill data
             int rowNum = 1;
 
             for (ThuongHieu th : thuongHieuList) {
@@ -2323,5 +2314,145 @@ public class ExcelExportService {
             System.err.println("❌ Lỗi xuất Excel thương hiệu: " + e.getMessage());
             return null;
         }
+    }
+
+    public ByteArrayInputStream exportThongKeToExcel(
+            String kyThongKe,
+            List<ThongKeDoanhThuDTO> thongKeNgay,
+            List<Map<String, Object>> danhSachDon,
+            List<NhanVienHieuSuatDTO> hieuSuatNhanVien) {
+        try (Workbook workbook = new XSSFWorkbook();
+             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+
+            Font headerFont = workbook.createFont();
+            headerFont.setBold(true);
+            headerFont.setFontHeightInPoints((short) 12);
+            headerFont.setColor(IndexedColors.WHITE.getIndex());
+
+            CellStyle headerStyle = workbook.createCellStyle();
+            headerStyle.setFont(headerFont);
+            headerStyle.setFillForegroundColor(IndexedColors.RED.getIndex());
+            headerStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+            headerStyle.setBorderBottom(BorderStyle.THIN);
+            headerStyle.setBorderTop(BorderStyle.THIN);
+            headerStyle.setBorderLeft(BorderStyle.THIN);
+            headerStyle.setBorderRight(BorderStyle.THIN);
+            headerStyle.setAlignment(HorizontalAlignment.CENTER);
+            headerStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+
+            CellStyle dataStyle = workbook.createCellStyle();
+            dataStyle.setBorderBottom(BorderStyle.THIN);
+            dataStyle.setBorderTop(BorderStyle.THIN);
+            dataStyle.setBorderLeft(BorderStyle.THIN);
+            dataStyle.setBorderRight(BorderStyle.THIN);
+            dataStyle.setAlignment(HorizontalAlignment.CENTER);
+
+            CellStyle moneyStyle = workbook.createCellStyle();
+            moneyStyle.cloneStyleFrom(dataStyle);
+            moneyStyle.setAlignment(HorizontalAlignment.RIGHT);
+
+            Font titleFont = workbook.createFont();
+            titleFont.setBold(true);
+            titleFont.setFontHeightInPoints((short) 14);
+            CellStyle titleStyle = workbook.createCellStyle();
+            titleStyle.setFont(titleFont);
+
+            NumberFormat nf = NumberFormat.getInstance(new Locale("vi", "VN"));
+            DateTimeFormatter fmtNgay = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+            DateTimeFormatter fmtGio = DateTimeFormatter.ofPattern("HH:mm dd/MM/yyyy");
+
+            Sheet s1 = workbook.createSheet("Doanh thu theo ngày");
+            int r = 0;
+            Row tr = s1.createRow(r++);
+            tr.createCell(0).setCellValue("THỐNG KÊ DOANH THU - " + (kyThongKe != null ? kyThongKe : ""));
+            tr.getCell(0).setCellStyle(titleStyle);
+            r++;
+
+            Row h1 = s1.createRow(r++);
+            String[] cols1 = {"Ngày", "Số đơn hàng", "Doanh thu (đ)"};
+            for (int i = 0; i < cols1.length; i++) {
+                Cell c = h1.createCell(i);
+                c.setCellValue(cols1[i]);
+                c.setCellStyle(headerStyle);
+            }
+            if (thongKeNgay != null) {
+                for (com.example.th06876_java202.Entity.ThongKeDoanhThuDTO d : thongKeNgay) {
+                    Row row = s1.createRow(r++);
+                    Cell c0 = row.createCell(0);
+                    c0.setCellValue(d.getNgay() != null ? d.getNgay().format(fmtNgay) : "");
+                    c0.setCellStyle(dataStyle);
+                    Cell c1 = row.createCell(1);
+                    c1.setCellValue(d.getSoDonHang());
+                    c1.setCellStyle(dataStyle);
+                    Cell c2 = row.createCell(2);
+                    c2.setCellValue(d.getDoanhThu() != null ? nf.format(d.getDoanhThu()) : "0");
+                    c2.setCellStyle(moneyStyle);
+                }
+            }
+            for (int i = 0; i < cols1.length; i++) s1.setColumnWidth(i, 5000);
+
+            Sheet s2 = workbook.createSheet("Chi tiết đơn đã bán");
+            int r2 = 0;
+            Row h2 = s2.createRow(r2++);
+            String[] cols2 = {"Mã HĐ", "Thời gian", "Khách hàng", "Nhân viên", "Phương thức", "Tổng tiền (đ)", "Trạng thái"};
+            for (int i = 0; i < cols2.length; i++) {
+                Cell c = h2.createCell(i);
+                c.setCellValue(cols2[i]);
+                c.setCellStyle(headerStyle);
+            }
+            if (danhSachDon != null) {
+                for (java.util.Map<String, Object> m : danhSachDon) {
+                    Row row = s2.createRow(r2++);
+                    row.createCell(0).setCellValue(str(m.get("maHoaDon")));
+                    Object ng = m.get("ngayTao");
+                    String ngStr = "";
+                    if (ng instanceof java.time.LocalDateTime) ngStr = ((java.time.LocalDateTime) ng).format(fmtGio);
+                    else if (ng != null) ngStr = ng.toString();
+                    row.createCell(1).setCellValue(ngStr);
+                    row.createCell(2).setCellValue(str(m.get("tenKhachHang")));
+                    row.createCell(3).setCellValue(str(m.get("hoTenNhanVien")));
+                    row.createCell(4).setCellValue(str(m.get("phuongThuc")));
+                    Object tt = m.get("tongTien");
+                    row.createCell(5).setCellValue(tt != null ? nf.format(tt) : "0");
+                    row.createCell(6).setCellValue(str(m.get("trangThai")));
+                    for (int i = 0; i < cols2.length; i++) row.getCell(i).setCellStyle(i == 5 ? moneyStyle : dataStyle);
+                }
+            }
+            for (int i = 0; i < cols2.length; i++) s2.setColumnWidth(i, 5000);
+
+            Sheet s3 = workbook.createSheet("Hiệu suất nhân viên");
+            int r3 = 0;
+            Row h3 = s3.createRow(r3++);
+            String[] cols3 = {"Nhân viên", "Số đơn", "Doanh thu (đ)", "Ngày công", "Giờ làm", "Lần trễ", "Lần vắng"};
+            for (int i = 0; i < cols3.length; i++) {
+                Cell c = h3.createCell(i);
+                c.setCellValue(cols3[i]);
+                c.setCellStyle(headerStyle);
+            }
+            if (hieuSuatNhanVien != null) {
+                for (com.example.th06876_java202.Entity.NhanVienHieuSuatDTO nv : hieuSuatNhanVien) {
+                    Row row = s3.createRow(r3++);
+                    row.createCell(0).setCellValue(nv.getHoTen() != null ? nv.getHoTen() : "");
+                    row.createCell(1).setCellValue(nv.getSoDonHang());
+                    row.createCell(2).setCellValue(nv.getDoanhThu() != null ? nf.format(nv.getDoanhThu()) : "0");
+                    row.createCell(3).setCellValue(nv.getSoNgayCong());
+                    row.createCell(4).setCellValue(nv.getTongGioLam() != null ? nv.getTongGioLam().toString() : "0");
+                    row.createCell(5).setCellValue(nv.getSoLanTre());
+                    row.createCell(6).setCellValue(nv.getSoLanVangMat());
+                    for (int i = 0; i < cols3.length; i++) row.getCell(i).setCellStyle(i == 2 ? moneyStyle : dataStyle);
+                }
+            }
+            for (int i = 0; i < cols3.length; i++) s3.setColumnWidth(i, 4500);
+
+            workbook.write(out);
+            return new ByteArrayInputStream(out.toByteArray());
+        } catch (IOException e) {
+            System.out.println("Lỗi xuất Excel thống kê: " + e.getMessage());
+            return null;
+        }
+    }
+
+    private String str(Object o) {
+        return o != null ? o.toString() : "";
     }
 }

@@ -33,7 +33,7 @@ public class DonHangController {
 
     private static final int PAGE_SIZE = 5;
 
-    private static final List<String> ACTIVE_STATUSES = Arrays.asList("Chờ xác nhận", "Đã xác nhận", "Đang giao");
+    private static final List<String> ACTIVE_STATUSES = Arrays.asList("Chờ xác nhận", "Đã xác nhận", "Đang giao",  "Chờ thanh toán", "Đang xử lý");
 
     @GetMapping("/index")
     public String index(
@@ -47,7 +47,7 @@ public class DonHangController {
         model.addAttribute("activeMenu", "donhang");
         model.addAttribute("pageSize", PAGE_SIZE);
 
-        List<String> ALL_STATUSES = Arrays.asList("Chờ xác nhận", "Đã xác nhận", "Đang giao", "Đã giao", "Đã huỷ", "Chờ thanh toán");
+        List<String> ALL_STATUSES = Arrays.asList("Chờ xác nhận", "Đã xác nhận", "Đang giao", "Chờ thanh toán", "Đang xử lý");
 
         Page<HoaDon> page = null;
 

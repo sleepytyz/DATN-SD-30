@@ -225,10 +225,6 @@ public class SanPhamChiTietController {
 
         Map<String, Object> response = new HashMap<>();
         try {
-            System.out.println("=== TOGGLE STATUS API ===");
-            System.out.println("ID: " + id);
-            System.out.println("Active: " + active);
-
             Optional<SanPhamChiTiet> spctOpt = sanPhamChiTietService.findbyId(id);
             if (spctOpt.isEmpty()) {
                 response.put("success", false);
@@ -238,17 +234,13 @@ public class SanPhamChiTietController {
 
             SanPhamChiTiet spct = spctOpt.get();
 
-            // Kiểm tra nếu sản phẩm cha đã ngừng bán thì không cho phép thay đổi biến thể
             if (spct.getSanPham() != null && !spct.getSanPham().getTrangThai()) {
                 response.put("success", false);
                 response.put("message", "Sản phẩm cha đang ngừng bán, không thể thay đổi!");
                 return ResponseEntity.badRequest().body(response);
             }
 
-            // --- PHẦN LOGIC ĐÃ SỬA ---
             if (active) {
-                // Khi bật (active = true):
-                // Kiểm tra tồn kho để set trạng thái phù hợp thay vì gọi hàm capNhatTrangThaii
                 if (spct.getSoLuongTon() == null || spct.getSoLuongTon() <= 0) {
                     spct.setTrangThai("Hết hàng");
                 } else if (spct.getSoLuongTon() < 10) {
@@ -257,19 +249,45 @@ public class SanPhamChiTietController {
                     spct.setTrangThai("Còn hàng");
                 }
             } else {
-                // Khi tắt (active = false):
                 spct.setTrangThai("Ngừng bán");
             }
-            // -------------------------
 
-            // Lưu thay đổi
             SanPhamChiTiet saved = sanPhamChiTietService.them(spct);
+
+            // Tính lại giảm giá
+            BigDecimal maxDiscount = getMaxDiscountForVariant(saved.getMaSanPhamChiTiet());
+            BigDecimal priceAfterDiscount = calculatePriceAfterDiscount(saved.getGiaBan(), maxDiscount);
+
+            // Tính số ảnh phụ
+            int subCount = 0;
+            try {
+                List<String> images = saved.getDanhSachAnhList();
+                String mainImage = saved.getDuongDanAnh();
+                if (images != null && !images.isEmpty()) {
+                    if (mainImage != null && !mainImage.isEmpty() && images.contains(mainImage)) {
+                        subCount = images.size() - 1;
+                    } else {
+                        subCount = images.size();
+                    }
+                }
+            } catch (Exception e) {
+                subCount = 0;
+            }
 
             response.put("success", true);
             response.put("message", active ? "Đã bật sản phẩm!" : "Đã tắt sản phẩm!");
+            response.put("maBienThe", saved.getMaSanPhamChiTiet());
             response.put("trangThai", saved.getTrangThai());
             response.put("soLuongTon", saved.getSoLuongTon());
-            response.put("maBienThe", saved.getMaSanPhamChiTiet());
+            response.put("giaBan", saved.getGiaBan());
+            response.put("duongDanAnh", saved.getDuongDanAnh() != null ? saved.getDuongDanAnh() : "");
+            response.put("danhSachAnh", saved.getDanhSachAnhList());
+            response.put("soLuongAnhPhu", subCount);
+            response.put("tenKichThuoc", saved.getKichThuoc() != null ? saved.getKichThuoc().getTenKichThuoc() : "");
+            response.put("tenMauSac", saved.getMauSac() != null ? saved.getMauSac().getTenMauSac() : "");
+            response.put("maxDiscount", maxDiscount);
+            response.put("priceAfterDiscount", priceAfterDiscount);
+            response.put("hasDiscount", maxDiscount.compareTo(BigDecimal.ZERO) > 0);
 
             return ResponseEntity.ok(response);
 
@@ -354,75 +372,87 @@ public class SanPhamChiTietController {
         try {
             System.out.println("=== UPDATE AJAX ===");
             System.out.println("MaSanPhamChiTiet: " + maSanPhamChiTiet);
-            System.out.println("DuongDanAnh: " + duongDanAnh);
-            System.out.println("DanhSachAnh: " + danhSachAnh);
+            System.out.println("GiaBan moi: " + giaBan);
 
             SanPhamChiTiet old = sanPhamChiTietService.findbyId(maSanPhamChiTiet)
                     .orElseThrow(() -> new RuntimeException("Không tìm thấy biến thể!"));
 
+            // Cập nhật ảnh chính
             if (duongDanAnh != null && !duongDanAnh.isEmpty()) {
                 Path imagePath = Paths.get("D:/AnhSP/", duongDanAnh);
                 if (Files.exists(imagePath) && Files.isRegularFile(imagePath)) {
                     old.setDuongDanAnh(duongDanAnh);
-                    System.out.println("✅ Đã cập nhật ảnh chính: " + duongDanAnh);
                 } else {
                     throw new RuntimeException("File ảnh chính không tồn tại: " + duongDanAnh);
                 }
             }
 
+            // Cập nhật danh sách ảnh phụ
             if (danhSachAnh != null && !danhSachAnh.isEmpty() && !danhSachAnh.equals("[]")) {
                 try {
                     ObjectMapper mapper = new ObjectMapper();
                     List<String> imageList = mapper.readValue(danhSachAnh, new TypeReference<List<String>>() {});
-
                     List<String> validImages = new ArrayList<>();
                     for (String img : imageList) {
                         Path imgPath = Paths.get("D:/AnhSP/", img);
                         if (Files.exists(imgPath) && Files.isRegularFile(imgPath)) {
                             validImages.add(img);
-                        } else {
-                            System.err.println(" Ảnh phụ không tồn tại: " + img);
                         }
                     }
                     old.setDanhSachAnhList(validImages);
-                    System.out.println("✅ Đã cập nhật danh sách ảnh phụ: " + validImages.size() + " ảnh");
                 } catch (Exception e) {
                     System.err.println("⚠️ Lỗi parse danh sách ảnh: " + e.getMessage());
                 }
             } else {
                 old.setDanhSachAnhList(new ArrayList<>());
-                System.out.println("✅ Đã xóa danh sách ảnh phụ");
             }
+
+            // Cập nhật các thông tin khác
             Optional<SanPham> sanPhamOpt = sanPhamService.findById(maSanPham);
             if (sanPhamOpt.isPresent()) {
                 old.setSanPham(sanPhamOpt.get());
             } else {
                 throw new RuntimeException("Không tìm thấy sản phẩm với mã: " + maSanPham);
             }
+
             Optional<KichThuoc> ktOpt = kichThuocService.getKichThuocById(maKichThuoc);
             if (ktOpt.isPresent()) {
                 old.setKichThuoc(ktOpt.get());
             } else {
                 throw new RuntimeException("Không tìm thấy kích thước với mã: " + maKichThuoc);
             }
+
             Optional<MauSac> msOpt = mauSacService.findById(maMauSac);
             if (msOpt.isPresent()) {
                 old.setMauSac(msOpt.get());
             } else {
                 throw new RuntimeException("Không tìm thấy màu sắc với mã: " + maMauSac);
             }
+
+            // Cập nhật giá bán và số lượng
             if (giaBan != null && giaBan.compareTo(BigDecimal.ZERO) > 0) {
                 old.setGiaBan(giaBan);
             }
             if (soLuongTon != null && soLuongTon >= 0) {
                 old.setSoLuongTon(soLuongTon);
             }
+
+            // Cập nhật trạng thái
             sanPhamChiTietService.capNhatTrangThaii(old);
 
+            // Lưu biến thể
             SanPhamChiTiet updated = sanPhamChiTietService.them(old);
 
+            // ===== TÍNH TOÁN LẠI GIẢM GIÁ =====
+            BigDecimal maxDiscount = getMaxDiscountForVariant(updated.getMaSanPhamChiTiet());
+            BigDecimal priceAfterDiscount = calculatePriceAfterDiscount(updated.getGiaBan(), maxDiscount);
 
-            System.out.println("Update thành công! Biến thể: " + updated.getMaSanPhamChiTiet());
+            System.out.println("=== KẾT QUẢ TÍNH GIẢM GIÁ ===");
+            System.out.println("Giá bán: " + updated.getGiaBan());
+            System.out.println("Giảm giá max: " + maxDiscount + "%");
+            System.out.println("Giá sau giảm: " + priceAfterDiscount);
+
+            // Response
             response.put("success", true);
             response.put("message", "Cập nhật biến thể thành công!");
             response.put("maBienThe", updated.getMaSanPhamChiTiet());
@@ -435,6 +465,13 @@ public class SanPhamChiTietController {
             response.put("trangThai", updated.getTrangThai());
             response.put("duongDanAnh", updated.getDuongDanAnh() != null ? updated.getDuongDanAnh() : "");
             response.put("danhSachAnh", updated.getDanhSachAnhList());
+
+            // Thêm thông tin giảm giá đã tính lại
+            response.put("maxDiscount", maxDiscount);
+            response.put("priceAfterDiscount", priceAfterDiscount);
+            response.put("hasDiscount", maxDiscount.compareTo(BigDecimal.ZERO) > 0);
+
+            // Tính số ảnh phụ
             int subCount = 0;
             try {
                 List<String> images = updated.getDanhSachAnhList();
@@ -449,8 +486,9 @@ public class SanPhamChiTietController {
             } catch (Exception e) {
                 subCount = 0;
             }
-
             response.put("soLuongAnhPhu", subCount);
+
+            System.out.println("✅ Update thành công! Biến thể: " + updated.getMaSanPhamChiTiet());
             return ResponseEntity.ok(response);
 
         } catch (Exception e) {

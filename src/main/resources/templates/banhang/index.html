@@ -3219,29 +3219,20 @@
 
                 if (data && data.success) {
                     const currentProducts = data.danhSachSanPham || [];
-
-                    // ⭐ LOG ĐỂ DEBUG
                     console.log('📊 [POLLING] So sánh giá:');
                     console.log('  - previousProducts:', this.previousProducts);
                     console.log('  - currentProducts:', currentProducts);
-
-                    // ⭐ NẾU previousProducts RỖNG, KHỞI TẠO LẦN ĐẦU
                     if (this.previousProducts.length === 0) {
                         console.log('📌 [POLLING] Lần đầu chạy, lưu previousProducts');
                         this.previousProducts = JSON.parse(JSON.stringify(currentProducts));
-                        // ⭐ KHÔNG CẦN KIỂM TRA LẦN ĐẦU
                         this.updateTotals(data);
                         this.updateVoucherInfo(data);
                         this.updateShippingInfo(data);
                         this.isPolling = false;
                         return;
                     }
-
-                    // ⭐ KIỂM TRA THAY ĐỔI GIÁ
                     this.checkPriceChanges(currentProducts);
                     this.updatePaymentButtonState();
-
-                    // ⭐ CHỈ CẬP NHẬT TỔNG TIỀN - KHÔNG RENDER LẠI BẢNG
                     this.updateTotals(data);
                     this.updateVoucherInfo(data);
                     this.updateShippingInfo(data);
@@ -3253,8 +3244,6 @@
 
                     this.updateStatus('success', `Đã cập nhật ${new Date().toLocaleTimeString('vi-VN')}`);
                     this.errorCount = 0;
-
-                    // ⭐ LƯU SẢN PHẨM HIỆN TẠI ĐỂ SO SÁNH LẦN SAU
                     this.previousProducts = JSON.parse(JSON.stringify(currentProducts));
 
                     console.log('✅ [POLLING] Poll thành công!');
@@ -3341,8 +3330,6 @@
                 this.priceChanges = changes;
                 this.markPriceChangedRows(changes);
                 this.showPriceChangeNotification(changes);
-
-                // RENDER LAI BANG DE HIEN THI GIA MOI
                 if (needRefresh) {
                     const mahd = this.maHoaDon || getMaHoaDonFromURL();
                     if (mahd) {
@@ -3525,40 +3512,6 @@
                     }
                 });
             }
-        }
-
-        unmarkPriceChangedRows() {
-            console.log('🏷️ [PRICE] Bỏ tất cả cảnh báo');
-            const rows = document.querySelectorAll('.pos-table-container tbody tr.price-changed');
-            rows.forEach(row => {
-                row.classList.remove('price-changed', 'table-danger');
-                row.style.backgroundColor = '';
-                row.style.borderLeft = '';
-
-                // Khôi phục nút tăng/giảm
-                row.querySelectorAll('.btn-giam-sp, .btn-tang-sp').forEach(btn => {
-                    btn.disabled = false;
-                    btn.classList.remove('opacity-50');
-                    btn.style.cursor = 'pointer';
-                });
-
-                // Khôi phục input số lượng
-                const qtyInput = row.querySelector('.so-luong-input');
-                if (qtyInput) {
-                    qtyInput.disabled = false;
-                    qtyInput.style.backgroundColor = '';
-                    qtyInput.style.cursor = '';
-                    qtyInput.title = '';
-                }
-
-                // Xóa text cảnh báo
-                const warningText = row.querySelector('.price-warning-text');
-                if (warningText) warningText.remove();
-
-                // Xóa icon
-                const icon = row.querySelector('.price-change-icon');
-                if (icon) icon.remove();
-            });
         }
 
         showToast(type, message) {
@@ -11085,8 +11038,6 @@
                 tongTienHangSpan.textContent = formatCurrency(data.tongTienHang) ;
             }
         }
-
-        // Cập nhật tiền giảm voucher
         if (data.tienGiamVoucher !== undefined) {
             var tienGiamSpan = document.getElementById('tienGiamVoucherSpan');
             if (tienGiamSpan) {
@@ -11099,8 +11050,6 @@
                 }
             }
         }
-
-        // Cập nhật tổng tiền
         if (data.tongTienMoi !== undefined || data.tongTien !== undefined) {
             var tongTien = data.tongTienMoi || data.tongTien || 0;
             var totalSpan = document.getElementById('totalAmount');
@@ -11124,7 +11073,6 @@
                 console.log('📦 Voucher discount data:', data);
 
                 if (data.success) {
-                    // Cập nhật tiền giảm
                     var tienGiamSpan = document.getElementById('tienGiamVoucherSpan');
                     if (tienGiamSpan) {
                         var tienGiam = data.tienGiam || 0;
@@ -11136,8 +11084,6 @@
                             tienGiamSpan.className = 'fw-semibold text-muted small';
                         }
                     }
-
-                    // Cập nhật thông tin voucher
                     var voucherDisplay = document.getElementById('idTenGiamGia');
                     if (voucherDisplay) {
                         if (data.voucher && data.voucherHopLe !== false) {
@@ -11151,14 +11097,8 @@
                             window._currentVoucher = null;
                         }
                     }
-
-                    // ⭐ GỌI LẠI updateDiscountDisplay ĐỂ TÍNH LẠI TỔNG TIỀN
                     updateDiscountDisplay();
-
-                    // Cập nhật nút bỏ voucher
                     updateRemoveVoucherButton();
-
-                    // Hiển thị thông báo nếu có
                     if (data.message && data.message !== 'Voucher hợp lệ') {
                         showToast(data.message, 'warning');
                     }
@@ -11180,14 +11120,10 @@
             .then(data => {
                 if (data.success) {
                     console.log('📦 Invoice totals:', data);
-
-                    // 1. Cập nhật tổng tiền hàng
                     var tongTienHangSpan = document.getElementById('tongTienHangSpan');
                     if (tongTienHangSpan && data.tongTienHang !== undefined) {
                         tongTienHangSpan.textContent = formatCurrency(data.tongTienHang) + 'đ';
                     }
-
-                    // 2. Cập nhật tiền giảm voucher
                     var tienGiamSpan = document.getElementById('tienGiamVoucherSpan');
                     var tienGiam = data.tienGiamVoucher || 0;
                     if (tienGiamSpan) {
@@ -11199,14 +11135,10 @@
                             tienGiamSpan.className = 'fw-semibold text-muted small';
                         }
                     }
-
-                    // 3. Tính tổng tiền
                     var tongTienHang = data.tongTienHang || 0;
                     var tienShip = data.tienShip || 0;
                     var tongTien = tongTienHang - tienGiam + tienShip;
                     if (tongTien < 0) tongTien = 0;
-
-                    // 4. Cập nhật tổng tiền
                     var totalSpan = document.getElementById('totalAmount');
                     if (totalSpan) {
                         totalSpan.textContent = formatCurrency(tongTien) + 'đ';
@@ -11221,8 +11153,6 @@
                     if (payTotal) {
                         payTotal.textContent = formatCurrency(tongTien) + 'đ';
                     }
-
-                    // 5. Cập nhật thông tin voucher
                     var voucherDisplay = document.getElementById('idTenGiamGia');
                     if (voucherDisplay) {
                         if (data.voucher && data.voucher.maGiamGia) {
@@ -11236,17 +11166,11 @@
                             window._currentVoucher = null;
                         }
                     }
-
-                    // 6. Cập nhật phí ship
                     var shipSpan = document.getElementById('tienShipSpan');
                     if (shipSpan && data.tienShip !== undefined) {
                         shipSpan.textContent = formatCurrency(data.tienShip) + 'đ';
                     }
-
-                    // 7. Cập nhật nút bỏ voucher
                     updateRemoveVoucherButton();
-
-                    // 8. Lưu tổng tiền hiện tại
                     currentTongTien = tongTien;
 
                     console.log('✅ Đã cập nhật tổng tiền:', {
@@ -11325,7 +11249,6 @@
 
             if (data.success) {
                 if (data.isNewRow === true) {
-                    // Chỉ có dòng lỗi -> Tạo dòng mới, KHÔNG render lại bảng
                     capNhatGioHang(data, true);
                     var newItem = null;
                     if (data.danhSachSanPham) {
@@ -11340,10 +11263,7 @@
                         themDongMoiVaoBang(newItem, maHoaDon);
                     }
                 } else {
-                    // Có dòng hợp lệ -> KHÔNG render lại bảng, chỉ cập nhật số lượng và tổng tiền
                     capNhatGioHang(data, true);
-
-                    // Cập nhật số lượng trên UI
                     var rows = document.querySelectorAll('.pos-table-container tbody tr[data-ma="' + maSpct + '"]');
                     rows.forEach(function(row) {
                         if (!row.classList.contains('price-changed')) {
@@ -11353,7 +11273,6 @@
                                 qtyInput.value = currentQty + 1;
                                 qtyInput.defaultValue = currentQty + 1;
                             }
-                            // Cập nhật thành tiền
                             var thanhTienCell = row.querySelector('td:nth-child(5)');
                             if (thanhTienCell) {
                                 var donGia = parseFloat(row.querySelector('td:nth-child(4)')?.textContent?.replace(/[^0-9]/g, '')) || 0;
@@ -11369,9 +11288,9 @@
                 var tonKhoMoi = data.tonKhoConLai || data.tonKhoMoi || 0;
                 capNhatTrangThaiSanPhamTrongModal(maSpct, tonKhoMoi);
 
-                var message = 'Da tang so luong!';
+                var message = 'Đã tăng số lượng!';
                 if (data.isNewRow === true) {
-                    message += ' (Tao dong moi)';
+                    message += ' (Tạo dòng mới)';
                 }
                 showToast(message, 'success');
             } else {
@@ -11379,7 +11298,7 @@
             }
         } catch (error) {
             console.error('Loi:', error);
-            showToast('Loi khi tang so luong!', 'error');
+            showToast('Lỗi khi tăng số lượng!', 'error');
         } finally {
             button.disabled = false;
             button.innerHTML = '+';
@@ -11418,13 +11337,13 @@
                 reloadAllVouchers(maHoaDon);
                 var tonKhoMoi = data.tonKhoMoi || 0;
                 capNhatTrangThaiSanPhamTrongModal(maSpct, tonKhoMoi);
-                showToast('Da giam so luong!', 'success');
+                showToast('Đã giảm số lượng!', 'success');
             } else {
                 showToast(data.message, 'error');
             }
         } catch (error) {
             console.error('Loi:', error);
-            showToast('Loi khi giam so luong!', 'error');
+            showToast('Lỗi khi giảm số lượng!', 'error');
         } finally {
             button.disabled = false;
             button.innerHTML = '−';
@@ -11440,19 +11359,19 @@
         var tongTonKho = tonKho + slHienTai;
 
         if (soLuongMoi < 1) {
-            showToast('So luong toi thieu la 1!', 'warning');
+            showToast('Số lượng tối thiểu là 1!', 'warning');
             input.value = 1;
             return;
         }
 
         if (soLuongMoi > tongTonKho) {
-            showToast('So luong vuot qua ton kho! Toi da: ' + tongTonKho, 'warning');
+            showToast('Số lượng vượt quá tồn kho! Tối đa: ' + tongTonKho, 'warning');
             input.value = tongTonKho;
             return;
         }
 
         if (!maHoaDon || !maSpct) {
-            showToast('Thieu thong tin!', 'error');
+            showToast('Thiếu thông tin!', 'error');
             return;
         }
 
@@ -11514,7 +11433,7 @@
             }
         } catch (error) {
             console.error('Loi:', error);
-            showToast('Loi khi cap nhat so luong!', 'error');
+            showToast('Lỗi khi cập nhật số lượng!', 'error');
             input.value = slHienTai;
         } finally {
             input.disabled = false;
@@ -11531,8 +11450,6 @@
                     tangSanPhamAjax(target);
                 }
             });
-
-            // Sự kiện cho nút giảm
             table.addEventListener('click', function(e) {
                 var target = e.target.closest('.btn-giam-sp');
                 if (target) {
@@ -11540,8 +11457,6 @@
                     giamSanPhamAjax(target);
                 }
             });
-
-            // Sự kiện cho input số lượng (change)
             table.addEventListener('change', function(e) {
                 var target = e.target.closest('.so-luong-input');
                 if (target) {
@@ -11664,7 +11579,6 @@
     }
 
     function showConfirmModal(title, message, type, callback) {
-        // Lấy các element
         var modal = new bootstrap.Modal(document.getElementById('confirmModal'));
         var titleEl = document.getElementById('confirmTitle');
         var messageEl = document.getElementById('confirmMessage');
@@ -12028,7 +11942,6 @@
         formData.append('mahd', maHD);
         formData.append('_csrf', csrfToken);
 
-        // Gửi request đến API
         fetch('/banhang/api/huyhd', {
             method: 'POST',
             headers: {
@@ -12044,23 +11957,16 @@
                 console.log('📦 [HUYHD] Response data:', data);
 
                 if (data.success) {
-                    // ⭐ LƯU THÔNG BÁO VÀO SESSION STORAGE TRƯỚC KHI RELOAD
                     sessionStorage.setItem('toastMessage', JSON.stringify({
                         type: 'success',
                         message: '✅ ' + data.message
                     }));
-
-                    // Xoá tham số mahd trước khi reload
                     removeMahdFromURL();
-
-                    // Reload về trang index
                     window.location.href = '/banhang/index';
 
                 } else {
-                    // Có lỗi
                     var errorMsg = data.message || 'Huỷ hoá đơn thất bại!';
                     showToast('❌ ' + errorMsg, 'danger');
-                    // Enable lại button
                     button.disabled = false;
                     button.innerHTML = originalHtml;
                 }
@@ -12068,7 +11974,6 @@
             .catch(function(error) {
                 console.error('❌ [HUYHD] Lỗi fetch:', error);
                 showToast('Có lỗi xảy ra khi huỷ hoá đơn!', 'danger');
-                // Enable lại button
                 button.disabled = false;
                 button.innerHTML = originalHtml;
             });
@@ -12084,10 +11989,8 @@
                     showToast(data.message, data.type);
                 } else {
                     console.warn('⚠️ [TOAST] Hàm showToast chưa được định nghĩa');
-                    // Fallback: hiển thị alert đơn giản
                     alert(data.message);
                 }
-                // Xoá khỏi session storage sau khi hiển thị
                 sessionStorage.removeItem('toastMessage');
                 console.log('✅ [TOAST] Đã hiển thị toast từ session:', data);
             } catch (e) {
@@ -12143,7 +12046,6 @@
             .then(data => {
                 if (data.success) {
                     var maHD = data.maHD || data.maHoaDon;
-                    // Chuyển đến trang chi tiết với mã HD
                     window.location.href = '/banhang/index?mahd=' + maHD;
                 } else {
                     showToast('❌ ' + data.message, 'danger');

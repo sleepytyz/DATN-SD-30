@@ -1098,7 +1098,6 @@
                 </div>
             </div>
 
-            <!-- ===== CONFIRM ACTION MODAL (Bootstrap) ===== -->
             <div class="modal fade" id="confirmActionModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
                 <div class="modal-dialog modal-dialog-centered">
                     <div class="modal-content border-0 shadow-lg" style="border-radius: 20px; overflow: hidden;">
@@ -1195,9 +1194,6 @@
         });
     });
 
-    // =============================================
-    // TOAST FUNCTIONS
-    // =============================================
     function showToast(message, type, title) {
         var container = document.getElementById('toastContainer');
         if (!container) {
@@ -1239,9 +1235,6 @@
         }, 5000);
     }
 
-    // =============================================
-    // CHECKBOX FUNCTIONS
-    // =============================================
     function toggleAllCheckboxes(selectAll) {
         document.querySelectorAll('.variant-select').forEach(function(cb) {
             cb.checked = selectAll.checked;
@@ -1282,9 +1275,6 @@
         return codes;
     }
 
-    // =============================================
-    // QR DOWNLOAD FUNCTIONS
-    // =============================================
     function downloadSingleQR(btn) {
         var maBienThe = btn.getAttribute('data-id');
         if (!maBienThe) {
@@ -1372,9 +1362,6 @@
             });
     }
 
-    // =============================================
-    // MONEY FORMAT FUNCTIONS
-    // =============================================
     function formatMoneyInput(input) {
         let value = input.value.replace(/[^0-9]/g, '');
         if (value === '') {
@@ -1419,9 +1406,6 @@
         }).format(num);
     }
 
-    // =============================================
-    // IMAGE MANAGEMENT FUNCTIONS
-    // =============================================
     var selectedImages = [];
     var currentMainImage = '';
 
@@ -1937,15 +1921,57 @@
             return;
         }
 
+        // Cập nhật Size
         if (data.tenKichThuoc) cells[4].textContent = data.tenKichThuoc;
+
+        // Cập nhật Màu sắc
         if (data.tenMauSac) cells[5].textContent = data.tenMauSac;
-        if (data.giaBan) cells[6].innerHTML = '<span class="fw-bold">' + formatCurrency(data.giaBan) + '</span>';
+
+        // Cập nhật Giá bán (có giảm giá)
+        if (data.giaBan) {
+            // Lấy dữ liệu giảm giá từ response
+            var maxDiscount = data.maxDiscount || 0;
+            var priceAfterDiscount = data.priceAfterDiscount || data.giaBan;
+            var hasDiscount = maxDiscount > 0;
+
+            console.log('💰 Cập nhật giá:', {
+                giaBan: data.giaBan,
+                maxDiscount: maxDiscount,
+                priceAfterDiscount: priceAfterDiscount,
+                hasDiscount: hasDiscount
+            });
+
+            if (hasDiscount) {
+                cells[6].innerHTML = `
+                <span class="text-muted text-decoration-line-through" style="font-size: 0.8rem;">${formatCurrency(data.giaBan)}</span>
+                <br>
+                <span class="fw-bold text-danger">${formatCurrency(priceAfterDiscount)}</span>
+            `;
+            } else {
+                cells[6].innerHTML = `<span class="fw-bold">${formatCurrency(data.giaBan)}</span>`;
+            }
+        }
+
+        // Cập nhật cột Giảm giá
+        if (data.maxDiscount !== undefined && data.maxDiscount !== null) {
+            var discountValue = parseFloat(data.maxDiscount) || 0;
+            if (discountValue > 0) {
+                cells[7].innerHTML = `<span class="badge bg-danger text-white px-2 py-1" style="font-size: 0.8rem;">-${discountValue}%</span>`;
+            } else {
+                cells[7].innerHTML = `<span class="text-muted" style="font-size: 0.75rem;">--</span>`;
+            }
+        }
+
+        // Cập nhật Tồn kho
         if (data.soLuongTon !== undefined && data.soLuongTon !== null) {
             cells[8].textContent = data.soLuongTon;
             cells[8].className = 'fw-bold';
         }
+
+        // Cập nhật Trạng thái
         if (data.trangThai) cells[9].innerHTML = getStatusBadge(data.trangThai);
 
+        // Cập nhật Hình ảnh
         var subCount = 0;
         var mainImage = data.duongDanAnh || '';
 
@@ -1999,6 +2025,7 @@
         }
         cells[10].innerHTML = imageHtml;
 
+        // Cập nhật button edit
         var editBtn = row.querySelector('.btn-action-edit');
         if (editBtn) {
             if (data.maKichThuoc) editBtn.setAttribute('data-kichthuoc', data.maKichThuoc);
@@ -2010,14 +2037,23 @@
             if (data.danhSachAnh) {
                 editBtn.setAttribute('data-danhsachanh', JSON.stringify(data.danhSachAnh));
             }
+            // Lưu thông tin giảm giá vào button để dùng sau
+            if (data.maxDiscount !== undefined) {
+                editBtn.setAttribute('data-maxdiscount', data.maxDiscount);
+            }
+            if (data.priceAfterDiscount !== undefined) {
+                editBtn.setAttribute('data-priceafterdiscount', data.priceAfterDiscount);
+            }
         }
 
+        // Cập nhật switch
         var switchInput = row.querySelector('.custom-switch');
         if (switchInput && data.trangThai) {
             switchInput.checked = (data.trangThai !== 'Ngừng bán' && data.trangThai !== 'Ngừng kinh doanh');
             switchInput.setAttribute('data-message', switchInput.checked ? 'Đã bật sản phẩm!' : 'Đã tắt sản phẩm!');
         }
 
+        // Hiệu ứng highlight
         row.style.transition = 'background-color 0.5s';
         row.style.backgroundColor = '#d4edda';
         setTimeout(function() {
@@ -2025,7 +2061,10 @@
         }, 2000);
 
         console.log('✅ Đã cập nhật dòng:', maBienThe);
-        console.log('📊 Số ảnh phụ:', subCount);
+        console.log('💰 Giá mới:', data.giaBan);
+        console.log('📊 Giảm giá:', data.maxDiscount + '%');
+        console.log('📊 Giá sau giảm:', data.priceAfterDiscount);
+        console.log('📸 Số ảnh phụ:', subCount);
     }
 
     function getStatusBadge(trangThai) {

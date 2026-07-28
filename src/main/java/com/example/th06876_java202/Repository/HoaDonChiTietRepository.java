@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Repository
@@ -45,18 +46,17 @@ public interface HoaDonChiTietRepository extends JpaRepository<HoaDonChiTiet, In
             "GROUP BY ct.sanPhamChiTiet.sanPham.maSanPham")
     List<Object[]> thongKeSoLuongDaBanTheoSanPham();
 
-    @Query("SELECT new com.example.th06876_java202.Entity.SanPhamBanChayDTO(sp.tenSanPham, SUM(hdct.soLuong)) " +
-            "FROM HoaDonChiTiet hdct " +
-            "JOIN hdct.sanPhamChiTiet spct " +
-            "JOIN spct.sanPham sp " +
-            "JOIN hdct.maHoaDon hd " +
-            "WHERE hd.trangThai IN ('Đã thanh toán', 'Đã giao') " +
-            "AND hd.ngayTao BETWEEN :tuNgay AND :denNgay " +
-            "GROUP BY sp.maSanPham, sp.tenSanPham " +
-            "ORDER BY SUM(hdct.soLuong) DESC")
-    List<SanPhamBanChayDTO> topSanPhamBanChay(@Param("tuNgay") java.time.LocalDateTime tuNgay,
-                                              @Param("denNgay") java.time.LocalDateTime denNgay,
-                                              org.springframework.data.domain.Pageable pageable);
-
+    @Query(value = "SELECT sp.TenSanPham AS tenSanPham, SUM(hdct.SoLuong) AS tongSoLuong " +
+            "FROM ChiTietHoaDon hdct " +
+            "INNER JOIN SanPhamChiTiet spct ON hdct.MaSanPhamChiTiet = spct.MaSanPhamChiTiet " +
+            "INNER JOIN SanPham sp ON spct.MaSanPham = sp.MaSanPham " +
+            "INNER JOIN HoaDon hd ON hdct.MaHoaDon = hd.MaHoaDon " +
+            "WHERE hd.TrangThai IN (N'Đã thanh toán', N'Đã giao') " +
+            "AND hd.NgayTao BETWEEN :tuNgay AND :denNgay " +
+            "GROUP BY sp.MaSanPham, sp.TenSanPham " +
+            "ORDER BY SUM(hdct.SoLuong) DESC",
+            nativeQuery = true)
+    List<Object[]> topSanPhamBanChay(@Param("tuNgay") LocalDateTime tuNgay,
+                                     @Param("denNgay") LocalDateTime denNgay);
 
 }

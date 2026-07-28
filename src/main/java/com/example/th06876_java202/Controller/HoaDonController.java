@@ -56,7 +56,7 @@ public class HoaDonController {
 
         model.addAttribute("activeMenu", "hoadon");
 
-        List<String> allowedStatuses = Arrays.asList("Đã thanh toán", "Đã giao", "Đã trả hàng", "Đã huỷ");
+        List<String> allowedStatuses = Arrays.asList("Đã thanh toán", "Đã giao", "Đã huỷ");
 
         if (filterType != null && !filterType.isEmpty()) {
             LocalDate today = LocalDate.now();
@@ -113,19 +113,13 @@ public class HoaDonController {
         model.addAttribute("tt", tt);
         model.addAttribute("ngay", ngay);
         model.addAttribute("ngay2", ngay2);
-
-        // Thống kê số lượng theo từng trạng thái
         model.addAttribute("totalDaThanhToan", service.countByTrangThai("Đã thanh toán"));
         model.addAttribute("totalDaGiao", service.countByTrangThai("Đã giao"));
-        model.addAttribute("totalDaTraHang", service.countByTrangThai("Đã trả hàng"));
         model.addAttribute("totalDaHuy", service.countByTrangThai("Đã huỷ"));
-
-        // ⭐ QUAN TRỌNG: Khởi tạo hd = null để tránh lỗi khi không có mahd
         model.addAttribute("hd", null);
         model.addAttribute("listsp", new ArrayList<>());
         model.addAttribute("hoaDon", new HoaDon());
 
-        // Nếu có mahd thì lấy chi tiết
         if (mahd != null && !mahd.trim().isEmpty()) {
             HoaDon hd = service.findById(mahd);
             if (hd != null && allowedStatuses.contains(hd.getTrangThai())) {
@@ -137,9 +131,6 @@ public class HoaDonController {
         return "hoadon/index";
     }
 
-    // =============================================
-    // CHI TIẾT HÓA ĐƠN - TRANG RIÊNG
-    // =============================================
     @GetMapping("/detail")
     public String detail(@RequestParam("mahd") String maHoaDon, Model model, RedirectAttributes redirectAttributes) {
         model.addAttribute("activeMenu", "hoadon");
@@ -149,8 +140,6 @@ public class HoaDonController {
             redirectAttributes.addFlashAttribute("errorMess", "Không tìm thấy hóa đơn!");
             return "redirect:/hoa-don/index";
         }
-
-        // Kiểm tra trạng thái hợp lệ cho hóa đơn
         List<String> allowedStatuses = Arrays.asList("Đã thanh toán", "Đã giao", "Đã trả hàng", "Đã huỷ");
         if (!allowedStatuses.contains(hd.getTrangThai())) {
             redirectAttributes.addFlashAttribute("errorMess", "Hóa đơn chưa hoàn tất, vui lòng kiểm tra lại!");
@@ -158,8 +147,6 @@ public class HoaDonController {
         }
 
         model.addAttribute("hd", hd);
-
-        // Lấy danh sách sản phẩm
         List<HoaDonChiTiet> chiTietList = hoaDonChiTietService.findById(maHoaDon);
         model.addAttribute("listsp", chiTietList != null ? chiTietList : new ArrayList<>());
 
@@ -287,9 +274,6 @@ public class HoaDonController {
         }
     }
 
-    // =============================================
-    // IN HÓA ĐƠN
-    // =============================================
     @GetMapping("/inhoadon")
     public String inHoaDon(@RequestParam("mahd") String maHoaDon, Model model) {
         HoaDon hd = service.findById(maHoaDon);

@@ -25,6 +25,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -65,6 +66,9 @@ public class SanPhamController {
     @Autowired
     private ImageService imageService;
 
+    @Autowired
+    ChiTietDotGiamGiaService chiTietDotGiamGiaService;
+
     private final DanhMucSanPhamService danhMucSanPhamService;
     private final SanPhamService sanPhamService;
     private final ChatLieuService chatLieuService;
@@ -87,7 +91,6 @@ public class SanPhamController {
                         @RequestParam(required = false) String t,
                         Model model) {
 
-        // Chuyển chuỗi rỗng thành null
         if (maDanhMuc != null && maDanhMuc.trim().isEmpty()) {
             maDanhMuc = null;
         }
@@ -101,14 +104,6 @@ public class SanPhamController {
             t = null;
         }
 
-        System.out.println("=== FILTER PARAMS (AFTER CLEAN) ===");
-        System.out.println("maDanhMuc: '" + maDanhMuc + "'");
-        System.out.println("tt: " + tt);
-        System.out.println("maTH: '" + maTH + "'");
-        System.out.println("maKG: '" + maKG + "'");
-        System.out.println("t: '" + t + "'");
-
-        // ===== THÊM SORT GIẢM DẦN THEO NGÀY TẠO =====
         Page<SanPham> pageSanPham = sanPhamService.searchSanPham(
                 maDanhMuc,
                 tt,
@@ -118,30 +113,10 @@ public class SanPhamController {
                 PageRequest.of(page, 5)
         );
 
-        System.out.println("Total elements: " + pageSanPham.getTotalElements());
-        System.out.println("Content size: " + pageSanPham.getContent().size());
-
-        // In ra danh sách sản phẩm tìm được
         for (SanPham sp : pageSanPham.getContent()) {
             System.out.println("Found: " + sp.getMaSanPham() + " - " + sp.getTenSanPham() + " - TH: " +
                     (sp.getThuongHieu() != null ? sp.getThuongHieu().getMaThuongHieu() : "NULL"));
         }
-
-        Optional<SanPham> sp0020 = sanPhamService.findById("SP0020");
-        if (sp0020.isPresent()) {
-            SanPham sp = sp0020.get();
-            System.out.println("=== SP0020 ===");
-            System.out.println("MaSanPham: " + sp.getMaSanPham());
-            System.out.println("TenSanPham: " + sp.getTenSanPham());
-            System.out.println("TrangThai: " + sp.getTrangThai());
-            System.out.println("MaThuongHieu: " + (sp.getThuongHieu() != null ? sp.getThuongHieu().getMaThuongHieu() : "NULL"));
-            System.out.println("DanhMuc: " + (sp.getDanhMucSanPham() != null ? sp.getDanhMucSanPham().getMaDanhMuc() : "NULL"));
-            System.out.println("KieuGiay: " + (sp.getKieuGiay() != null ? sp.getKieuGiay().getMaKieuGiay() : "NULL"));
-        } else {
-            System.out.println("=== SP0020 NOT FOUND ===");
-        }
-
-        // ===== CHUYỂN ĐỔI SANG DTO VỚI THÔNG TIN GIÁ =====
         List<SanPhamDTO> sanPhamDTOList = new ArrayList<>();
         for (SanPham sp : pageSanPham.getContent()) {
             SanPhamDTO dto = new SanPhamDTO();
@@ -154,17 +129,12 @@ public class SanPhamController {
             dto.setMaKieuGiay(sp.getKieuGiay() != null ? sp.getKieuGiay().getMaKieuGiay() : null);
             dto.setMaChatLieu(sp.getChatLieu() != null ? sp.getChatLieu().getMaChatLieu() : null);
 
-            // ===== LẤY TÊN THƯƠNG HIỆU =====
             if (sp.getThuongHieu() != null) {
                 dto.setTenThuongHieu(sp.getThuongHieu().getTenThuongHieu());
             } else {
                 dto.setTenThuongHieu("");
             }
-
-            // Lấy tổng tồn kho
             dto.setTongTon(sp.getTongTon());
-
-            // Lấy khoảng giá
             String maSanPham = sp.getMaSanPham();
             BigDecimal minPrice = sanPhamChiTietService.getGiaMin(maSanPham);
             BigDecimal maxPrice = sanPhamChiTietService.getGiaMax(maSanPham);
@@ -186,12 +156,8 @@ public class SanPhamController {
         model.addAttribute("currentPage", page);
         model.addAttribute("totalPages", pageSanPham.getTotalPages());
         model.addAttribute("totalItems", pageSanPham.getTotalElements());
-
-        // Thống kê
         model.addAttribute("totalActive", sanPhamService.countByTrangThai(true));
         model.addAttribute("totalInactive", sanPhamService.countByTrangThai(false));
-
-        // Các danh sách cho filter
         model.addAttribute("listdmsp", danhMucSanPhamService.getAll());
         model.addAttribute("listcl", chatLieuService.findAll());
         model.addAttribute("listkg", kieuGiayService.findAll());
@@ -209,28 +175,17 @@ public class SanPhamController {
             @RequestParam(required = false) String t) {
 
         try {
-            // Clean parameters
             maDanhMuc = (maDanhMuc != null && !maDanhMuc.trim().isEmpty()) ? maDanhMuc : null;
             maTH = (maTH != null && !maTH.trim().isEmpty()) ? maTH : null;
             maKG = (maKG != null && !maKG.trim().isEmpty()) ? maKG : null;
             t = (t != null && !t.trim().isEmpty()) ? t : null;
 
-            System.out.println("=== EXPORT EXCEL ===");
-            System.out.println("maDanhMuc: " + maDanhMuc);
-            System.out.println("tt: " + tt);
-            System.out.println("maTH: " + maTH);
-            System.out.println("maKG: " + maKG);
-            System.out.println("t: " + t);
-
-            // Lấy dữ liệu
             List<SanPham> sanPhamList = sanPhamService.findAllWithFilters(maDanhMuc, tt, maTH, maKG, t);
 
             if (sanPhamList == null || sanPhamList.isEmpty()) {
                 System.out.println("⚠️ Không có dữ liệu để xuất!");
                 return ResponseEntity.badRequest().build();
             }
-
-            // Chuyển đổi sang DTO
             List<SanPhamDTO> sanPhamDTOList = convertToDTO(sanPhamList);
 
             if (sanPhamDTOList == null || sanPhamDTOList.isEmpty()) {
@@ -238,19 +193,14 @@ public class SanPhamController {
                 return ResponseEntity.badRequest().build();
             }
 
-            // Xuất Excel
             ByteArrayInputStream in = excelExportService.exportSanPhamToExcel(sanPhamDTOList);
 
             if (in == null) {
                 System.err.println("❌ Lỗi: exportSanPhamToExcel trả về null");
                 return ResponseEntity.badRequest().build();
             }
-
-            // Tạo tên file
             String timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
             String fileName = "Danh_sach_san_pham_" + timestamp + ".xlsx";
-
-            // Encoding tên file cho tiếng Việt
             String encodedFileName = URLEncoder.encode(fileName, StandardCharsets.UTF_8)
                     .replaceAll("\\+", "%20");
 
@@ -292,25 +242,17 @@ public class SanPhamController {
             try {
                 count++;
                 SanPhamDTO dto = new SanPhamDTO();
-
-                // ===== 1. THÔNG TIN CƠ BẢN =====
                 dto.setMaSanPham(sp.getMaSanPham() != null ? sp.getMaSanPham() : "");
                 dto.setTenSanPham(sp.getTenSanPham() != null ? sp.getTenSanPham() : "");
                 dto.setMoTa(sp.getMoTa() != null ? sp.getMoTa() : "");
                 dto.setTrangThai(sp.getTrangThai() != null ? sp.getTrangThai() : false);
-
-                // Trạng thái hiển thị
                 dto.setTrangThaiDisplay(sp.getTrangThai() != null && sp.getTrangThai() ? "Còn bán" : "Ngừng bán");
-
-                // Ngày tạo
                 if (sp.getNgayTao() != null) {
                     dto.setNgayTao(sp.getNgayTao());
                     dto.setNgayTaoDisplay(sp.getNgayTao().format(dateFormatter));
                 } else {
                     dto.setNgayTaoDisplay("");
                 }
-
-                // ===== 2. THÔNG TIN DANH MỤC =====
                 if (sp.getDanhMucSanPham() != null) {
                     dto.setMaDanhMuc(sp.getDanhMucSanPham().getMaDanhMuc());
                     dto.setTenDanhMuc(sp.getDanhMucSanPham().getTenDanhMuc() != null ?
@@ -318,8 +260,6 @@ public class SanPhamController {
                 } else {
                     dto.setTenDanhMuc("");
                 }
-
-                // ===== 3. THÔNG TIN THƯƠNG HIỆU =====
                 if (sp.getThuongHieu() != null) {
                     dto.setMaThuongHieu(sp.getThuongHieu().getMaThuongHieu());
                     dto.setTenThuongHieu(sp.getThuongHieu().getTenThuongHieu() != null ?
@@ -327,8 +267,6 @@ public class SanPhamController {
                 } else {
                     dto.setTenThuongHieu("");
                 }
-
-                // ===== 4. THÔNG TIN KIỂU GIÀY =====
                 if (sp.getKieuGiay() != null) {
                     dto.setMaKieuGiay(sp.getKieuGiay().getMaKieuGiay());
                     dto.setTenKieuGiay(sp.getKieuGiay().getTenKieuGiay() != null ?
@@ -336,8 +274,6 @@ public class SanPhamController {
                 } else {
                     dto.setTenKieuGiay("");
                 }
-
-                // ===== 5. THÔNG TIN CHẤT LIỆU =====
                 if (sp.getChatLieu() != null) {
                     dto.setMaChatLieu(sp.getChatLieu().getMaChatLieu());
                     dto.setTenChatLieu(sp.getChatLieu().getTenChatLieu() != null ?
@@ -345,28 +281,16 @@ public class SanPhamController {
                 } else {
                     dto.setTenChatLieu("");
                 }
-
-                // ===== 6. THÔNG TIN GIÁ VÀ TỒN KHO =====
-                // Lấy tổng tồn kho
                 dto.setTongTon(sp.getTongTon());
-
-                // Lấy giá trung bình
                 dto.setGiaBanTrungBinh(sp.getGiaBanTrungBinh());
-
-                // Lấy khoảng giá từ chi tiết sản phẩm
                 String maSanPham = sp.getMaSanPham();
                 try {
                     BigDecimal minPrice = sanPhamChiTietService.getGiaMin(maSanPham);
                     BigDecimal maxPrice = sanPhamChiTietService.getGiaMax(maSanPham);
-
-                    // Đếm số lượng biến thể
                     List<SanPhamChiTiet> variants = sanPhamChiTietService.getallsp(maSanPham);
                     dto.setSoLuongBienThe(variants != null ? variants.size() : 0);
-
                     dto.setGiaMin(minPrice != null ? minPrice : BigDecimal.ZERO);
                     dto.setGiaMax(maxPrice != null ? maxPrice : BigDecimal.ZERO);
-
-                    // Format hiển thị giá
                     if (minPrice != null && maxPrice != null) {
                         if (minPrice.compareTo(maxPrice) == 0) {
                             dto.setGiaBanDisplay(formatter.format(minPrice) + "₫");
@@ -530,7 +454,6 @@ public class SanPhamController {
         }
     }
 
-    // ===== API LẤY DANH SÁCH ẢNH TỪ THƯ MỤC =====
     @GetMapping("/api/get-image-list")
     @ResponseBody
     public ResponseEntity<Map<String, Object>> getImageList() {
@@ -955,10 +878,22 @@ public class SanPhamController {
                          @RequestParam(required = false) String t,
                          Model model) {
 
-
         SanPham sp = sanPhamService.findById(id).orElseThrow();
+        List<SanPhamChiTiet> listBienThe = sanPhamChiTietService.getallsp(id);
+        List<SanPhamChiTietDTOWithDiscount> listWithDiscount = new ArrayList<>();
+        for (SanPhamChiTiet spct : listBienThe) {
+            SanPhamChiTietDTOWithDiscount dto = new SanPhamChiTietDTOWithDiscount();
+            dto.setSanPhamChiTiet(spct);
+            BigDecimal maxDiscount = getMaxDiscountForVariant(spct.getMaSanPhamChiTiet());
+            dto.setMaxDiscount(maxDiscount);
+            dto.setPriceAfterDiscount(calculatePriceAfterDiscount(spct.getGiaBan(), maxDiscount));
+            dto.setHasDiscount(maxDiscount.compareTo(BigDecimal.ZERO) > 0);
+            listWithDiscount.add(dto);
+        }
+
         model.addAttribute("sanpham", sp);
-        model.addAttribute("listBienThe", sanPhamChiTietService.getallsp(id));
+        model.addAttribute("listBienThe", listBienThe);
+        model.addAttribute("listWithDiscount", listWithDiscount);
         model.addAttribute("sanphamct", new SanPhamChiTiet());
         model.addAttribute("listsp", sanPhamService.getAll());
         model.addAttribute("listms", mauSacService.findAll());
@@ -1497,6 +1432,50 @@ public class SanPhamController {
             response.put("message", "Lỗi: " + e.getMessage());
             return ResponseEntity.status(500).body(response);
         }
+    }
+
+    private BigDecimal getMaxDiscountForVariant(String maSanPhamChiTiet) {
+        try {
+            List<ChiTietDotGiamGia> list = chiTietDotGiamGiaService.findBySanPhamChiTiet_MaSanPhamChiTiet(maSanPhamChiTiet);
+            if (list == null || list.isEmpty()) {
+                return BigDecimal.ZERO;
+            }
+
+            BigDecimal maxDiscount = BigDecimal.ZERO;
+            LocalDate today = LocalDate.now();
+
+            for (ChiTietDotGiamGia ct : list) {
+                DotGiamGia dgg = ct.getDotGiamGia();
+                if (dgg == null) continue;
+                if (!"Hoạt động".equals(dgg.getTrangThai())) continue;
+
+                if (dgg.getNgayBatDau() != null && dgg.getNgayKetThuc() != null) {
+                    if (today.isBefore(dgg.getNgayBatDau()) || today.isAfter(dgg.getNgayKetThuc())) {
+                        continue;
+                    }
+                }
+
+                if (ct.getSanPhamChiTiet() != null &&
+                        maSanPhamChiTiet.equals(ct.getSanPhamChiTiet().getMaSanPhamChiTiet())) {
+                    BigDecimal giaTriGiam = dgg.getGiaTriGiam() != null ? dgg.getGiaTriGiam() : BigDecimal.ZERO;
+                    if (giaTriGiam.compareTo(maxDiscount) > 0) {
+                        maxDiscount = giaTriGiam;
+                    }
+                }
+            }
+            return maxDiscount;
+        } catch (Exception e) {
+            System.err.println("Lỗi khi lấy giảm giá cho biến thể " + maSanPhamChiTiet + ": " + e.getMessage());
+            return BigDecimal.ZERO;
+        }
+    }
+
+    private BigDecimal calculatePriceAfterDiscount(BigDecimal giaBan, BigDecimal discountPercent) {
+        if (giaBan == null || discountPercent == null || discountPercent.compareTo(BigDecimal.ZERO) == 0) {
+            return giaBan;
+        }
+        BigDecimal discountAmount = giaBan.multiply(discountPercent).divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
+        return giaBan.subtract(discountAmount);
     }
 
 }

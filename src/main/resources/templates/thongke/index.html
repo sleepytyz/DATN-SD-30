@@ -50,6 +50,7 @@
         .btn-brand:hover { background: #C62828; border-color: #C62828; }
 
         .card-box { background: #fff; border: 1px solid #E5E7EB; border-radius: 10px; overflow: hidden; }
+        /* Card chứa biểu đồ: cho phép thanh cuộn ngang không bị overflow:hidden cắt mất */
         .card-box-header {
             padding: 13px 18px; border-bottom: 1px solid #E5E7EB;
             display: flex; align-items: center; justify-content: space-between;
@@ -115,38 +116,48 @@
                     </div>
                 </div>
 
-                <form method="get" class="row g-3 align-items-end">
+                <form method="get" th:action="@{/thong-ke/doanh-thu}" class="row g-3 align-items-end">
+                    <!-- [SỬA] loc rỗng để khi lọc tay thì KHÔNG bị bộ lọc nhanh (loc=tuannay...) đè lên -->
+                    <input type="hidden" name="loc" value="">
                     <div class="col-md-4">
                         <label class="d-block"><i class="bi bi-calendar-event me-1"></i>Từ ngày</label>
                         <input type="date" name="startDate" class="form-control"
-                               th:value="${#temporals.format(startDate, 'yyyy-MM-dd')}">
+                               th:value="${startDate != null ? #temporals.format(startDate, 'yyyy-MM-dd') : ''}">
                     </div>
                     <div class="col-md-4">
                         <label class="d-block"><i class="bi bi-calendar-event me-1"></i>Đến ngày</label>
                         <input type="date" name="endDate" class="form-control"
-                               th:value="${#temporals.format(endDate, 'yyyy-MM-dd')}">
+                               th:value="${endDate != null ? #temporals.format(endDate, 'yyyy-MM-dd') : ''}">
                     </div>
                     <div class="col-md-4">
-                        <button type="submit" class="btn btn-brand text-white w-100">
-                            <i class="bi bi-graph-up-arrow me-1"></i>Xem thống kê
-                        </button>
+                        <label class="d-block">&nbsp;</label>
+                        <div style="display:flex;gap:8px;">
+                            <button type="submit" class="btn btn-brand text-white" style="flex:1;">
+                                <i class="bi bi-graph-up-arrow me-1"></i>Xem thống kê
+                            </button>
+                            <!-- [MỚI] Xuất Excel đúng khoảng ngày / bộ lọc đang xem -->
+                            <a th:href="@{/thong-ke/xuat-excel(startDate=${startDate != null ? #temporals.format(startDate,'yyyy-MM-dd') : ''},endDate=${endDate != null ? #temporals.format(endDate,'yyyy-MM-dd') : ''},loc=${locHienTai})}"
+                               class="btn text-white" style="flex:1;background:#16A34A;white-space:nowrap;">
+                                <i class="bi bi-file-earmark-excel me-1"></i>Xuất Excel
+                            </a>
+                        </div>
                     </div>
                 </form>
             </div>
 
             <!-- Stat cards: đã lọc đúng theo khoảng ngày chọn ở trên -->
             <div class="row g-3 mb-3">
-                <div class="col-md-3 col-6">
+                <div class="col-md-4 col-6">
                     <div class="stat-card">
                         <div>
                             <div class="stat-label">Tổng doanh thu</div>
                             <div class="stat-val" th:text="${#numbers.formatDecimal(tongQuan.tongDoanhThu, 0, 'COMMA', 0, 'POINT') + ' ₫'}">0 ₫</div>
-                            <div class="stat-trend" style="color:#6B7280">Đã gồm đơn tại quầy &amp; đơn giao thành công</div>
+                            <div class="stat-trend" style="color:#6B7280">Đã trừ phí ship, gồm đơn tại quầy &amp; đơn giao thành công</div>
                         </div>
                         <div class="stat-icon icon-green"><i class="bi bi-wallet2"></i></div>
                     </div>
                 </div>
-                <div class="col-md-3 col-6">
+                <div class="col-md-4 col-6">
                     <div class="stat-card">
                         <div>
                             <div class="stat-label">Tổng đơn hàng</div>
@@ -156,44 +167,7 @@
                         <div class="stat-icon icon-blue"><i class="bi bi-cart-check"></i></div>
                     </div>
                 </div>
-                <div class="col-md-3 col-6">
-                    <div class="stat-card">
-                        <div>
-                            <div class="stat-label">Trung bình / đơn</div>
-                            <div class="stat-val" th:text="${#numbers.formatDecimal(tongQuan.trungBinhDon, 0, 'COMMA', 0, 'POINT') + ' ₫'}">0 ₫</div>
-                            <div class="stat-trend" style="color:#6B7280">Giá trị trung bình mỗi đơn</div>
-                        </div>
-                        <div class="stat-icon icon-amber"><i class="bi bi-receipt"></i></div>
-                    </div>
-                </div>
-                <!-- [MỚI] DOANH THU THỰC TẾ: tiền đã thực sự thu được -->
-                <div class="col-md-3 col-6">
-                    <div class="stat-card">
-                        <div>
-                            <div class="stat-label">Doanh thu thực tế</div>
-                            <div class="stat-val" style="color:#16A34A"
-                                 th:text="${#numbers.formatDecimal(doanhThuThucTe, 0, 'COMMA', 0, 'POINT') + ' ₫'}">0 ₫</div>
-                            <div class="stat-trend" style="color:#6B7280">Đã thu tiền (đã thanh toán / đã giao)</div>
-                        </div>
-                        <div class="stat-icon icon-green"><i class="bi bi-cash-stack"></i></div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- [MỚI] Hàng 2: doanh thu dự kiến + kỳ thống kê -->
-            <div class="row g-3 mb-3">
-                <div class="col-md-3 col-6">
-                    <div class="stat-card">
-                        <div>
-                            <div class="stat-label">Doanh thu dự kiến</div>
-                            <div class="stat-val" style="color:#F59E0B"
-                                 th:text="${#numbers.formatDecimal(doanhThuDuKien, 0, 'COMMA', 0, 'POINT') + ' ₫'}">0 ₫</div>
-                            <div class="stat-trend" style="color:#6B7280">Đơn đang chạy (chờ xác nhận / đang giao)</div>
-                        </div>
-                        <div class="stat-icon icon-amber"><i class="bi bi-hourglass-split"></i></div>
-                    </div>
-                </div>
-                <div class="col-md-3 col-6">
+                <div class="col-md-4 col-6">
                     <div class="stat-card">
                         <div>
                             <div class="stat-label">Kỳ thống kê</div>
@@ -206,19 +180,20 @@
                 </div>
             </div>
 
-            <!-- Charts -->
             <div class="row g-3 mb-3">
                 <div class="col-md-12">
                     <div class="card-box">
                         <div class="card-box-header">
                             <span><i class="bi bi-graph-up me-2" style="color:#E53935"></i>Doanh thu theo ngày</span>
                         </div>
-                        <div class="chart-wrap"><canvas id="revenueChart"></canvas></div>
+                        <div style="overflow-x: auto; overflow-y: hidden; padding: 0 4px;">
+                            <div class="chart-wrap" style="min-width: 600px; height: 300px; position: relative;">
+                                <canvas id="revenueChart"></canvas>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
-
-            <!-- [MỚI - LIÊN QUAN GIAO CA] Doanh thu theo ca + Top sản phẩm bán chạy -->
             <div class="row g-3 mb-3">
                 <div class="col-md-5">
                     <div class="card-box h-100">
@@ -410,14 +385,13 @@
                 <div class="card-box-header">
                     <span><i class="bi bi-table me-2" style="color:#E53935"></i>Chi tiết theo ngày</span>
                 </div>
-                <div class="table-responsive">
+                <div class="table-responsive" style="max-height:420px;overflow-y:auto;">
                     <table class="mini-table">
-                        <thead>
+                        <thead style="position:sticky;top:0;z-index:2;background:#fff;">
                         <tr>
                             <th>Ngày</th>
                             <th>Số đơn hàng</th>
                             <th>Doanh thu</th>
-                            <th>Trung bình đơn</th>
                         </tr>
                         </thead>
                         <tbody>
@@ -425,10 +399,9 @@
                             <td class="fw-bold" th:text="${#temporals.format(item.ngay, 'dd/MM/yyyy')}"></td>
                             <td th:text="${item.soDonHang}">0</td>
                             <td class="fw-bold" style="color:#059669" th:text="${#numbers.formatDecimal(item.doanhThu, 0, 'COMMA', 0, 'POINT') + ' ₫'}">0</td>
-                            <td style="color:#2563EB" th:text="${#numbers.formatDecimal(item.trungBinhDon, 0, 'COMMA', 0, 'POINT') + ' ₫'}">0</td>
                         </tr>
                         <tr th:if="${thongKeNgay.isEmpty()}">
-                            <td colspan="4" class="text-center text-muted py-4">
+                            <td colspan="3" class="text-center text-muted py-4">
                                 <i class="bi bi-inbox fs-2 d-block mb-2"></i>
                                 Không có dữ liệu trong khoảng thời gian này
                             </td>
@@ -439,7 +412,6 @@
                             <td>TỔNG CỘNG</td>
                             <td th:text="${tongQuan.tongDonHang}">0</td>
                             <td style="color:#059669" th:text="${#numbers.formatDecimal(tongQuan.tongDoanhThu, 0, 'COMMA', 0, 'POINT') + ' ₫'}">0</td>
-                            <td style="color:#2563EB" th:text="${#numbers.formatDecimal(tongQuan.trungBinhDon, 0, 'COMMA', 0, 'POINT') + ' ₫'}">0</td>
                         </tr>
                         </tfoot>
                     </table>
@@ -455,7 +427,7 @@
                     </div>
                 </div>
                 <div class="table-responsive">
-                    <table class="mini-table">
+                    <table class="mini-table" id="donTable">
                         <thead>
                         <tr>
                             <th>Mã HĐ</th>
@@ -467,10 +439,10 @@
                             <th>Trạng thái</th>
                         </tr>
                         </thead>
-                        <tbody>
-                        <tr th:each="don : ${danhSachDon}">
+                        <tbody id="donTableBody">
+                        <tr class="don-row" th:each="don : ${danhSachDon}">
                             <td class="fw-bold" th:text="${don.maHoaDon}">HD001</td>
-                            <td th:text="${#dates.format(don.ngayTao, 'HH:mm dd/MM/yyyy')}">08:30 01/01/2026</td>
+                            <td th:text="${#temporals.format(don.ngayTao, 'HH:mm dd/MM/yyyy')}">08:30 01/01/2026</td>
                             <td th:text="${don.tenKhachHang}">Khách lẻ</td>
                             <td th:text="${don.hoTenNhanVien}">--</td>
                             <td th:text="${don.phuongThuc}">Tiền mặt</td>
@@ -491,9 +463,15 @@
                         </tbody>
                     </table>
                 </div>
+                <!-- [MỚI] Thanh phân trang cho bảng chi tiết đơn -->
+                <div id="donPagination" style="display:none;align-items:center;justify-content:space-between;
+                     padding:12px 4px 2px;flex-wrap:wrap;gap:10px;">
+                    <div style="font-size:13px;color:#6B7280;" id="donPageInfo"></div>
+                    <div style="display:flex;gap:6px;" id="donPageButtons"></div>
+                </div>
             </div>
-
-        </div><!-- /content-body -->
+            <!-- /content-body -->
+        </div>
     </div><!-- /content-wrapper -->
 </div>
 
@@ -502,9 +480,33 @@
     /*<![CDATA[*/
     const data = /*[[${thongKeNgay}]]*/ [];
 
-    const labels = data.map(item => item.ngay || '').reverse();
-    const revenueData = data.map(item => item.doanhThu || 0).reverse();
-    const orderData = data.map(item => item.soDonHang || 0).reverse();
+    // Dữ liệu đã sắp xếp tăng dần theo ngày (cũ -> mới) từ server, giữ nguyên
+    // để biểu đồ chạy từ TRÁI (cũ) sang PHẢI (mới).
+    // Khi khoảng thời gian dài (vd "Năm nay" > 90 ngày) thì GOM THEO THÁNG cho gọn,
+    // biểu đồ chỉ còn tối đa 12 cột thay vì 365 ngày chen chúc.
+    // Khoảng ngắn (tuần/tháng) vẫn hiển thị theo từng ngày.
+    let labels, revenueData, orderData;
+    if (data.length > 90) {
+        const theoThang = {}; // 'yyyy-MM' -> {doanhThu, soDon}
+        data.forEach(item => {
+            const ng = (item.ngay || '').substring(0, 7); // lấy yyyy-MM
+            if (!ng) return;
+            if (!theoThang[ng]) theoThang[ng] = { doanhThu: 0, soDon: 0 };
+            theoThang[ng].doanhThu += (item.doanhThu || 0);
+            theoThang[ng].soDon += (item.soDonHang || 0);
+        });
+        const cacThang = Object.keys(theoThang).sort();
+        labels = cacThang.map(t => {
+            const p = t.split('-');
+            return 'Tháng ' + parseInt(p[1]) + '/' + p[0]; // "Tháng 6/2026"
+        });
+        revenueData = cacThang.map(t => theoThang[t].doanhThu);
+        orderData = cacThang.map(t => theoThang[t].soDon);
+    } else {
+        labels = data.map(item => item.ngay || '');
+        revenueData = data.map(item => item.doanhThu || 0);
+        orderData = data.map(item => item.soDonHang || 0);
+    }
 
     new Chart(document.getElementById('revenueChart').getContext('2d'), {
         type: 'line',
@@ -549,6 +551,47 @@
             }
         }
     });
+
+    // ===== Phân trang bảng chi tiết đơn (client-side) =====
+    (function () {
+        const rows = Array.from(document.querySelectorAll('#donTableBody .don-row'));
+        const perPage = 10;
+        const pageCount = Math.ceil(rows.length / perPage);
+        const pag = document.getElementById('donPagination');
+        const info = document.getElementById('donPageInfo');
+        const btnWrap = document.getElementById('donPageButtons');
+        if (rows.length <= perPage) return; // ít đơn thì không cần phân trang
+
+        pag.style.display = 'flex';
+        let current = 1;
+
+        function render() {
+            const start = (current - 1) * perPage;
+            const end = start + perPage;
+            rows.forEach((r, i) => { r.style.display = (i >= start && i < end) ? '' : 'none'; });
+            info.textContent = 'Hiển thị ' + (start + 1) + '–' + Math.min(end, rows.length)
+                + ' trên tổng ' + rows.length + ' đơn';
+
+            btnWrap.innerHTML = '';
+            const mkBtn = (label, page, disabled, active) => {
+                const b = document.createElement('button');
+                b.textContent = label;
+                b.style.cssText = 'min-width:34px;height:32px;border-radius:7px;border:1px solid #E5E7EB;'
+                    + 'background:' + (active ? '#E53935' : '#fff') + ';color:' + (active ? '#fff' : '#374151')
+                    + ';font-size:13px;cursor:' + (disabled ? 'not-allowed' : 'pointer') + ';'
+                    + (disabled ? 'opacity:.5;' : '');
+                if (!disabled && !active) b.onclick = () => { current = page; render(); };
+                return b;
+            };
+            btnWrap.appendChild(mkBtn('‹', current - 1, current === 1, false));
+            // hiển thị tối đa 5 nút số quanh trang hiện tại
+            let from = Math.max(1, current - 2), to = Math.min(pageCount, from + 4);
+            from = Math.max(1, to - 4);
+            for (let p = from; p <= to; p++) btnWrap.appendChild(mkBtn(p, p, false, p === current));
+            btnWrap.appendChild(mkBtn('›', current + 1, current === pageCount, false));
+        }
+        render();
+    })();
 
     /*]]>*/
 </script>

@@ -14,7 +14,6 @@
     <meta name="errorMess" th:content="${errorMess}">
 
     <style>
-        /* ===== TOAST ===== */
         .toast-container-custom {
             position: fixed;
             top: 20px;
@@ -60,7 +59,6 @@
             to { transform: translateX(100%); opacity: 0; }
         }
 
-        /* ===== CUSTOM CSS ===== */
         .content-wrapper {
             width: calc(100% - 250px);
         }
@@ -139,87 +137,14 @@
         .quick-filter-btn.btn-outline-primary.active { background: #0d6efd; border-color: #0d6efd; }
         .quick-filter-btn.btn-outline-success.active { background: #198754; border-color: #198754; }
 
-        .toolbar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 12px;
-            margin-bottom: 16px;
-            padding: 12px 16px;
-            background: #fff;
-            border-radius: 12px;
-            border: 1px solid #e9ecef;
-        }
-        .toolbar .toolbar-left {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-        .toolbar .toolbar-right {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-        .toolbar .btn-toolbar {
-            border-radius: 8px;
-            padding: 8px 18px;
-            font-weight: 600;
-            font-size: 0.9rem;
-            transition: all 0.3s ease;
+        .filter-badge {
             display: inline-flex;
             align-items: center;
-            gap: 6px;
-            text-decoration: none;
-            border: none;
-            color: white;
-        }
-        .toolbar .btn-export {
-            background: #28a745;
-        }
-        .toolbar .btn-export:hover {
-            background: #1e7e34;
-            color: white;
-            transform: translateY(-1px);
-            box-shadow: 0 4px 12px rgba(40, 167, 69, 0.3);
-        }
-        .toolbar .btn-reset-toolbar {
-            background: #6c757d;
-            color: white;
-        }
-        .toolbar .btn-reset-toolbar:hover {
-            background: #5a6268;
-            color: white;
-            transform: translateY(-1px);
-        }
-
-        .status-tabs {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 6px;
-        }
-        .status-tabs .tab-item {
-            padding: 6px 18px;
-            border-radius: 20px;
-            text-decoration: none;
-            font-size: 0.8rem;
+            gap: 4px;
+            padding: 2px 12px;
+            border-radius: 12px;
+            font-size: 0.7rem;
             font-weight: 600;
-            transition: all 0.3s ease;
-            color: #6c757d;
-            background: #f8f9fa;
-            border: 2px solid transparent;
-        }
-        .status-tabs .tab-item:hover {
-            background: #fff5f5;
-            color: #c92327;
-        }
-        .status-tabs .tab-item.active {
-            background: #c92327;
-            color: white;
-            border-color: #c92327;
-            box-shadow: 0 2px 8px rgba(201, 35, 39, 0.2);
         }
 
         .table-card {
@@ -368,36 +293,26 @@
             color: #2d3748;
         }
 
-        .stats-bar {
-            display: flex;
-            gap: 20px;
-            flex-wrap: wrap;
-            margin-bottom: 16px;
-        }
-        .stats-item {
-            background: #f8f9fa;
+        .btn-export {
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 8px;
             padding: 8px 18px;
-            border-radius: 10px;
-            border: 1px solid #e9ecef;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            font-size: 0.88rem;
-        }
-        .stats-item .num {
-            font-weight: 700;
-            color: #c92327;
-            font-size: 1rem;
-        }
-
-        .filter-badge {
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
             display: inline-flex;
             align-items: center;
-            gap: 4px;
-            padding: 2px 12px;
-            border-radius: 12px;
-            font-size: 0.7rem;
-            font-weight: 600;
+            gap: 6px;
+            text-decoration: none;
+            height: 42px;
+        }
+        .btn-export:hover {
+            background: #1e7e34;
+            color: white;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(40, 167, 69, 0.3);
         }
 
         @media (max-width: 1200px) {
@@ -409,8 +324,6 @@
             .table-custom .col-nhanvien { width: 100px; min-width: 100px; max-width: 100px; }
             .table-custom .col-khachhang { width: 120px; min-width: 120px; max-width: 120px; }
             .table-custom .col-tongtien { width: 110px; min-width: 110px; max-width: 110px; }
-            .toolbar { flex-direction: column; align-items: stretch; }
-            .toolbar .toolbar-left, .toolbar .toolbar-right { justify-content: center; }
         }
         @media (max-width: 768px) {
             .content-wrapper { width: 100%; }
@@ -430,10 +343,8 @@
             .table-footer { flex-direction: column; align-items: flex-start; gap: 8px; }
             .pagination-custom .page-item .page-link { padding: 4px 10px; font-size: 0.75rem; min-width: 30px; }
             .badge-status { font-size: 0.6rem; padding: 3px 10px; }
-            .stats-bar { gap: 10px; }
-            .stats-item { font-size: 0.75rem; padding: 4px 12px; }
-            .stats-item .num { font-size: 0.8rem; }
             .quick-filter-btn { font-size: 0.7rem; padding: 3px 12px; }
+            .btn-export { font-size: 0.75rem; padding: 5px 12px; height: 36px; }
         }
         @media (max-width: 576px) {
             .filter-form { padding: 12px; }
@@ -450,9 +361,9 @@
             .table-custom .col-trangthai { width: 80px; min-width: 80px; max-width: 80px; }
             .table-custom .col-hanhdong { width: 50px; min-width: 50px; max-width: 50px; }
             .btn-action { width: 24px; height: 24px; font-size: 0.65rem; border-radius: 6px; }
-            .toolbar .btn-toolbar { font-size: 0.75rem; padding: 5px 12px; }
             .badge-status { font-size: 0.55rem; padding: 2px 8px; }
             .pagination-custom .page-item .page-link { padding: 3px 8px; font-size: 0.65rem; min-width: 26px; }
+            .btn-export { font-size: 0.7rem; padding: 4px 10px; height: 32px; }
         }
     </style>
 </head>
@@ -469,34 +380,8 @@
 
         <div class="content-body px-3 py-3">
 
-            <!-- Toast Container -->
             <div class="toast-container-custom" id="toastContainer"></div>
 
-<!--            &lt;!&ndash; Stats &ndash;&gt;-->
-<!--            <div class="stats-bar">-->
-<!--                <div class="stats-item">-->
-<!--                    <i class="bi bi-receipt text-danger"></i>-->
-<!--                    Tổng hóa đơn: <span class="num" th:text="${totalItems}">0</span>-->
-<!--                </div>-->
-<!--                <div class="stats-item">-->
-<!--                    <i class="bi bi-check-circle text-success"></i>-->
-<!--                    Đã thanh toán: <span class="num" th:text="${totalDaThanhToan != null ? totalDaThanhToan : 0}">0</span>-->
-<!--                </div>-->
-<!--                <div class="stats-item">-->
-<!--                    <i class="bi bi-truck text-primary"></i>-->
-<!--                    Đã giao: <span class="num" th:text="${totalDaGiao != null ? totalDaGiao : 0}">0</span>-->
-<!--                </div>-->
-<!--                <div class="stats-item">-->
-<!--                    <i class="bi bi-arrow-return-left text-warning"></i>-->
-<!--                    Đã trả hàng: <span class="num" th:text="${totalDaTraHang != null ? totalDaTraHang : 0}">0</span>-->
-<!--                </div>-->
-<!--                <div class="stats-item">-->
-<!--                    <i class="bi bi-x-circle text-danger"></i>-->
-<!--                    Đã huỷ: <span class="num" th:text="${totalDaHuy != null ? totalDaHuy : 0}">0</span>-->
-<!--                </div>-->
-<!--            </div>-->
-
-            <!-- Filter Card -->
             <div class="card card-custom mb-4 shadow-sm border-0">
                 <div class="card-header-custom">
                     <h5 class="mb-0 d-flex align-items-center gap-2 py-1">
@@ -554,14 +439,18 @@
                     </div>
 
                     <hr class="my-3">
-                    <form method="get" th:action="@{/hoa-don/index}" class="filter-form">
+
+                    <form method="get" th:action="@{/hoa-don/index}" class="filter-form" id="filterForm">
                         <div class="row g-3">
                             <div class="col-lg-3 col-md-6">
                                 <label class="form-label">
                                     <i class="bi bi-hash text-danger me-1"></i>Mã hóa đơn
                                 </label>
-                                <div class="input-group">
-                                    <input type="number" class="form-control" name="mahd" th:value="${param.mahd}" placeholder="Nhập mã số...">
+                                <div class="d-flex gap-2">
+                                    <input type="text" class="form-control" name="mahd" th:value="${param.mahd}" placeholder="Nhập mã số..." id="mahdInput">
+                                    <button type="submit" class="btn text-white fw-semibold px-3" style="background: #c92327; border-radius: 8px; white-space: nowrap; height: 42px;">
+                                        <i class="bi bi-search"></i>
+                                    </button>
                                 </div>
                             </div>
 
@@ -569,35 +458,37 @@
                                 <label class="form-label">
                                     <i class="bi bi-calendar-event text-danger me-1"></i>Từ ngày
                                 </label>
-                                <input type="date" class="form-control" name="ngay" th:value="${ngay}">
+                                <input type="date" class="form-control auto-submit" name="ngay" th:value="${ngay}">
                             </div>
 
                             <div class="col-lg-2 col-md-6">
                                 <label class="form-label">
                                     <i class="bi bi-calendar-event text-danger me-1"></i>Đến ngày
                                 </label>
-                                <input type="date" class="form-control" name="ngay2" th:value="${ngay2}">
+                                <input type="date" class="form-control auto-submit" name="ngay2" th:value="${ngay2}">
                             </div>
 
                             <div class="col-lg-2 col-md-6">
                                 <label class="form-label">
                                     <i class="bi bi-tag-fill text-danger me-1"></i>Trạng thái
                                 </label>
-                                <select name="tt" class="form-select" onchange="this.form.submit()">
+                                <select name="tt" class="form-select auto-submit">
                                     <option value="">-- Tất cả --</option>
                                     <option value="Đã thanh toán" th:selected="${param.tt == 'Đã thanh toán'}">Đã thanh toán</option>
                                     <option value="Đã giao" th:selected="${param.tt == 'Đã giao'}">Đã giao</option>
-                                    <option value="Đã trả hàng" th:selected="${param.tt == 'Đã trả hàng'}">Đã trả hàng</option>
                                     <option value="Đã huỷ" th:selected="${param.tt == 'Đã huỷ'}">Đã huỷ</option>
                                 </select>
                             </div>
 
                             <div class="col-lg-3 col-md-12 d-flex gap-2 align-items-end">
-                                <button type="submit" class="btn text-white fw-semibold px-4 flex-grow-1 d-flex align-items-center justify-content-center gap-1" style="background: #c92327; height: 42px; border-radius: 8px;">
-                                    <i class="bi bi-search"></i> Lọc dữ liệu
-                                </button>
-                                <a th:href="@{/hoa-don/index}" class="btn btn-outline-secondary fw-semibold px-4 d-flex align-items-center justify-content-center gap-1" style="height: 42px; border-radius: 8px;">
-                                    <i class="bi bi-arrow-clockwise"></i>
+                                <a th:href="@{/hoa-don/export-excel(
+                                    mahd=${param.mahd},
+                                    tt=${param.tt},
+                                    ngay=${ngay},
+                                    ngay2=${ngay2},
+                                    filterType=${filterType}
+                                )}" class="btn-export flex-grow-1 d-flex align-items-center justify-content-center">
+                                    <i class="bi bi-file-earmark-excel"></i>Xuất Excel
                                 </a>
                             </div>
                         </div>
@@ -605,41 +496,6 @@
                 </div>
             </div>
 
-            <div class="toolbar">
-<!--                <div class="toolbar-left">-->
-<!--                    <div class="status-tabs">-->
-<!--                        <a th:href="@{/hoa-don/index}" class="tab-item" th:classappend="${param.tt == null && filterType == null} ? ' active' : ''">Tất cả</a>-->
-<!--                        <a th:href="@{/hoa-don/index(tt='Đã thanh toán')}" class="tab-item" th:classappend="${param.tt == 'Đã thanh toán'} ? ' active' : ''">Đã thanh toán</a>-->
-<!--                        <a th:href="@{/hoa-don/index(tt='Đã giao')}" class="tab-item" th:classappend="${param.tt == 'Đã giao'} ? ' active' : ''">Đã giao</a>-->
-<!--                        <a th:href="@{/hoa-don/index(tt='Đã trả hàng')}" class="tab-item" th:classappend="${param.tt == 'Đã trả hàng'} ? ' active' : ''">Đã trả hàng</a>-->
-<!--                        <a th:href="@{/hoa-don/index(tt='Đã huỷ')}" class="tab-item" th:classappend="${param.tt == 'Đã huỷ'} ? ' active' : ''">Đã huỷ</a>-->
-<!--                    </div>-->
-<!--                    <span th:if="${filterType != null}" class="badge bg-info ms-2">-->
-<!--                        <i class="bi bi-clock me-1"></i>-->
-<!--                        <span th:if="${filterType == 'today'}">Hôm nay</span>-->
-<!--                        <span th:if="${filterType == 'yesterday'}">Hôm qua</span>-->
-<!--                        <span th:if="${filterType == 'week'}">7 ngày</span>-->
-<!--                        <span th:if="${filterType == 'month'}">30 ngày</span>-->
-<!--                        <span th:if="${filterType == 'thisMonth'}">Tháng này</span>-->
-<!--                    </span>-->
-<!--                </div>-->
-                <div class="toolbar-right">
-                    <a th:href="@{/hoa-don/export-excel(
-                        mahd=${param.mahd},
-                        tt=${param.tt},
-                        ngay=${ngay},
-                        ngay2=${ngay2},
-                        filterType=${filterType}
-                    )}" class="btn-toolbar btn-export" title="Xuất danh sách hóa đơn">
-                        <i class="bi bi-file-earmark-excel"></i>Xuất Excel
-                    </a>
-                    <a th:href="@{/hoa-don/index}" class="btn-toolbar btn-reset-toolbar">
-                        <i class="bi bi-arrow-counterclockwise"></i>Reset
-                    </a>
-                </div>
-            </div>
-
-            <!-- Table -->
             <div class="table-card">
                 <div class="table-responsive">
                     <table class="table-custom">
@@ -698,7 +554,6 @@
                     </table>
                 </div>
 
-                <!-- Table Footer with Pagination -->
                 <div class="table-footer" th:if="${totalPages > 0}">
                     <div class="info-text">
                         <i class="bi bi-database me-1"></i>
@@ -755,9 +610,6 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
 
 <script>
-    // =============================================
-    // TOAST
-    // =============================================
     function showToast(message, type, title) {
         var container = document.getElementById('toastContainer');
         if (!container) return;
@@ -798,9 +650,6 @@
         }, 5000);
     }
 
-    // =============================================
-    // DOM READY
-    // =============================================
     document.addEventListener("DOMContentLoaded", function() {
         var successMsg = document.querySelector('meta[name="successMess"]')?.getAttribute('content') || '';
         var errorMsg = document.querySelector('meta[name="errorMess"]')?.getAttribute('content') || '';
@@ -810,6 +659,40 @@
         }
         if (errorMsg && errorMsg !== '' && errorMsg !== 'null' && errorMsg !== 'undefined') {
             showToast(errorMsg, 'error');
+        }
+
+        var form = document.getElementById('filterForm');
+        var autoSubmitElements = document.querySelectorAll('.auto-submit');
+        var timeout = null;
+
+        autoSubmitElements.forEach(function(element) {
+            if (element.tagName === 'SELECT') {
+                element.addEventListener('change', function() {
+                    clearTimeout(timeout);
+                    timeout = setTimeout(function() {
+                        form.submit();
+                    }, 100);
+                });
+            }
+
+            if (element.type === 'date') {
+                element.addEventListener('change', function() {
+                    clearTimeout(timeout);
+                    timeout = setTimeout(function() {
+                        form.submit();
+                    }, 100);
+                });
+            }
+        });
+
+        var mahdInput = document.getElementById('mahdInput');
+        if (mahdInput) {
+            mahdInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    form.submit();
+                }
+            });
         }
     });
 </script>

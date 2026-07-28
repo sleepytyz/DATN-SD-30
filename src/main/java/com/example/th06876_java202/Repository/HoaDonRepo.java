@@ -215,7 +215,6 @@ public interface HoaDonRepo extends JpaRepository<HoaDon, String> {
                                        @Param("tuLuc") LocalDateTime tuLuc,
                                        @Param("denLuc") LocalDateTime denLuc);
 
-    // ==================== [MERGE - THONG KE] ====================
     @Query("SELECT COALESCE(SUM(h.tongTien), 0) FROM HoaDon h " +
             "WHERE h.ngayTao BETWEEN :tuNgay AND :denNgay " +
             "AND h.trangThai IN ('Đã thanh toán', 'Đã giao')")

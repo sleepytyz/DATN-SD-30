@@ -653,16 +653,26 @@ public class BanHangController {
         try {
             List<SanPhamChiTiet> sanPhamList = sanPhamChiTietService.getallll();
             List<Map<String, Object>> sanPhamData = new ArrayList<>();
+            List<DotGiamGia> listDgg = dotGiamGiaService.getAll();
+            Map<String, BigDecimal> mapGiamGia = new HashMap<>();
+
             for (SanPhamChiTiet sp : sanPhamList) {
                 int tonKho = sp.getSoLuongTon();
+                BigDecimal giaGoc = sp.getGiaBan() != null ? sp.getGiaBan() : BigDecimal.ZERO;
+                BigDecimal giamGia = BigDecimal.ZERO;
+                if (sp.getSanPham() != null) {
+                    giamGia = tinhGiamGiaSanPham(sp);
+                }
+                BigDecimal giaSauGiam = giaGoc.subtract(giamGia).max(BigDecimal.ZERO);
 
                 Map<String, Object> item = new HashMap<>();
                 item.put("maSpct", sp.getMaSanPhamChiTiet());
                 item.put("tenSanPham", sp.getSanPham().getTenSanPham());
                 item.put("mauSac", sp.getMauSac().getTenMauSac());
                 item.put("kichThuoc", sp.getKichThuoc().getTenKichThuoc());
-                item.put("giaBan", sp.getGiaBan());
-                item.put("giaSauGiam", sp.getGiaBan());
+                item.put("giaBan", giaGoc);
+                item.put("giaSauGiam", giaSauGiam);
+                item.put("giamGia", giamGia);
                 item.put("tonKho", tonKho);
                 item.put("ngayTao", sp.getNgayTao());
 
@@ -3777,22 +3787,14 @@ public class BanHangController {
                 response.put("message", "Không thể chọn khách hàng mặc định!");
                 return response;
             }
-
-            // Cập nhật khách hàng cho hóa đơn
             hd.setMaKhachHang(kh);
             hoaDonService.save(hd);
-
-            // Lấy danh sách voucher cho khách hàng
             List<HoaDonChiTiet> listhdct = hoaDonChiTietService.findById(mahd);
             BigDecimal tongTien = listhdct.stream()
                     .map(HoaDonChiTiet::getThanhTien)
                     .filter(Objects::nonNull)
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-            // Lấy voucher theo khách hàng (công khai + cá nhân)
             List<GiamGia> vouchers = getVoucherChoKhachHang(kh);
-
-            // Chuyển đổi sang DTO
             List<Map<String, Object>> voucherList = new ArrayList<>();
             GiamGia currentVoucher = hd.getMaGiamGia();
 
@@ -3809,12 +3811,8 @@ public class BanHangController {
                 item.put("loaiApDung", gg.getLoaiApDung());
                 item.put("loaiApDungText", gg.getLoaiApDung() != null && gg.getLoaiApDung() == 1 ? "Công khai" : "Cá nhân");
                 item.put("isApplied", currentVoucher != null && currentVoucher.getMaGiamGia().equals(gg.getMaGiamGia()));
-
-                // Tính tiền giảm
                 BigDecimal tienGiam = tinhMucGiamVoucher(gg, tongTien);
                 item.put("tienGiam", tienGiam);
-
-                // Kiểm tra điều kiện áp dụng
                 boolean isEligible = true;
                 String status = "Sẵn sàng áp dụng";
                 String statusClass = "success";
@@ -3841,8 +3839,6 @@ public class BanHangController {
 
                 voucherList.add(item);
             }
-
-            // Tìm voucher tốt nhất
             GiamGia bestVoucher = timVoucherTotNhatChoHoaDon(hd, tongTien);
 
             response.put("success", true);
@@ -3892,8 +3888,6 @@ public class BanHangController {
                     .map(HoaDonChiTiet::getThanhTien)
                     .filter(Objects::nonNull)
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-            // Lấy danh sách voucher
             List<GiamGia> vouchers;
             KhachHang khachHang = null;
             String tenKhachHang = "Khách lẻ";
@@ -3910,7 +3904,6 @@ public class BanHangController {
                     loaiKhachHang = "vanglai";
                 }
             } else {
-                // Kiểm tra xem hóa đơn đã có khách hàng chưa
                 if (hoaDon.getMaKhachHang() != null && !"0000000000".equals(hoaDon.getMaKhachHang().getSdt())) {
                     khachHang = hoaDon.getMaKhachHang();
                     vouchers = getVoucherChoKhachHang(khachHang);
@@ -3921,8 +3914,6 @@ public class BanHangController {
                     loaiKhachHang = "vanglai";
                 }
             }
-
-            // Chuyển đổi sang DTO
             List<Map<String, Object>> voucherList = new ArrayList<>();
             GiamGia currentVoucher = hoaDon.getMaGiamGia();
 
@@ -4001,8 +3992,6 @@ public class BanHangController {
     public ResponseEntity<?> themDiaChi(@RequestBody Map<String, Object> payload) {
         try {
             logger.info("📝 Thêm địa chỉ mới: {}", payload);
-
-            // ⭐ LẤY DỮ LIỆU
             String maKH = (String) payload.get("maKH");
             String tenNguoiNhan = (String) payload.get("tenNguoiNhan");
             String soDienThoai = (String) payload.get("soDienThoaiNguoiNhan");
@@ -4011,8 +4000,6 @@ public class BanHangController {
             String quanHuyen = (String) payload.get("quanHuyen");
             String tinhThanh = (String) payload.get("tinhThanh");
             Boolean diaChiMacDinh = (Boolean) payload.get("diaChiMacDinh");
-
-            // ⭐ VALIDATE
             if (maKH == null || maKH.trim().isEmpty()) {
                 return ResponseEntity.badRequest()
                         .body(Map.of("success", false, "message", "Mã khách hàng không hợp lệ!"));
@@ -4027,15 +4014,11 @@ public class BanHangController {
                 return ResponseEntity.badRequest()
                         .body(Map.of("success", false, "message", "Vui lòng nhập địa chỉ cụ thể!"));
             }
-
-            // ⭐ LẤY KHÁCH HÀNG
             KhachHang khachHang = khachHangService.findByMaKH(maKH);
             if (khachHang == null) {
                 return ResponseEntity.badRequest()
                         .body(Map.of("success", false, "message", "Khách hàng không tồn tại!"));
             }
-
-            // ⭐ TẠO ĐỊA CHỈ MỚI
             DiaChi diaChi = new DiaChi();
             diaChi.setKhachHang(khachHang);
             diaChi.setTenNguoiNhan(tenNguoiNhan);
@@ -4045,8 +4028,6 @@ public class BanHangController {
             diaChi.setQuanHuyen(quanHuyen != null ? quanHuyen : "");
             diaChi.setTinhThanh(tinhThanh != null ? tinhThanh : "");
             diaChi.setDiaChiMacDinh(diaChiMacDinh != null && diaChiMacDinh);
-
-            // ⭐ LƯU - SERVICE TỰ RESET NẾU LÀ MẶC ĐỊNH
             DiaChi saved = diaChiService.save(diaChi);
 
             logger.info("✅ Thêm địa chỉ thành công! ID: {}", saved.getMaDiaChi());
@@ -4087,8 +4068,6 @@ public class BanHangController {
             }
 
             DiaChi existing = diaChiOpt.get();
-
-            // ⭐ CẬP NHẬT THÔNG TIN
             String tenNguoiNhan = (String) payload.get("tenNguoiNhan");
             String soDienThoai = (String) payload.get("soDienThoaiNguoiNhan");
             String diaChiCuThe = (String) payload.get("diaChiCuThe");
@@ -4115,17 +4094,12 @@ public class BanHangController {
             if (tinhThanh != null) {
                 existing.setTinhThanh(tinhThanh);
             }
-
-            // ⭐ XỬ LÝ ĐỊA CHỈ MẶC ĐỊNH
             if (diaChiMacDinh != null) {
                 if (diaChiMacDinh) {
-                    // Nếu đặt mặc định, reset các địa chỉ khác
                     diaChiService.resetDiaChiMacDinh(existing.getKhachHang().getMaKH());
                 }
                 existing.setDiaChiMacDinh(diaChiMacDinh);
             }
-
-            // ⭐ LƯU
             DiaChi saved = diaChiService.save(existing);
 
             logger.info("✅ Sửa địa chỉ thành công! ID: {}", saved.getMaDiaChi());
@@ -4163,11 +4137,8 @@ public class BanHangController {
                 return ResponseEntity.badRequest()
                         .body(Map.of("success", false, "message", "Địa chỉ không tồn tại!"));
             }
-
-            // ⭐ KIỂM TRA NẾU LÀ ĐỊA CHỈ MẶC ĐỊNH
             DiaChi diaChi = diaChiOpt.get();
             if (Boolean.TRUE.equals(diaChi.getDiaChiMacDinh())) {
-                // Nếu xóa địa chỉ mặc định, cần set địa chỉ khác làm mặc định
                 String maKH = diaChi.getKhachHang().getMaKH();
                 List<DiaChi> otherAddresses = diaChiService.findByKhachHang_MaKH(maKH)
                         .stream()
@@ -4175,15 +4146,12 @@ public class BanHangController {
                         .collect(Collectors.toList());
 
                 if (!otherAddresses.isEmpty()) {
-                    // Đặt địa chỉ đầu tiên làm mặc định
                     DiaChi newDefault = otherAddresses.get(0);
                     newDefault.setDiaChiMacDinh(true);
                     diaChiService.save(newDefault);
                     logger.info("📌 Đã đặt địa chỉ {} làm mặc định thay thế", newDefault.getMaDiaChi());
                 }
             }
-
-            // ⭐ XÓA ĐỊA CHỈ
             diaChiService.deleteById(maDiaChi);
 
             logger.info("✅ Xóa địa chỉ thành công! ID: {}", maDiaChi);
@@ -4233,34 +4201,21 @@ public class BanHangController {
 
             String maKH = khachHang.getMaKH();
             logger.info("👤 Đặt mặc định cho khách hàng: {}", maKH);
-
-            // ⭐ RESET TẤT CẢ VỀ FALSE
             diaChiService.resetDiaChiMacDinh(maKH);
             logger.info("✅ Đã reset địa chỉ mặc định cho KH: {}", maKH);
-
-            // ⭐ ĐẶT ĐỊA CHỈ NÀY LÀM MẶC ĐỊNH
             diaChi.setDiaChiMacDinh(true);
             DiaChi saved = diaChiService.save(diaChi);
             logger.info("✅ Đã đặt địa chỉ {} làm mặc định, giá trị trong DB: {}", maDiaChi, saved.getDiaChiMacDinh());
-
-            // ⭐ KIỂM TRA XEM ĐÃ CẬP NHẬT CHƯA
             int count = diaChiService.countDefaultAddressByKhachHang(maKH);
             logger.info("📊 Số địa chỉ mặc định của KH {}: {}", maKH, count);
-
-            // ⭐ NẾU COUNT = 0, DÙNG CÁCH 2: UPDATE TRỰC TIẾP
             if (count == 0) {
                 logger.warn("⚠️ COUNT = 0, sử dụng update trực tiếp...");
                 diaChiService.resetDiaChiMacDinh(maKH);
-                // Set trực tiếp
                 diaChiRepo.setDefaultAddressDirectly(maKH, maDiaChi);
                 int countAfter = diaChiService.countDefaultAddressByKhachHang(maKH);
                 logger.info("📊 Số địa chỉ mặc định sau update trực tiếp: {}", countAfter);
-
-                // Load lại địa chỉ từ DB
                 diaChi = diaChiService.findById(maDiaChi).orElse(diaChi);
             }
-
-            // ⭐ CẬP NHẬT HÓA ĐƠN NẾU CÓ
             if (mahd != null && !mahd.isEmpty()) {
                 HoaDon hd = hoaDonService.findById(mahd);
                 if (hd != null) {
@@ -4313,8 +4268,6 @@ public class BanHangController {
             if (diaChiList == null || diaChiList.isEmpty()) {
                 return ResponseEntity.ok(List.of());
             }
-
-            // ⭐ CHUYỂN ĐỔI DTO
             List<Map<String, Object>> result = diaChiList.stream()
                     .map(dc -> {
                         Map<String, Object> map = new HashMap<>();
@@ -4400,8 +4353,6 @@ public class BanHangController {
             }
 
             DiaChi diaChi = diaChiOpt.get();
-
-            // ⭐ CẬP NHẬT HÓA ĐƠN
             String diaChiDayDu = buildFullAddress(diaChi);
             hd.setDiaChiGiaoHang(diaChiDayDu);
             hd.setGhiChu("Địa chỉ giao hàng: " + diaChiDayDu +
@@ -4546,19 +4497,13 @@ public class BanHangController {
                     System.out.println("⏭️ Bỏ qua: GiamGia null");
                     continue;
                 }
-
-                // ⭐ LẤY TRẠNG THÁI SỬ DỤNG
                 Integer trangThaiSuDung = ct.getTrangThaiSuDung() != null ? ct.getTrangThaiSuDung() : 0;
-
-                // Kiểm tra trạng thái hoạt động
                 if (!"Hoạt động".equals(giamGia.getTrangThai())) {
                     countInactive++;
                     System.out.println("⏭️ Bỏ qua voucher không hoạt động: " + giamGia.getMaGiamGia() +
                             " | TrangThai: " + giamGia.getTrangThai());
                     continue;
                 }
-
-                // Kiểm tra ngày hết hạn
                 if (giamGia.getNgayKetThuc() != null &&
                         giamGia.getNgayKetThuc().toLocalDate().isBefore(today)) {
                     countExpired++;
@@ -4566,8 +4511,6 @@ public class BanHangController {
                             " | NgayKetThuc: " + giamGia.getNgayKetThuc());
                     continue;
                 }
-
-                // ⭐ ĐẾM VOUCHER ĐÃ SỬ DỤNG
                 if (trangThaiSuDung == 1) {
                     countDaSuDung++;
                     System.out.println("📌 Voucher đã sử dụng: " + giamGia.getMaGiamGia() +
@@ -4589,14 +4532,10 @@ public class BanHangController {
                 dto.setNgayKetThuc(giamGia.getNgayKetThuc());
                 dto.setLoaiApDung(giamGia.getLoaiApDung());
                 dto.setTrangThaiSuDung(trangThaiSuDung);
-
-                // ⭐ QUAN TRỌNG: Đánh dấu đã sử dụng
                 dto.setDaSuDung(trangThaiSuDung == 1);
 
                 result.add(dto);
             }
-
-            // ⭐ LOG TỔNG KẾT
             System.out.println("========== TỔNG KẾT ==========");
             System.out.println("📊 Tổng số chi tiết: " + chiTietList.size());
             System.out.println("✅ Voucher chưa sử dụng: " + countChuaSuDung);
@@ -5268,20 +5207,33 @@ public class BanHangController {
                 SanPhamChiTiet spct = ct.getSanPhamChiTiet();
                 Map<String, Object> item = new HashMap<>();
 
-                BigDecimal giaBanMoi = BigDecimal.ZERO;
+                // ⭐ LẤY GIÁ GỐC TỪ SẢN PHẨM
+                BigDecimal giaGoc = BigDecimal.ZERO;
                 if (spct != null && spct.getGiaBan() != null) {
-                    giaBanMoi = spct.getGiaBan();
+                    giaGoc = spct.getGiaBan();
                 } else {
-                    giaBanMoi = ct.getDonGia();
+                    giaGoc = ct.getDonGia();
                 }
 
+                // ⭐ TÍNH GIẢM GIÁ CHO SẢN PHẨM (ĐỢT GIẢM GIÁ)
+                BigDecimal giamDonVi = BigDecimal.ZERO;
+                if (spct != null && spct.getSanPham() != null) {
+                    giamDonVi = tinhGiamGiaSanPham(spct); // Dùng method đã có
+                }
+
+                // ⭐ GIÁ SAU GIẢM
+                BigDecimal giaSauGiam = giaGoc.subtract(giamDonVi).max(BigDecimal.ZERO);
+
                 int soLuong = ct.getSoLuong() != null ? ct.getSoLuong() : 1;
-                BigDecimal thanhTienMoi = giaBanMoi.multiply(BigDecimal.valueOf(soLuong));
+                BigDecimal thanhTienMoi = giaSauGiam.multiply(BigDecimal.valueOf(soLuong));
+                BigDecimal thanhTienGoc = giaGoc.multiply(BigDecimal.valueOf(soLuong));
 
                 System.out.println("  - SP: " + (spct != null ? spct.getMaSanPhamChiTiet() : "null"));
-                System.out.println("    Giá cũ (HoaDonChiTiet): " + ct.getDonGia());
-                System.out.println("    Giá mới (SanPhamChiTiet): " + giaBanMoi);
+                System.out.println("    Giá gốc: " + giaGoc);
+                System.out.println("    Giảm đơn vị: " + giamDonVi);
+                System.out.println("    Giá sau giảm: " + giaSauGiam);
                 System.out.println("    Số lượng: " + soLuong);
+                System.out.println("    Thành tiền gốc: " + thanhTienGoc);
                 System.out.println("    Thành tiền mới: " + thanhTienMoi);
 
                 if (spct != null && spct.getSanPham() != null) {
@@ -5297,17 +5249,20 @@ public class BanHangController {
                     item.put("kichThuoc", "N/A");
                 }
 
+                // ⭐ THÊM CÁC FIELD GIẢM GIÁ VÀO RESPONSE
                 item.put("maSanPhamChiTiet", spct != null ? spct.getMaSanPhamChiTiet() : null);
                 item.put("soLuong", soLuong);
-                item.put("donGia", giaBanMoi);
-                item.put("thanhTien", thanhTienMoi);
+                item.put("donGia", giaSauGiam);          // Giá sau giảm (giá bán thực tế)
+                item.put("giaGoc", giaGoc);               // ⭐ Giá gốc (để hiển thị gạch ngang)
+                item.put("tienGiam", giamDonVi.multiply(BigDecimal.valueOf(soLuong))); // ⭐ Tổng tiền giảm
+                item.put("thanhTien", thanhTienMoi);      // Thành tiền sau giảm
                 item.put("tonKho", spct != null && spct.getSoLuongTon() != null ? spct.getSoLuongTon() : 0);
 
                 danhSachSanPham.add(item);
                 tongTienHang = tongTienHang.add(thanhTienMoi);
             }
 
-            System.out.println("💰 [CALC] TongTienHang (tính từ giá mới): " + tongTienHang);
+            System.out.println("💰 [CALC] TongTienHang (tính từ giá sau giảm): " + tongTienHang);
             BigDecimal tienGiamVoucher = BigDecimal.ZERO;
             GiamGia voucher = hoaDon.getMaGiamGia();
 
@@ -5331,6 +5286,7 @@ public class BanHangController {
             hoaDon.setTongTien(tongTien);
             hoaDonRepo.save(hoaDon);
             hoaDonRepo.flush();
+
             Map<String, Object> response = new HashMap<>();
             response.put("success", true);
             response.put("danhSachSanPham", danhSachSanPham);
