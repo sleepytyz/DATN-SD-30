@@ -9,7 +9,6 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <link rel="stylesheet" th:href="@{/css/style.css}">
 
-    <!-- Design token dùng chung với account/admin/home.html để đồng bộ giao diện toàn hệ thống -->
     <style>
         .stat-card {
             background: #fff; border: 1px solid #E5E7EB; border-radius: 10px; padding: 20px;
@@ -33,7 +32,6 @@
         .filter-box label { font-size: 12.5px; font-weight: 700; color: #374151; margin-bottom: 5px; }
         .filter-box .form-control { border-radius: 8px; border-color: #E5E7EB; }
 
-        /* [MỚI] Nút lọc nhanh */
         .quick-filters { display: flex; gap: 8px; flex-wrap: wrap; }
         .qf {
             padding: 7px 16px; border-radius: 20px; font-size: 13px; font-weight: 600;
@@ -50,7 +48,6 @@
         .btn-brand:hover { background: #C62828; border-color: #C62828; }
 
         .card-box { background: #fff; border: 1px solid #E5E7EB; border-radius: 10px; overflow: hidden; }
-        /* Card chứa biểu đồ: cho phép thanh cuộn ngang không bị overflow:hidden cắt mất */
         .card-box-header {
             padding: 13px 18px; border-bottom: 1px solid #E5E7EB;
             display: flex; align-items: center; justify-content: space-between;
@@ -85,6 +82,36 @@
         .pill-amber { background: #FFFBEB; color: #D97706; border: 1px solid #FDE68A; }
         .pill-red   { background: #FEF2F2; color: #E53935; border: 1px solid #FECACA; }
         .pill-muted { color: #9CA3AF; font-size: 12px; }
+
+        .pill-green { background: #ECFDF5; color: #059669; border: 1px solid #A7F3D0; }
+        .pill-blue  { background: #EFF6FF; color: #2563EB; border: 1px solid #BFDBFE; }
+
+        .chart-scroll-wrapper {
+            overflow-x: auto;
+            overflow-y: hidden;
+            padding: 0 4px;
+        }
+        .chart-scroll-wrapper .chart-inner {
+            min-width: 800px;
+            height: 300px;
+            position: relative;
+        }
+        .chart-scroll-wrapper .chart-inner canvas {
+            width: 100% !important;
+            height: 100% !important;
+        }
+
+        .table-scroll {
+            max-height: 420px;
+            overflow-y: auto;
+        }
+        .table-scroll thead {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            background: #fff;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
     </style>
 </head>
 <body>
@@ -96,9 +123,7 @@
 
         <div class="content-body">
 
-            <!-- Bộ lọc ngày -->
             <div class="filter-box">
-                <!-- [MỚI] BỘ LỌC NHANH -->
                 <div class="mb-3">
                     <label class="d-block mb-2"><i class="bi bi-lightning-charge me-1"></i>Lọc nhanh</label>
                     <div class="quick-filters">
@@ -117,7 +142,6 @@
                 </div>
 
                 <form method="get" th:action="@{/thong-ke/doanh-thu}" class="row g-3 align-items-end">
-                    <!-- [SỬA] loc rỗng để khi lọc tay thì KHÔNG bị bộ lọc nhanh (loc=tuannay...) đè lên -->
                     <input type="hidden" name="loc" value="">
                     <div class="col-md-4">
                         <label class="d-block"><i class="bi bi-calendar-event me-1"></i>Từ ngày</label>
@@ -135,7 +159,6 @@
                             <button type="submit" class="btn btn-brand text-white" style="flex:1;">
                                 <i class="bi bi-graph-up-arrow me-1"></i>Xem thống kê
                             </button>
-                            <!-- [MỚI] Xuất Excel đúng khoảng ngày / bộ lọc đang xem -->
                             <a th:href="@{/thong-ke/xuat-excel(startDate=${startDate != null ? #temporals.format(startDate,'yyyy-MM-dd') : ''},endDate=${endDate != null ? #temporals.format(endDate,'yyyy-MM-dd') : ''},loc=${locHienTai})}"
                                class="btn text-white" style="flex:1;background:#16A34A;white-space:nowrap;">
                                 <i class="bi bi-file-earmark-excel me-1"></i>Xuất Excel
@@ -145,7 +168,6 @@
                 </form>
             </div>
 
-            <!-- Stat cards: đã lọc đúng theo khoảng ngày chọn ở trên -->
             <div class="row g-3 mb-3">
                 <div class="col-md-4 col-6">
                     <div class="stat-card">
@@ -185,15 +207,17 @@
                     <div class="card-box">
                         <div class="card-box-header">
                             <span><i class="bi bi-graph-up me-2" style="color:#E53935"></i>Doanh thu theo ngày</span>
+                            <span id="chartDataCount" style="font-size:12px;color:#6B7280;"></span>
                         </div>
-                        <div style="overflow-x: auto; overflow-y: hidden; padding: 0 4px;">
-                            <div class="chart-wrap" style="min-width: 600px; height: 300px; position: relative;">
+                        <div class="chart-scroll-wrapper">
+                            <div class="chart-inner" id="chartInner">
                                 <canvas id="revenueChart"></canvas>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
+
             <div class="row g-3 mb-3">
                 <div class="col-md-5">
                     <div class="card-box h-100">
@@ -270,7 +294,6 @@
                 </div>
             </div>
 
-            <!-- [MỚI] Sản phẩm sắp hết hàng -->
             <div class="card-box mb-3">
                 <div class="card-box-header">
                     <span><i class="bi bi-exclamation-triangle me-2" style="color:#F59E0B"></i>Sản phẩm sắp hết hàng</span>
@@ -323,7 +346,6 @@
                 </div>
             </div>
 
-            <!-- Hiệu suất nhân viên -->
             <div class="card-box mb-3">
                 <div class="card-box-header">
                     <div>
@@ -380,14 +402,13 @@
                 </div>
             </div>
 
-            <!-- Chi tiết theo ngày -->
             <div class="card-box">
                 <div class="card-box-header">
                     <span><i class="bi bi-table me-2" style="color:#E53935"></i>Chi tiết theo ngày</span>
                 </div>
-                <div class="table-responsive" style="max-height:420px;overflow-y:auto;">
+                <div class="table-scroll">
                     <table class="mini-table">
-                        <thead style="position:sticky;top:0;z-index:2;background:#fff;">
+                        <thead>
                         <tr>
                             <th>Ngày</th>
                             <th>Số đơn hàng</th>
@@ -418,7 +439,6 @@
                 </div>
             </div>
 
-            <!-- [MỚI] Chi tiết từng đơn đã bán theo ngày -->
             <div class="card-box">
                 <div class="card-box-header">
                     <div>
@@ -463,16 +483,15 @@
                         </tbody>
                     </table>
                 </div>
-                <!-- [MỚI] Thanh phân trang cho bảng chi tiết đơn -->
                 <div id="donPagination" style="display:none;align-items:center;justify-content:space-between;
                      padding:12px 4px 2px;flex-wrap:wrap;gap:10px;">
                     <div style="font-size:13px;color:#6B7280;" id="donPageInfo"></div>
                     <div style="display:flex;gap:6px;" id="donPageButtons"></div>
                 </div>
             </div>
-            <!-- /content-body -->
+
         </div>
-    </div><!-- /content-wrapper -->
+    </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
@@ -480,16 +499,11 @@
     /*<![CDATA[*/
     const data = /*[[${thongKeNgay}]]*/ [];
 
-    // Dữ liệu đã sắp xếp tăng dần theo ngày (cũ -> mới) từ server, giữ nguyên
-    // để biểu đồ chạy từ TRÁI (cũ) sang PHẢI (mới).
-    // Khi khoảng thời gian dài (vd "Năm nay" > 90 ngày) thì GOM THEO THÁNG cho gọn,
-    // biểu đồ chỉ còn tối đa 12 cột thay vì 365 ngày chen chúc.
-    // Khoảng ngắn (tuần/tháng) vẫn hiển thị theo từng ngày.
     let labels, revenueData, orderData;
     if (data.length > 90) {
-        const theoThang = {}; // 'yyyy-MM' -> {doanhThu, soDon}
+        const theoThang = {};
         data.forEach(item => {
-            const ng = (item.ngay || '').substring(0, 7); // lấy yyyy-MM
+            const ng = (item.ngay || '').substring(0, 7);
             if (!ng) return;
             if (!theoThang[ng]) theoThang[ng] = { doanhThu: 0, soDon: 0 };
             theoThang[ng].doanhThu += (item.doanhThu || 0);
@@ -498,7 +512,7 @@
         const cacThang = Object.keys(theoThang).sort();
         labels = cacThang.map(t => {
             const p = t.split('-');
-            return 'Tháng ' + parseInt(p[1]) + '/' + p[0]; // "Tháng 6/2026"
+            return 'Tháng ' + parseInt(p[1]) + '/' + p[0];
         });
         revenueData = cacThang.map(t => theoThang[t].doanhThu);
         orderData = cacThang.map(t => theoThang[t].soDon);
@@ -508,10 +522,21 @@
         orderData = data.map(item => item.soDonHang || 0);
     }
 
+    const countEl = document.getElementById('chartDataCount');
+    if (countEl) {
+        countEl.textContent = labels.length + ' ngày';
+    }
+
+    const chartInner = document.getElementById('chartInner');
+    if (chartInner && labels.length > 0) {
+        const minWidth = Math.max(800, labels.length * 75);
+        chartInner.style.minWidth = minWidth + 'px';
+    }
+
     new Chart(document.getElementById('revenueChart').getContext('2d'), {
         type: 'line',
         data: {
-            labels,
+            labels: labels,
             datasets: [
                 {
                     label: 'Doanh thu',
@@ -536,7 +561,8 @@
             ]
         },
         options: {
-            responsive: true, maintainAspectRatio: false,
+            responsive: true,
+            maintainAspectRatio: false,
             plugins: {
                 legend: { position: 'top', labels: { usePointStyle: true, padding: 20, font: { size: 12 } } },
                 tooltip: { callbacks: { label: ctx => {
@@ -552,7 +578,6 @@
         }
     });
 
-    // ===== Phân trang bảng chi tiết đơn (client-side) =====
     (function () {
         const rows = Array.from(document.querySelectorAll('#donTableBody .don-row'));
         const perPage = 10;
@@ -560,7 +585,7 @@
         const pag = document.getElementById('donPagination');
         const info = document.getElementById('donPageInfo');
         const btnWrap = document.getElementById('donPageButtons');
-        if (rows.length <= perPage) return; // ít đơn thì không cần phân trang
+        if (rows.length <= perPage) return;
 
         pag.style.display = 'flex';
         let current = 1;
@@ -584,7 +609,6 @@
                 return b;
             };
             btnWrap.appendChild(mkBtn('‹', current - 1, current === 1, false));
-            // hiển thị tối đa 5 nút số quanh trang hiện tại
             let from = Math.max(1, current - 2), to = Math.min(pageCount, from + 4);
             from = Math.max(1, to - 4);
             for (let p = from; p <= to; p++) btnWrap.appendChild(mkBtn(p, p, false, p === current));
